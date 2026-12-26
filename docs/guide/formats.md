@@ -90,3 +90,7 @@
 GitHub 正式版附件 `windows-x64.json` 为 UTF-8 JSON，最大 8192 字节。`format` 是数字 1，`version` 为不带 v 的三段稳定版本，`file` 固定为 `NovelCreater-版本号-win-x64.zip`，`bytes` 为 ZIP 正整数字节数，最大 512 MiB。`sha256` 和 `manifestSha256` 分别是 ZIP 和内部 `release-manifest.json` 的 64 位小写十六进制摘要。`commit` 是构建时 Git 提交的 40 位小写十六进制标识。
 
 清单由[发布构建](development.md)生成。下载、解包和校验都在新目录中完成。程序按清单核对平台、版本、提交和每个文件，未通过时不启用。内部数据库和备份格式请通过应用导入和导出，不要自行编辑。
+
+### 包内许可与组件
+
+解压后可直接阅读 `THIRD_PARTY_NOTICES.md`。`licenses/inventory.json` 中的 `packages` 列出各个依赖的名称、版本、许可和声明文件路径。带 `installOnFirstRun: true` 的组件由启动器从 npm 获取，指向这些组件内部的声明文件会在首次启动后出现。`components.json` 列出了这三个组件及各文件的相对路径、字节数与 SHA-256。

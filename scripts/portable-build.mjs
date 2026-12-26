@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { createWriteStream } from 'node:fs';
 import { copyFile, lstat, mkdir, mkdtemp, readFile, readdir, rename, writeFile } from 'node:fs/promises';
-import { dirname, join, relative, resolve } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { pipeline } from 'node:stream/promises';
 import { ZipFile } from 'yazl';
@@ -50,7 +50,7 @@ async function installedPackages(directory, lockfile) {
   }
   return packages;
 }
-async function licenseInventory(packageRoot, buildRoot, runtimePackages) {
+async function licenseInventory(packageRoot, buildRoot, runtimePackages, externalPackages) {
   const inventory = [], missing = [];
   const sources = JSON.parse(await readFile(join(buildRoot, 'distribution/license-sources.json'), 'utf8')), overrides = sources.overrides;
   await writeFile(join(packageRoot, 'licenses', 'sources.json'), `${JSON.stringify(sources, null, 2)}\n`);
@@ -67,13 +67,33 @@ async function licenseInventory(packageRoot, buildRoot, runtimePackages) {
         locations.push(path);
       }
       if (!locations.length) missing.push(`${entry.name}@${entry.version}`);
-      inventory.push({ group, ...entry, notices: locations, ...(override ? { noticeBasis: override.basis, noticeSource: override.source } : {}) });
+      const installOnFirstRun = group === 'backend' && externalPackages.some(name => entry.path === 'node_modules/' + name);
+      inventory.push({ group, ...entry, notices: locations, ...(installOnFirstRun && { installOnFirstRun }),
+        ...(override ? { noticeBasis: override.basis, noticeSource: override.source } : {}) });
     }
   }
   await writeFile(join(packageRoot, 'licenses', 'inventory.json'), `${JSON.stringify({ version: 1, packages: inventory, missing }, null, 2)}\n`);
   if (missing.length) throw new Error(`License notices missing; inventory retained for review: ${missing.join(', ')}`);
   return inventory;
 }
+async function packageNotices(buildRoot, packageRoot) {
+  await copyFile(join(buildRoot, 'LICENSE'), join(packageRoot, 'LICENSE'));
+  await copyFile(join(buildRoot, 'web/package-lock.json'), join(packageRoot, 'app/web/package-lock.json'));
+  const name = 'THIRD_PARTY_NOTICES.md';
+  const text = (await readFile(join(buildRoot, name), 'utf8'))
+    .replaceAll('](assets/fonts/', '](app/assets/fonts/')
+    .replaceAll('](distribution/licenses/', '](licenses/')
+    .replaceAll('](distribution/license-sources.json)', '](licenses/sources.json)')
+    .replaceAll('](package-lock.json)', '](app/package-lock.json)')
+    .replaceAll('](web/package-lock.json)', '](app/web/package-lock.json)');
+  for (const [, target] of text.matchAll(/\]\((?!https?:\/\/)([^)\s]+)\)/gu)) {
+    const file = resolve(packageRoot, target);
+    if (!file.startsWith(packageRoot + sep)) throw new Error('Notice link outside the package: ' + target);
+    await regular(file);
+  }
+  await writeFile(join(packageRoot, name), text);
+}
+
 async function zipDirectory(directory, output) {
   const zip = new ZipFile(), complete = pipeline(zip.outputStream, createWriteStream(output, { flags: 'wx' }));
   const parent = dirname(directory), fixedTime = new Date('2000-01-01T00:00:00.000Z');
@@ -137,18 +157,20 @@ async function main() {
   await npm(buildRoot, 'backend-install', ['ci', '--include=optional', '--no-audit', '--no-fund']);
   await npm(join(buildRoot, 'web'), 'frontend-install', ['ci', '--include=optional', '--no-audit', '--no-fund']);
   await copyTree(join(buildRoot, 'distribution/licenses'), join(packageRoot, 'licenses'));
-  const licenses = await licenseInventory(packageRoot, buildRoot, dependencies);
+  if (!prepareOnly) await npm(buildRoot, 'backend-build', ['run', 'build']);
+  const externalPackages = release
+    ? (await import(pathToFileURL(join(buildRoot, 'dist/updates/dependencies.js')))).externalPackages : [];
+  const licenses = await licenseInventory(packageRoot, buildRoot, dependencies, externalPackages);
   if (prepareOnly) {
     const result = { version: 1, preparationOnly: true, workspace, runtime: runtime.proof, dependencies: dependencies.length, licenses: licenses.length };
     await writeFile(join(workspace, 'preparation-result.json'), `${JSON.stringify(result, null, 2)}\n`); console.log(JSON.stringify(result, null, 2)); return;
   }
-  await npm(buildRoot, 'backend-build', ['run', 'build']);
   await npm(join(buildRoot, 'web'), 'frontend-build', ['run', 'build']);
   for (const name of ['dist', 'web/dist', 'examples', 'assets/fonts']) await copyTree(join(buildRoot, name), join(appRoot, name));
   await regular(join(appRoot, 'dist/cli/portable.js'));
   await copyTree(join(buildRoot, 'distribution/Start.cmd'), join(packageRoot, 'Start.cmd'));
   await copyTree(join(buildRoot, 'distribution/README.txt'), join(packageRoot, 'README.txt'));
-  for (const name of ['LICENSE', 'THIRD_PARTY_NOTICES.md']) await copyFile(join(buildRoot, name), join(packageRoot, name));
+  await packageNotices(buildRoot, packageRoot);
   await mkdir(join(packageRoot, 'runtime'));
   for (const file of ['node.exe', 'LICENSE']) await copyFile(join(runtime.directory, file), join(packageRoot, 'runtime', file));
   await writeFile(join(packageRoot, 'licenses', 'runtime-verification.json'), `${JSON.stringify(runtime.proof, null, 2)}\n`);
@@ -175,7 +197,6 @@ async function main() {
   const { schemas } = JSON.parse(selfCheck.stdout.trim());
   // Compute the expected installed contents before omitting packages fetched by the end user.
   if (release) {
-    const { externalPackages } = await import(pathToFileURL(join(buildRoot, 'dist/updates/dependencies.js')));
     const components = [];
     for (const name of externalPackages) {
       const dependency = join(appRoot, 'node_modules', name), resources = [];
@@ -187,6 +208,13 @@ async function main() {
       await rename(dependency, join(workspace, 'external-' + name.replace('/', '-')));
     }
     await writeFile(join(packageRoot, 'components.json'), JSON.stringify(components, null, 2) + '\n');
+    const afterSetup = new Set(components.flatMap(({ name, files }) =>
+      files.map(file => 'app/node_modules/' + name + '/' + file.path)));
+    for (const entry of licenses) {
+      for (const file of entry.notices) {
+        if (!afterSetup.has(file)) await regular(join(packageRoot, file));
+      }
+    }
   }
   // Detect concurrent edits before assembling either channel.
   if (JSON.stringify(await sourceManifest(repositoryRoot)) !== JSON.stringify(inputs)) throw new Error('Source changed during build; rebuild from a stable snapshot');
