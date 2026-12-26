@@ -1,10 +1,10 @@
 <div align="center">
   <img src="web/public/book.svg" width="58" height="58" alt="">
   <h1>NovelCreater</h1>
-  <p>在自己的电脑上写中文长篇小说，整理设定、推进章节、对照修订，最后导出成书。</p>
+  <p>在本机管理中文长篇小说，接入自己的模型写作、审稿和修订。</p>
   <p>
-    <a href="https://github.com/ZhuchenZhong/NovelCreater/releases/latest"><strong>下载 Windows x64 版</strong></a> ·
-    <a href="https://zhuchenzhong.github.io/NovelCreater/">使用文档</a> ·
+    <a href="https://github.com/ZhuchenZhong/NovelCreater/releases/download/v0.1.0/NovelCreater-0.1.0-win-x64.zip"><strong>下载 Windows x64 版 v0.1.0</strong></a> ·
+    <a href="https://zhuchenzhong.github.io/NovelCreater/">跟着示例写第一章</a> ·
     <a href="https://github.com/ZhuchenZhong/NovelCreater/issues/new/choose">反馈问题</a>
   </p>
   <p>
@@ -13,7 +13,7 @@
   </p>
 </div>
 
-![《山海邮局》示例工作台，左侧选章节，中间阅读，右侧审查和修订](docs/guide/images/writing.png)
+![《山海邮局》示例稿。选中第 2 章后，右栏显示修订会复核第 2 至 3 章](docs/guide/images/writing.png)
 
 <details>
   <summary>目录</summary>
@@ -34,37 +34,32 @@
 
 ## 关于项目
 
-一条线索在第三章埋下，到了第二十章再回头改，哪些人物的行动也要跟着变？NovelCreater 把原始材料、规划、正式稿和修改记录放在同一部作品里，方便你查证、试写和回看。
+把第二章里陆青放钥匙的地方从「上衣口袋」改成「挎包内袋」，后文里她掏钥匙的动作也得跟着改。在 NovelCreater 里，选中原句提出修改，工作台会连同后文一起复核。修订通过后，可以在「版本记录」里对照旧稿。
 
-- **从材料开书**。粘贴一段构思，导入 TXT、Markdown、DOCX、PDF 或参考图，也能从已有正文接着写。
-- **按章推进**。指定模型、章数和用量上限。每写完一章可以暂停，检查进展再继续。
-- **对照修订**。选中一句原文提出修改，复核受影响的后文，在版本记录里查看差异。
-- **保存与交付**。导出 TXT、Markdown、EPUB，或保存包含设定和历史版本的单书备份。
-
-作品保存在本机。生成和审稿需要连接模型，会将任务所需内容交给所选服务处理，并可能消耗订阅额度或产生 API 费用。截图采用虚构样稿和离线演示连接。
+可以从一句构思开始，也可以导入已有的 TXT 或 Markdown 稿件。设定、参考图、章节和修改记录都保存在本机。建书、阅读和备份无需模型。生成和审稿会把任务所需的内容发送给所选服务，可能消耗订阅额度或产生 API 费用。截图使用虚构样稿。
 
 ### 技术栈
 
-TypeScript、Node.js、SQLite、React、Vite 和 Base UI。模型适配使用 Pi、GitHub Copilot SDK 等组件。详见[项目结构与构建](docs/guide/development.md)。
+工作台使用 React、Base UI 和 Vite。本地服务使用 TypeScript、Node.js 和 SQLite，模型接入使用 Pi、GitHub Copilot SDK 等组件。详见[开发与构建](docs/guide/development.md)。
 
 ## 开始使用
 
 ### 环境要求
 
-Windows 10 或 11 x64、系统自带的 `tar.exe` 和现代浏览器。发布包含 Node.js 运行时，首次打开需要联网从 npm 官方源获取三个组件。此后可以离线管理作品。
+Windows 10 或 11 x64、现代浏览器和 Windows 自带的 `tar.exe`。程序包已带 Node.js。首次启动需要联网从 npm 官方源下载并校验三个组件，之后可以离线打开书库。
 
 ### 安装
 
-1. 打开 [GitHub Releases](https://github.com/ZhuchenZhong/NovelCreater/releases/latest)，在 **Assets** 下选择以 `-win-x64.zip` 结尾的程序包。
-2. 完整解压到可写的本地文件夹，双击 `Start.cmd`。等启动窗口显示本机地址后，浏览器会打开书架。
-3. 在启动窗口按 Enter 退出。关闭浏览器标签页后后台仍会运行。
+1. 在[正式版下载页](https://github.com/ZhuchenZhong/NovelCreater/releases/latest)的 **Assets** 中选择 `NovelCreater-版本号-win-x64.zip`。`Source code` 是源码。
+2. 把整个 ZIP 解压到可写的本地文件夹，双击 `Start.cmd`。
+3. 看到「工作台已就绪」后，保持启动窗口打开。如果书架没有自动出现，在浏览器里打开窗口显示的本机地址。
 
-默认书库位于 `%LOCALAPPDATA%\NovelCreater\data`。升级时请继续使用原数据目录。源码入口和独立程序默认使用不同书库，详见[备份与恢复](docs/guide/backup.md)。
+已有作品却看到空书架？先核对启动窗口显示的数据目录。正式版默认使用 `%LOCALAPPDATA%\NovelCreater\data`，源码入口另有书库。请按[备份与恢复](docs/guide/backup.md)找到原来的目录。
 
 <details>
   <summary>从源码运行</summary>
 
-准备 Node.js 26.10.0、npm 11.19.1 和 Git。在 PowerShell 执行以下命令。
+准备 Git、Node.js 26.10.0 和 npm 11.19.1。在 PowerShell 中执行以下命令。
 
 ```powershell
 git clone https://github.com/ZhuchenZhong/NovelCreater.git
@@ -75,39 +70,34 @@ npm run build:web
 npm run app
 ```
 
-按终端提示访问本机地址，Ctrl+C 退出。只想用固定样稿验证流程，可运行 `npm run demo`。更多选项见[命令行参考](docs/guide/cli.md)和[配置格式](docs/guide/formats.md)。
+在浏览器中打开终端显示的地址。结束时按 Ctrl+C。想用固定样稿试跑中断、恢复和导出，可按[命令行参考](docs/guide/cli.md)运行离线演示。
 
 </details>
 
 ## 使用
 
-![示例书架](docs/guide/images/shelf.png)
+1. 在「我的小说」点「新建小说」，选择「写下构思」。填好小说名称、题材和创作简述后，点「创建小说」。[《山海邮局》示例](docs/guide/index.md)给出了可直接试填的内容。
+2. 还没有写作连接时，在作品的「任务控制」里点「配置模型连接」。已登录 Codex CLI 或 GitHub Copilot CLI 的读者，可在「本机账号」里选模型。也可以[独立登录或添加 API 连接](docs/guide/models.md)。
+3. 回到作品，选好写作模型，把「本次章节数」设为 1。展开「预算设置」，确认请求次数上限和用量未知时的处理方式，再点「开始写作」。一章可能需要多次请求。
+4. 看到「本批完成」后，在「稿件」里打开第 1 章。[对照修订或导出正文](docs/guide/writing.md)，需要在另一台电脑上接着写时，另存一份[完整备份](docs/guide/backup.md)。
 
-| 想做什么 | 从这里开始 |
-| --- | --- |
-| 用一句构思或一份设定开书 | [我的小说 → 新建小说](docs/guide/index.md) |
-| 选择本机 Codex、Copilot、独立登录或 API | [模型连接与用量](docs/guide/models.md) |
-| 续写、审稿、比较历史版本、导出 | [写作与审稿](docs/guide/writing.md) |
-| 换电脑或恢复已有作品 | [备份与恢复](docs/guide/backup.md) |
-| 获取新版本 | [软件更新 → 检查更新](docs/guide/updates.md) |
-
-更新由你手动发起，从本仓库的 GitHub Releases 获取正式版。下载校验完成后退出工作台，再从原入口启动。
+关闭网页后，后台任务仍会继续。用完请在启动窗口按 Enter 退出。以后可从「软件更新」手动[检查 GitHub 正式版](docs/guide/updates.md)。
 
 ## 路线图
 
-当前已支持从构思到导出、整书审读、版本对照和单书恢复。后续重点是验证更长作品中的人物与时间连续性，改进长任务的恢复体验，并收集真实读者对修订前后的反馈。已发布变更见 [CHANGELOG](CHANGELOG)。
+已发布的功能见 [CHANGELOG](CHANGELOG)。后续计划验证更长作品中人物与时间的连续性，改善长任务中断后的恢复体验，并收集读者对修订前后稿件的意见。
 
 ## 参与贡献
 
-欢迎提交可复现的问题或改进建议。修改代码时，先 Fork，从 `develop` 新建分支，再向 `develop` 提交 Pull Request。详见[贡献指南](CONTRIBUTING.md)。
+欢迎提交能复现的问题或改进建议。修改代码或文档时，请先 Fork 仓库，从 `develop` 新建分支，再向 `develop` 提交 Pull Request。详见[贡献指南](CONTRIBUTING.md)。
 
 ## 许可
 
-项目代码和使用文档采用 [MIT](LICENSE)。字体、运行时、SDK 和随附资源单独列在[第三方许可说明](THIRD_PARTY_NOTICES.md)中。
+代码和文档采用 [MIT 许可证](LICENSE)。字体、运行时、SDK 和随附资源的许可见[第三方声明](THIRD_PARTY_NOTICES.md)。
 
 ## 联系与反馈
 
-维护者为 [k1d](https://github.com/ZhuchenZhong)。一般问题请用 [GitHub Issues](https://github.com/ZhuchenZhong/NovelCreater/issues)，涉及安全或隐私的问题请按[安全报告指引](SECURITY.md)联系。
+维护者为 [k1d](https://github.com/ZhuchenZhong)。一般问题请提交到 [GitHub Issues](https://github.com/ZhuchenZhong/NovelCreater/issues)，涉及安全或隐私的问题请按[安全报告指引](SECURITY.md)联系。
 
 ## 致谢
 
