@@ -1,0 +1,13 @@
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { App } from './App';
+import '@fontsource-variable/noto-sans-sc';
+import '@fontsource-variable/noto-serif-sc';
+import './styles.css';
+import './workspace.css';
+import './bookshelf.css';
+import './connections.css';
+import './studio-controls.css';
+import './document-tools.css';
+import './motion.css';
+createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);

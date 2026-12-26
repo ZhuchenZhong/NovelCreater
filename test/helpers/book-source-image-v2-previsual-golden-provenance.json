@@ -1,0 +1,51 @@
+{
+  "version": "book-source-image-legacy-provenance-v1",
+  "sourceCommit": "5c3d8ce3da87e0a5799fdf488aa5e59ad1b121d5",
+  "schema": 37,
+  "archiveHash": "6a2e1ddec79ae18f22581f683b5483684a9ec4c99d161204a4e5c10bd8dd87cd",
+  "archiveFileSha256": "3fed3421e7e6f816c65405fee7ef5e5f33f4014ee82a7c63b8ff56eb814368c9",
+  "compressedArchiveFile": "book-source-image-v2-previsual-golden.json.gz",
+  "compressedArchiveFileSha256": "67693c860a66ecfb0f26c9a5144f3d604942aa4eaf64687e65113bfbba57984b",
+  "projectId": "dd6041bb-bbf3-4a76-81d1-fd355ca294a8",
+  "taskId": "cc64c33a-68d1-4214-88b6-9fb1877e62a0",
+  "runId": "closure-run-4daa4e6afd0592b3484eac42efee5b8d0467182ab79ce806c8bc6eeb248991db",
+  "image": {
+    "materialId": "1b2b6d3c-4c57-41a5-80f6-5efac4612387",
+    "version": 1,
+    "hash": "0081723020c94052c829315a6bdf14f88a00e61af1c639735dfb686f28820ec7",
+    "viewHash": "cd2957fe309a05d5d72a5a3253acdddedd746aa18f087a2520ac418d32de1452"
+  },
+  "adoptedImageScopeId": "source-scope-28fa69d2758e5d0c0173edcce312703a9fc1bf74146b539ace0ab5aaf05a378d",
+  "adoptedImageRequestId": "15e4c9cf-35d8-4327-8675-f93eacd51293",
+  "pendingScopeId": "source-scope-1848a7995c6843196baf5561f0757a52c44bb63fcd2d2b92c58492c5b7c0baa1",
+  "pendingScopeHash": "1848a7995c6843196baf5561f0757a52c44bb63fcd2d2b92c58492c5b7c0baa1",
+  "restoredProgress": {
+    "runId": "closure-run-4daa4e6afd0592b3484eac42efee5b8d0467182ab79ce806c8bc6eeb248991db",
+    "sourceCount": 33,
+    "classifiedSources": 0,
+    "partRequests": 1,
+    "reduceRequests": 0,
+    "unavailableSources": 0,
+    "pendingScopeId": "source-scope-1848a7995c6843196baf5561f0757a52c44bb63fcd2d2b92c58492c5b7c0baa1"
+  },
+  "sourceBlobsAtCommit": {
+    "src/book-closure/source-review-v2-work.ts": "a231bb771fcd65f97fff4c7bd580cd66d6d69c1b",
+    "src/book-closure/source-review-v2-domain.ts": "cca85550a6e756593a2a304ea2b69eaa6565c794",
+    "src/book-closure/source-review-v2-persistence.ts": "830b37624257f52705bf318b64abc56f922cf578",
+    "src/book-closure/source-review-persistence.ts": "3c5995bad458f83e7e5b410c1a747ea1510fc79e",
+    "src/book-closure/inventory-assessment.ts": "15e10a2d7718dc2e1217452d284675510c6264eb",
+    "src/agent/book-review-session.ts": "86e9b1aac0a708f311fb95eef82f29394891d4ac",
+    "src/book-closure/execution-persistence.ts": "6b37a655e1e1a5b2c33bc13422fb44f89a53d478",
+    "src/backup/persistence.ts": "dd2911213688863021eaf18f7b0af492f190c335"
+  },
+  "moduleSha256": {
+    "dist/book-closure/source-review-v2-work.js": "c3eda31994be55cd1b6749977d474dfdfb410e32ac9921d411eaa1d702fd3edd",
+    "dist/book-closure/source-review-v2-domain.js": "d07f8b93fb319ede32fae47d4d7267d642b5473d1a90f0ea1ceac5cc3f1487b8",
+    "dist/book-closure/source-review-v2-persistence.js": "0529e7ece1ece023846c6536148f4c70a6b08297497d4cac2dacef6d3e4b3a77",
+    "dist/book-closure/source-review-persistence.js": "eee0203e21202e65c9f7a900910c79c070550e8395b79b6b7be0f70c09ea5f69",
+    "dist/book-closure/inventory-assessment.js": "8e532cb4a396330cbfdb589a6cad413d12c9ac1f01a4f29ccd273fbb00b89d5c",
+    "dist/agent/book-review-session.js": "c4e16c2ce0758824759746f44f6da5121e624d9fb6fad501f13364fb3aaf24a3",
+    "dist/book-closure/execution-persistence.js": "445605acf8ebc6d9ab262ee11a4dc95bc5ad1afdc985f85ccbed3df0d3c4ed78",
+    "dist/backup/persistence.js": "a8aa8552cca4df28a1db934a851338b1dd8cf5a8e7243647512cfecd60573db2"
+  }
+}

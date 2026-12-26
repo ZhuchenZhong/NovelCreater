@@ -1,0 +1,15 @@
+{
+  "formatVersion": 1,
+  "name": "NovelCreater",
+  "channel": "development",
+  "platform": "win32",
+  "arch": "x64",
+  "nodeVersion": "26.10.0",
+  "nodeArchiveSha256": "9fef7eca6743a6b910989cd8e78712376b394fcb9b6e1e9c44a0799a287f90c5",
+  "nodeReleaseKeysCommit": "481637f813e912c4aa3622d7964ab426c97b8e8d",
+  "nodeSignerFingerprint": "5BE8A3F6C8A5C01D106C0AD820B1A390B168D356",
+  "nodeKeySha256": "5115095e2f8010c75da052ecb1cfb3af630e084f0f8daa93a863557b01b0f90a",
+  "sourceInputs": ["LICENSE", "THIRD_PARTY_NOTICES.md", "src", "assets/fonts", "tsconfig.json", "package.json", "package-lock.json", "web/src", "web/public", "web/index.html", "web/package.json", "web/package-lock.json", "web/tsconfig.json", "web/vite.config.ts", "examples/api-writing.example.json", "examples/mcp-notes-server.mjs", "distribution", "scripts/portable-build.mjs", "scripts/portable-runtime.mjs"],
+  "copilot": { "sdk": "1.0.19", "cli": "1.0.95", "platformPackage": "1.0.19" },
+  "gpgDefault": "gpg.exe"
+}

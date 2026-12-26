@@ -1,0 +1,20 @@
+:root, [data-md-color-scheme="default"] {
+  --md-primary-fg-color: #fafaf8;
+  --md-primary-bg-color: #222824;
+  --md-primary-bg-color--light: #3f554d;
+  --md-accent-fg-color: #27624f;
+  --md-typeset-a-color: #245b49;
+  --md-text-font: "Segoe UI", "Microsoft YaHei", system-ui;
+  --md-code-font: "Cascadia Mono", Consolas, monospace;
+}
+.md-header { border-bottom: 1px solid #e7ebe7; box-shadow: none; }
+.md-header__title { font-family: Georgia, "Songti SC", SimSun, serif; }
+.md-typeset { line-height: 1.85; }
+.md-typeset h1, .md-typeset h2 { color: #202620; font: 600 1.55rem/1.45 Georgia, "Songti SC", SimSun, serif; }
+.md-typeset h2 { font-size: 1.12rem; margin-top: 1.65em; }
+.md-typeset img { border: 1px solid #e4e7e5; border-radius: 6px; }
+.md-typeset a { text-underline-offset: 3px; }
+.md-typeset a:hover { text-decoration: underline; }
+.md-typeset :is(h1,h2,h3) .headerlink { font: normal .85em sans-serif; }
+.md-typeset table:not([class]) { font-size: .71rem; }
+.md-typeset code { overflow-wrap: anywhere; }

@@ -1,0 +1,17 @@
+{
+  "version": "book-review-document-v1-golden-v1",
+  "generatedAt": "2026-10-14T14:22:21.813Z",
+  "sourceCommit": "bb8659c",
+  "archiveHash": "d07aa46a0ea78cb50a25045d8a7ce6960adfea0447f88161c3a27822feda6866",
+  "archiveFileSha256": "5978c8a74a045e80ebefa7b62bb3e5ce0b652b3fb1bde117b95b859b276d9a0f",
+  "distAggregateSha256": "06d06a13215ba268d11ac1b8518e09bd65a98887038ae254cf23307a9dce3599",
+  "projectId": "13590fcf-8c4b-4fd1-9241-6d7dc5f5fb2b",
+  "taskId": "f7f288fb-d3fb-4bd6-8938-d92e6c079e0e",
+  "runId": "closure-run-ea422db21ed3b7528eb44a6b65e95888e93ab11fea03d9066941cc1b94deaf21",
+  "adoptedScopeId": "aggregate-scope-201556f91c1d73df3ec53a4e75661d921862306da3f04842d2bd70d9e59175e5",
+  "adoptedScopeHash": "201556f91c1d73df3ec53a4e75661d921862306da3f04842d2bd70d9e59175e5",
+  "adoptedResultId": "aggregate-result-0cf441e4fd18c152cb661e3248f311e44cfc4f5f20967682608c45b0dcc737b9",
+  "pendingScopeId": "aggregate-scope-0595a1f71c07873de0afe4033b9cd0d334d10f3492eeae9aa5056783e5ec0050",
+  "pendingScopeHash": "0595a1f71c07873de0afe4033b9cd0d334d10f3492eeae9aa5056783e5ec0050",
+  "note": "Generated through existing real Store leaf/source/issue/aggregate delivery, raw, billing and adoption paths before V2 integration; controlled responses, no model or credential access."
+}

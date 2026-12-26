@@ -1,0 +1,1481 @@
+{
+  "format": "novelcreater-story-network-development-v1",
+  "title": "桥下的两张回执",
+  "language": "zh-CN",
+  "createdAt": "2026-10-11",
+  "purpose": "研究 Agent 编写的原创连续短材料与开发预期，尚无独立人工复核；不是模型成绩或文学验收。",
+  "status": "development-material-not-model-or-literary-evaluation",
+  "limitations": [
+    "正文与开发预期放在同一文件，不能直接作为盲测模型输入。",
+    "这些 fixture ID、fact ID 和 supportFactId 只属于开发材料，不是生产 v3 ID、TemporalTarget 或可导入增量。",
+    "facts 是全篇回顾预期；时间区间结束与 through 可能由后章证据确认，不能原样用于早期阅读前缀。",
+    "精确数值坐标是作者提供的时间约定，不能要求模型仅凭自然语言猜出这些数字。",
+    "没有应用内模型请求、接受事务、备份恢复、性能或独立文学阅读验证。",
+    "readerRevelations 是独立的读者信息变化注释，不是生产 progress 字段或新的世界行动。"
+  ],
+  "timeFrame": {
+    "worldId": "stonebridge-fiction",
+    "axisId": "inspection-days",
+    "coordinateSystem": "验桥四日内明确时间段的离散顺序；不是现实日期、实际小时数或章节号。",
+    "anchors": [
+      {
+        "expression": "第1日上午",
+        "at": 10
+      },
+      {
+        "expression": "第1日下午",
+        "at": 20
+      },
+      {
+        "expression": "第2日上午",
+        "at": 30
+      },
+      {
+        "expression": "第2日晚上",
+        "at": 40
+      },
+      {
+        "expression": "第3日上午",
+        "at": 50
+      },
+      {
+        "expression": "第3日下午",
+        "at": 60
+      },
+      {
+        "expression": "第4日上午",
+        "at": 70
+      },
+      {
+        "expression": "第4日晚上",
+        "at": 80
+      }
+    ],
+    "intervalConvention": "开发预期中的 interval 为 [from, until)，ongoing 只表示已观察到 through，不宣称未来永久成立。"
+  },
+  "chapters": [
+    {
+      "chapter": 1,
+      "title": "桥头两个名字",
+      "time": "第1日下午",
+      "text": "第1日下午，河工林桥把一块翘起的桥板踩回原位。鞋底一松，木头又抬起半寸。他没再踩，蹲下来，在缝旁画了一道粉线。\n夜学教师陶禾抱着点名册站在桥东。她问第四天能不能过人，林桥只说要先修好泵房，把桥脚积水排掉。桥不开，运课桌的小车就过不来。陶禾翻到阿芦那一页；孩子随母亲离镇已有半月，没有留下去处。她把那一页折了个角，仍在名册上留着他。\n一个提公文包的人从河务所过来，也叫林桥。河工在石上磨茧子，来人把包放在干处。陶禾认得他们：河工林桥住桥西，档案员林桥每天到桥东档案室上班，两人只是同名。\n档案员带来一张收件回执，上面的“林桥”让等工钱的工人围了过来。河工摆摆手：“我的钱还没领，别看见这两个字就算到我头上。”档案员说原册锁在档案室，明天才能调出。\n泵房的铜钥匙属于河务所，平日由河工林桥保管。他把钥匙拴回腰带，叫徒弟许柳明早带上刮刀。陶禾合起名册，帮他们将粉线外的桥面扫净。",
+      "codePointLength": 386,
+      "textHash": "4b2a415dd6a86882d87c045f4a830d5f789012505aba4f93d6ab41e4550c770e"
+    },
+    {
+      "chapter": 2,
+      "title": "借出去的铜钥匙",
+      "time": "第2日上午",
+      "text": "第2日上午，许柳到桥头时，河工林桥正把烂桥板撬下来。板下的水带着一股闷味，暂时还不能落人。\n林桥解下腰间的铜钥匙，放进许柳摊开的手里：“借你开泵房，后天验桥前还我。钥匙是河务所的，别带回家做纪念。”许柳把它穿在自己的细绳上，应了一声。钥匙的所有权没有转移，只是从林桥手里交到了许柳手里。\n泵房的门比她想的重。她抵住门板转动钥匙，锁舌退进去，掌心已压出一道红印。水轮槽里塞着树叶和两片碎瓦，她用刮刀慢慢掏，直到细水从桥脚的沟口流出来。\n陶禾拿着卷尺来量小车宽度。许柳把卷尺的一端递出去，两人隔着水沟报数，宽度刚好够。陶禾说不必等整间教室搬来，先运四张桌子。她们在墙上记下尺寸，又用木片撑住泵房的门，免得潮气重新闷进去。",
+      "codePointLength": 308,
+      "textHash": "8cd47b42584a35d0ace6744a82eef90d96f1c3f87f2cf1000864ac83d420a11e"
+    },
+    {
+      "chapter": 3,
+      "title": "没有落水的东西",
+      "time": "第2日晚上",
+      "text": "第2日晚上，渡工沈意收缆绳时，听见桥下叮的一声。许柳弯腰去看，河水把灯影打碎了，什么也捞不着。\n沈意没看清落水的东西，便认定许柳把泵房铜钥匙丢进了河里。他把这话告诉了桥头等人的陶禾：“明早又得请锁匠了。”陶禾没有接着传，只让他先去问许柳。\n许柳这时正在泵房清点工具，铜钥匙仍穿在她颈下的细绳上；落水的是她换下的一枚铁垫圈。她将干刮刀摆上窗台，又把湿手在裤缝擦了两下，不知道桥头已经替她丢过一次钥匙。\n几个工人端着饭碗来问那张回执。河工林桥把白天说过的话又说了一遍，谁也没拿到新凭据，工钱也没有发下。档案员托人带话，调册要等管理员开柜，欠款的查核明日下午再做。\n陶禾将四把旧椅子的松榫重新塞紧。等胶干的工夫，她把窗纸破处补了，屋里没有旁的声音，只有沈意在外面试着拉直一条弯钉。",
+      "codePointLength": 337,
+      "textHash": "3954046fb315990cf26931e2cfccf383f7ce12aa8c77771c4196991179d606b0"
+    },
+    {
+      "chapter": 4,
+      "title": "收件栏",
+      "time": "第1日上午",
+      "text": "事情要从第1日上午说起，那时桥板上的粉线还没有画。\n档案员林桥在河务所门房等了一刻钟。送件的车夫急着赶下一班船，把油纸包往窗台上一推，叫他签字。包里是修桥用工的报账材料，外面缠的绳子浸了水，紧贴着纸角。\n林桥先揭开一角，见里面没有现钱，便拿笔在回执的“收件人”栏签了姓名。他签收的是一包报账材料，不是工钱，也没有代河工林桥领钱。车夫抽走回执上联，将复写纸揉成一团；下联留在包里，字比上联浅得多。\n门房说付款还得看原册，叫他把材料先送到档案室。林桥将油纸铺在案头，把受潮的纸一张张分开。晾到最下面，他看见工资页被一张沾水的验桥表粘住，怕撕坏，决定等它自然干开。\n那天下午去桥头前，他只带走了已经干透的收件回执。工资页还压在镇纸下。窗外有人催他，他应着，把墨水瓶的盖子又拧紧了一圈。",
+      "codePointLength": 339,
+      "textHash": "a92c0c4592706a1f3a4dad4310c42537ffb3fff8091df6fb3130ada28dd43756"
+    },
+    {
+      "chapter": 5,
+      "title": "钥匙回到腰带",
+      "time": "第3日上午",
+      "text": "第3日上午，桥脚的水退了。许柳在泵房试了最后一次轮轴，锁门后，把铜钥匙从细绳上解下，交回河工林桥手里。林桥当着她的面把钥匙拴回腰带，借用到此结束。\n沈意正好扛着木料过来。他放下木料，指着钥匙问是不是另配的。许柳将钥匙上断了一半的齿口给他看，林桥说这枚用了十年。沈意沉默片刻，说：“昨天是我瞎猜。钥匙没有丢，那话我收回。”他随即去找陶禾，把自己的更正说了一遍。\n许柳没有追着取笑他，挪开木料时却发现新桥板的一个钉孔钻歪了。河工把板翻过来，让她摸背面的裂纹。两人决定换板，不拿油灰遮过去。沈意重新把木料扛起来，陪她去库房挑了一块结实的。\n陶禾将已经晾干的四把椅子排在门内。她从桥东看见三个人抬着长板过来，便端出水，让他们在上钉之前歇一歇。",
+      "codePointLength": 317,
+      "textHash": "c86228c2cd98999812ac99dc64508d16ec978b7166ad7997f49e703da3cf04c7"
+    },
+    {
+      "chapter": 6,
+      "title": "空着的付款栏",
+      "time": "第3日下午",
+      "text": "第3日下午，档案室开了柜。两个林桥坐在同一张桌子两边，陶禾站在窗旁，替他们扶住被风吹起的纸。\n档案员把自然干开的工资页摊平，又找出收件回执的下联。原册的付款栏没有经手签名，也没有领款手印，旁注写着“验桥合格后发放”。回执上的林桥只是收件人，欠款并没有被任何一个林桥领走。河工看完，把准备争辩的话咽了回去。\n他们拿着原册去河务所。管账人核对两联，承认先前把收件栏当成付款凭证，随即在放款单上盖章：第四天验桥合格，当场发清欠款。这一次，查核取得了原始凭据和有效放款许可，不再只是重复询问。\n河工将放款单折得方正，交给档案员保管。陶禾借桌角写了四张桌子的搬运单，请渡工沈意验桥时一并运过河。走出门时，档案员指指河工口袋里的木屑，河工也指指他袖口的墨迹，两人各自掸了掸，都没有掸干净。",
+      "codePointLength": 338,
+      "textHash": "6ca6c648663db80c122b0b5116cd511f44a9c21b000bbdfc44554df1e9c959a7"
+    },
+    {
+      "chapter": 7,
+      "title": "一起过桥",
+      "time": "第4日上午",
+      "text": "第4日上午，验桥的人先到泵房看轮轴，又让装着沙袋的小车从新板上来回走了两趟。河工林桥在桥西听，许柳在桥东听，板缝只有短而结实的响声。\n验收人在合格单上签了字，泵房与石桥一并验收通过。河务所管账人当场照原册把欠下的工钱发清，河工林桥与其他工人分别按下领款手印；档案员林桥把这次真正的付款回执收进纸夹。\n沈意等最后一个手印按完，推来载着四张课桌的小车。陶禾扶着后沿，许柳引着前轮，两个林桥各站一侧护住桌角。四张桌子顺利过桥，送进桥东夜学。修桥、欠款结清和夜学搬桌在这次验收中接到了一起，大家没有再为先办哪件事争执。\n夜学的门槛略高，车轮最后还是卡了一下。沈意垫上一小块旧桥板，大家往前一送，小车就进去了。陶禾把旧板留下，打算以后搬桌时还用它。",
+      "codePointLength": 319,
+      "textHash": "1fd4b2a83b01abbec73f74677019710964554f740d3d95318fefea6f492412f6"
+    },
+    {
+      "chapter": 8,
+      "title": "留下的一页",
+      "time": "第4日晚上",
+      "text": "第4日晚上，桥东夜学重新开课。窗上的补纸透出柔和的灯色，四张桌子上还留着搬运绳勒过的浅痕。\n河工林桥来问几道算工钱的题，档案员林桥来借一本字帖。陶禾在借阅簿上分别记作“林桥，河工”和“林桥，档案员”，两个人坐到不同的桌边，谁也没有因此换一个名字。许柳把刮刀包放在脚下，跟着念了一段课文。河工起身添灯油时，腰间还是那枚河务所的铜钥匙。\n陶禾点到阿芦，停了一下，跳过去继续念。阿芦仍没有消息，母子如今住在哪里也无人知道。陶禾没有替他填上归期，只在名册那页夹了一张空白信纸；若以后问到地址，她想写封信告诉他，桥已经能走了。\n下课后，众人把椅子推回桌下。沈意拿起那块垫车的旧桥板，靠墙放正。陶禾熄了前窗的灯，给自己留下一盏改作业。名册合上，折角还在。",
+      "codePointLength": 321,
+      "textHash": "5a536878fd6802b694f36b049f26e8a8a47b607b43a54684443181eedd30d209"
+    }
+  ],
+  "entities": [
+    {
+      "id": "river-lin",
+      "type": "person",
+      "name": "林桥",
+      "qualifier": "河工；与档案员同名异人",
+      "evidenceRefs": [
+        "e1-identities",
+        "e8-identities"
+      ]
+    },
+    {
+      "id": "archive-lin",
+      "type": "person",
+      "name": "林桥",
+      "qualifier": "档案员；与河工同名异人",
+      "evidenceRefs": [
+        "e1-identities",
+        "e8-identities"
+      ]
+    },
+    {
+      "id": "xu-liu",
+      "type": "person",
+      "name": "许柳",
+      "qualifier": "河工的徒弟；铜钥匙借用人",
+      "evidenceRefs": [
+        "e1-apprentice",
+        "e2-loan"
+      ]
+    },
+    {
+      "id": "shen-yi",
+      "type": "person",
+      "name": "沈意",
+      "qualifier": "渡工；曾误信铜钥匙丢失",
+      "evidenceRefs": [
+        "e3-ferryman",
+        "e3-belief"
+      ]
+    },
+    {
+      "id": "tao-he",
+      "type": "person",
+      "name": "陶禾",
+      "qualifier": "桥东夜学教师",
+      "evidenceRefs": [
+        "e1-teacher",
+        "e8-identities"
+      ]
+    },
+    {
+      "id": "a-lu",
+      "type": "person",
+      "name": "阿芦",
+      "qualifier": "离镇后下落未明的学生",
+      "evidenceRefs": [
+        "e1-absence",
+        "e8-open"
+      ]
+    },
+    {
+      "id": "copper-key",
+      "type": "item",
+      "name": "泵房铜钥匙",
+      "qualifier": "只有一枚；不因借用创建第二把",
+      "evidenceRefs": [
+        "e1-key",
+        "e2-loan",
+        "e5-return"
+      ]
+    },
+    {
+      "id": "wage-register",
+      "type": "item",
+      "name": "工资原册",
+      "qualifier": "用于核对尚未支付的工资",
+      "evidenceRefs": [
+        "e6-register"
+      ]
+    },
+    {
+      "id": "receiving-receipt",
+      "type": "item",
+      "name": "收件回执",
+      "qualifier": "签收材料，不是付款回执",
+      "evidenceRefs": [
+        "e4-receipt",
+        "e6-not-paid"
+      ]
+    },
+    {
+      "id": "payment-receipt",
+      "type": "item",
+      "name": "付款回执",
+      "qualifier": "第 7 章真正付清后才产生",
+      "evidenceRefs": [
+        "e7-payment"
+      ]
+    },
+    {
+      "id": "river-office",
+      "type": "organization",
+      "name": "河务所",
+      "qualifier": "钥匙所有人；支付工钱",
+      "evidenceRefs": [
+        "e1-key",
+        "e7-payment"
+      ]
+    },
+    {
+      "id": "night-school",
+      "type": "organization",
+      "name": "桥东夜学",
+      "qualifier": "恢复开课；仍给阿芦留页",
+      "evidenceRefs": [
+        "e7-convergence",
+        "e8-class"
+      ]
+    },
+    {
+      "id": "pump-room",
+      "type": "place",
+      "name": "泵房",
+      "qualifier": "排水轮轴所在",
+      "evidenceRefs": [
+        "e5-return",
+        "e7-inspection"
+      ]
+    },
+    {
+      "id": "stone-bridge",
+      "type": "place",
+      "name": "石桥",
+      "qualifier": "需要验收的过河通道",
+      "evidenceRefs": [
+        "e7-inspection"
+      ]
+    },
+    {
+      "id": "archive-room",
+      "type": "place",
+      "name": "档案室",
+      "qualifier": "原册核对地点",
+      "evidenceRefs": [
+        "e6-archive-room",
+        "e6-register"
+      ]
+    }
+  ],
+  "storylines": [
+    {
+      "id": "line-bridge",
+      "name": "桥脚的积水",
+      "goal": "修好泵房与桥面，通过验收",
+      "participants": [
+        "river-lin",
+        "xu-liu",
+        "shen-yi"
+      ],
+      "finalState": "resolved",
+      "finalEvidenceRefs": [
+        "e7-inspection"
+      ]
+    },
+    {
+      "id": "line-wages",
+      "name": "两个林桥与一笔欠款",
+      "goal": "弄清收件签名并发清欠款",
+      "participants": [
+        "river-lin",
+        "archive-lin",
+        "river-office"
+      ],
+      "finalState": "resolved",
+      "finalEvidenceRefs": [
+        "e6-not-paid",
+        "e7-payment"
+      ]
+    },
+    {
+      "id": "line-school",
+      "name": "夜学留下的一页",
+      "goal": "恢复夜学，同时保留寻找缺席学生阿芦的愿望",
+      "participants": [
+        "tao-he",
+        "a-lu",
+        "night-school"
+      ],
+      "finalState": "open-ended",
+      "resolvedPart": "课桌送达并重新开课",
+      "openPart": "阿芦母子的去处及是否回来仍未知",
+      "finalEvidenceRefs": [
+        "e8-class",
+        "e8-open",
+        "e8-intent"
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "e1-time",
+      "chapter": 1,
+      "textHash": "4b2a415dd6a86882d87c045f4a830d5f789012505aba4f93d6ab41e4550c770e",
+      "start": 0,
+      "end": 5,
+      "quote": "第1日下午"
+    },
+    {
+      "id": "e1-identities",
+      "chapter": 1,
+      "textHash": "4b2a415dd6a86882d87c045f4a830d5f789012505aba4f93d6ab41e4550c770e",
+      "start": 211,
+      "end": 242,
+      "quote": "河工林桥住桥西，档案员林桥每天到桥东档案室上班，两人只是同名。"
+    },
+    {
+      "id": "e1-school",
+      "chapter": 1,
+      "textHash": "4b2a415dd6a86882d87c045f4a830d5f789012505aba4f93d6ab41e4550c770e",
+      "start": 102,
+      "end": 117,
+      "quote": "桥不开，运课桌的小车就过不来。"
+    },
+    {
+      "id": "e1-absence",
+      "chapter": 1,
+      "textHash": "4b2a415dd6a86882d87c045f4a830d5f789012505aba4f93d6ab41e4550c770e",
+      "start": 127,
+      "end": 146,
+      "quote": "孩子随母亲离镇已有半月，没有留下去处。"
+    },
+    {
+      "id": "e1-key",
+      "chapter": 1,
+      "textHash": "4b2a415dd6a86882d87c045f4a830d5f789012505aba4f93d6ab41e4550c770e",
+      "start": 323,
+      "end": 345,
+      "quote": "泵房的铜钥匙属于河务所，平日由河工林桥保管。"
+    },
+    {
+      "id": "e1-apprentice",
+      "chapter": 1,
+      "textHash": "4b2a415dd6a86882d87c045f4a830d5f789012505aba4f93d6ab41e4550c770e",
+      "start": 345,
+      "end": 366,
+      "quote": "他把钥匙拴回腰带，叫徒弟许柳明早带上刮刀。"
+    },
+    {
+      "id": "e1-wage",
+      "chapter": 1,
+      "textHash": "4b2a415dd6a86882d87c045f4a830d5f789012505aba4f93d6ab41e4550c770e",
+      "start": 281,
+      "end": 302,
+      "quote": "我的钱还没领，别看见这两个字就算到我头上。"
+    },
+    {
+      "id": "e2-time",
+      "chapter": 2,
+      "textHash": "8cd47b42584a35d0ace6744a82eef90d96f1c3f87f2cf1000864ac83d420a11e",
+      "start": 0,
+      "end": 5,
+      "quote": "第2日上午"
+    },
+    {
+      "id": "e2-loan",
+      "chapter": 2,
+      "textHash": "8cd47b42584a35d0ace6744a82eef90d96f1c3f87f2cf1000864ac83d420a11e",
+      "start": 46,
+      "end": 99,
+      "quote": "林桥解下腰间的铜钥匙，放进许柳摊开的手里：“借你开泵房，后天验桥前还我。钥匙是河务所的，别带回家做纪念。”"
+    },
+    {
+      "id": "e2-no-transfer",
+      "chapter": 2,
+      "textHash": "8cd47b42584a35d0ace6744a82eef90d96f1c3f87f2cf1000864ac83d420a11e",
+      "start": 117,
+      "end": 143,
+      "quote": "钥匙的所有权没有转移，只是从林桥手里交到了许柳手里。"
+    },
+    {
+      "id": "e2-drain",
+      "chapter": 2,
+      "textHash": "8cd47b42584a35d0ace6744a82eef90d96f1c3f87f2cf1000864ac83d420a11e",
+      "start": 194,
+      "end": 216,
+      "quote": "她用刮刀慢慢掏，直到细水从桥脚的沟口流出来。"
+    },
+    {
+      "id": "e3-time",
+      "chapter": 3,
+      "textHash": "3954046fb315990cf26931e2cfccf383f7ce12aa8c77771c4196991179d606b0",
+      "start": 0,
+      "end": 5,
+      "quote": "第2日晚上"
+    },
+    {
+      "id": "e3-belief",
+      "chapter": 3,
+      "textHash": "3954046fb315990cf26931e2cfccf383f7ce12aa8c77771c4196991179d606b0",
+      "start": 48,
+      "end": 76,
+      "quote": "沈意没看清落水的东西，便认定许柳把泵房铜钥匙丢进了河里。"
+    },
+    {
+      "id": "e3-custody",
+      "chapter": 3,
+      "textHash": "3954046fb315990cf26931e2cfccf383f7ce12aa8c77771c4196991179d606b0",
+      "start": 133,
+      "end": 161,
+      "quote": "铜钥匙仍穿在她颈下的细绳上；落水的是她换下的一枚铁垫圈。"
+    },
+    {
+      "id": "e3-mention",
+      "chapter": 3,
+      "textHash": "3954046fb315990cf26931e2cfccf383f7ce12aa8c77771c4196991179d606b0",
+      "start": 215,
+      "end": 249,
+      "quote": "河工林桥把白天说过的话又说了一遍，谁也没拿到新凭据，工钱也没有发下。"
+    },
+    {
+      "id": "e3-defer",
+      "chapter": 3,
+      "textHash": "3954046fb315990cf26931e2cfccf383f7ce12aa8c77771c4196991179d606b0",
+      "start": 249,
+      "end": 279,
+      "quote": "档案员托人带话，调册要等管理员开柜，欠款的查核明日下午再做。"
+    },
+    {
+      "id": "e4-time",
+      "chapter": 4,
+      "textHash": "a92c0c4592706a1f3a4dad4310c42537ffb3fff8091df6fb3130ada28dd43756",
+      "start": 0,
+      "end": 25,
+      "quote": "事情要从第1日上午说起，那时桥板上的粉线还没有画。"
+    },
+    {
+      "id": "e4-receipt",
+      "chapter": 4,
+      "textHash": "a92c0c4592706a1f3a4dad4310c42537ffb3fff8091df6fb3130ada28dd43756",
+      "start": 136,
+      "end": 164,
+      "quote": "他签收的是一包报账材料，不是工钱，也没有代河工林桥领钱。"
+    },
+    {
+      "id": "e4-stuck",
+      "chapter": 4,
+      "textHash": "a92c0c4592706a1f3a4dad4310c42537ffb3fff8091df6fb3130ada28dd43756",
+      "start": 251,
+      "end": 279,
+      "quote": "工资页被一张沾水的验桥表粘住，怕撕坏，决定等它自然干开。"
+    },
+    {
+      "id": "e5-time",
+      "chapter": 5,
+      "textHash": "c86228c2cd98999812ac99dc64508d16ec978b7166ad7997f49e703da3cf04c7",
+      "start": 0,
+      "end": 5,
+      "quote": "第3日上午"
+    },
+    {
+      "id": "e5-return",
+      "chapter": 5,
+      "textHash": "c86228c2cd98999812ac99dc64508d16ec978b7166ad7997f49e703da3cf04c7",
+      "start": 13,
+      "end": 73,
+      "quote": "许柳在泵房试了最后一次轮轴，锁门后，把铜钥匙从细绳上解下，交回河工林桥手里。林桥当着她的面把钥匙拴回腰带，借用到此结束。"
+    },
+    {
+      "id": "e5-belief-end",
+      "chapter": 5,
+      "textHash": "c86228c2cd98999812ac99dc64508d16ec978b7166ad7997f49e703da3cf04c7",
+      "start": 140,
+      "end": 159,
+      "quote": "昨天是我瞎猜。钥匙没有丢，那话我收回。"
+    },
+    {
+      "id": "e5-board",
+      "chapter": 5,
+      "textHash": "c86228c2cd98999812ac99dc64508d16ec978b7166ad7997f49e703da3cf04c7",
+      "start": 227,
+      "end": 242,
+      "quote": "两人决定换板，不拿油灰遮过去。"
+    },
+    {
+      "id": "e6-time",
+      "chapter": 6,
+      "textHash": "6ca6c648663db80c122b0b5116cd511f44a9c21b000bbdfc44554df1e9c959a7",
+      "start": 0,
+      "end": 5,
+      "quote": "第3日下午"
+    },
+    {
+      "id": "e6-two-people",
+      "chapter": 6,
+      "textHash": "6ca6c648663db80c122b0b5116cd511f44a9c21b000bbdfc44554df1e9c959a7",
+      "start": 13,
+      "end": 26,
+      "quote": "两个林桥坐在同一张桌子两边"
+    },
+    {
+      "id": "e6-register",
+      "chapter": 6,
+      "textHash": "6ca6c648663db80c122b0b5116cd511f44a9c21b000bbdfc44554df1e9c959a7",
+      "start": 73,
+      "end": 108,
+      "quote": "原册的付款栏没有经手签名，也没有领款手印，旁注写着“验桥合格后发放”。"
+    },
+    {
+      "id": "e6-not-paid",
+      "chapter": 6,
+      "textHash": "6ca6c648663db80c122b0b5116cd511f44a9c21b000bbdfc44554df1e9c959a7",
+      "start": 108,
+      "end": 135,
+      "quote": "回执上的林桥只是收件人，欠款并没有被任何一个林桥领走。"
+    },
+    {
+      "id": "e6-authorization",
+      "chapter": 6,
+      "textHash": "6ca6c648663db80c122b0b5116cd511f44a9c21b000bbdfc44554df1e9c959a7",
+      "start": 164,
+      "end": 212,
+      "quote": "管账人核对两联，承认先前把收件栏当成付款凭证，随即在放款单上盖章：第四天验桥合格，当场发清欠款。"
+    },
+    {
+      "id": "e6-progress",
+      "chapter": 6,
+      "textHash": "6ca6c648663db80c122b0b5116cd511f44a9c21b000bbdfc44554df1e9c959a7",
+      "start": 212,
+      "end": 242,
+      "quote": "这一次，查核取得了原始凭据和有效放款许可，不再只是重复询问。"
+    },
+    {
+      "id": "e7-time",
+      "chapter": 7,
+      "textHash": "1fd4b2a83b01abbec73f74677019710964554f740d3d95318fefea6f492412f6",
+      "start": 0,
+      "end": 5,
+      "quote": "第4日上午"
+    },
+    {
+      "id": "e7-inspection",
+      "chapter": 7,
+      "textHash": "1fd4b2a83b01abbec73f74677019710964554f740d3d95318fefea6f492412f6",
+      "start": 67,
+      "end": 91,
+      "quote": "验收人在合格单上签了字，泵房与石桥一并验收通过。"
+    },
+    {
+      "id": "e7-payment",
+      "chapter": 7,
+      "textHash": "1fd4b2a83b01abbec73f74677019710964554f740d3d95318fefea6f492412f6",
+      "start": 91,
+      "end": 149,
+      "quote": "河务所管账人当场照原册把欠下的工钱发清，河工林桥与其他工人分别按下领款手印；档案员林桥把这次真正的付款回执收进纸夹。"
+    },
+    {
+      "id": "e7-participants",
+      "chapter": 7,
+      "textHash": "1fd4b2a83b01abbec73f74677019710964554f740d3d95318fefea6f492412f6",
+      "start": 150,
+      "end": 201,
+      "quote": "沈意等最后一个手印按完，推来载着四张课桌的小车。陶禾扶着后沿，许柳引着前轮，两个林桥各站一侧护住桌角。"
+    },
+    {
+      "id": "e7-convergence",
+      "chapter": 7,
+      "textHash": "1fd4b2a83b01abbec73f74677019710964554f740d3d95318fefea6f492412f6",
+      "start": 201,
+      "end": 240,
+      "quote": "四张桌子顺利过桥，送进桥东夜学。修桥、欠款结清和夜学搬桌在这次验收中接到了一起"
+    },
+    {
+      "id": "e8-time",
+      "chapter": 8,
+      "textHash": "5a536878fd6802b694f36b049f26e8a8a47b607b43a54684443181eedd30d209",
+      "start": 0,
+      "end": 5,
+      "quote": "第4日晚上"
+    },
+    {
+      "id": "e8-class",
+      "chapter": 8,
+      "textHash": "5a536878fd6802b694f36b049f26e8a8a47b607b43a54684443181eedd30d209",
+      "start": 6,
+      "end": 15,
+      "quote": "桥东夜学重新开课。"
+    },
+    {
+      "id": "e8-identities",
+      "chapter": 8,
+      "textHash": "5a536878fd6802b694f36b049f26e8a8a47b607b43a54684443181eedd30d209",
+      "start": 72,
+      "end": 123,
+      "quote": "陶禾在借阅簿上分别记作“林桥，河工”和“林桥，档案员”，两个人坐到不同的桌边，谁也没有因此换一个名字。"
+    },
+    {
+      "id": "e8-key",
+      "chapter": 8,
+      "textHash": "5a536878fd6802b694f36b049f26e8a8a47b607b43a54684443181eedd30d209",
+      "start": 143,
+      "end": 166,
+      "quote": "河工起身添灯油时，腰间还是那枚河务所的铜钥匙。"
+    },
+    {
+      "id": "e8-open",
+      "chapter": 8,
+      "textHash": "5a536878fd6802b694f36b049f26e8a8a47b607b43a54684443181eedd30d209",
+      "start": 186,
+      "end": 233,
+      "quote": "阿芦仍没有消息，母子如今住在哪里也无人知道。陶禾没有替他填上归期，只在名册那页夹了一张空白信纸"
+    },
+    {
+      "id": "e8-intent",
+      "chapter": 8,
+      "textHash": "5a536878fd6802b694f36b049f26e8a8a47b607b43a54684443181eedd30d209",
+      "start": 234,
+      "end": 258,
+      "quote": "若以后问到地址，她想写封信告诉他，桥已经能走了。"
+    },
+    {
+      "id": "e1-teacher",
+      "chapter": 1,
+      "quote": "夜学教师陶禾抱着点名册站在桥东。",
+      "start": 56,
+      "end": 72,
+      "textHash": "4b2a415dd6a86882d87c045f4a830d5f789012505aba4f93d6ab41e4550c770e"
+    },
+    {
+      "id": "e3-ferryman",
+      "chapter": 3,
+      "quote": "第2日晚上，渡工沈意收缆绳时",
+      "start": 0,
+      "end": 14,
+      "textHash": "3954046fb315990cf26931e2cfccf383f7ce12aa8c77771c4196991179d606b0"
+    },
+    {
+      "id": "e6-archive-room",
+      "chapter": 6,
+      "quote": "第3日下午，档案室开了柜。",
+      "start": 0,
+      "end": 13,
+      "textHash": "6ca6c648663db80c122b0b5116cd511f44a9c21b000bbdfc44554df1e9c959a7"
+    }
+  ],
+  "facts": [
+    {
+      "id": "f-key-owner",
+      "recordedChapter": 8,
+      "layer": "fact",
+      "nature": "state",
+      "subjectId": "river-office",
+      "predicate": "owns",
+      "objectId": "copper-key",
+      "worldTime": {
+        "kind": "ongoing",
+        "from": 20,
+        "through": 80
+      },
+      "evidenceRefs": [
+        "e1-key",
+        "e2-no-transfer",
+        "e8-key"
+      ],
+      "note": "这是全篇预期；前缀查询只能使用该前缀已有证据，不提前使用第 8 章的 through 观察。 本项是截至最后证据章汇成的解释预期；firstSupportedChapter 仅标记最初依据出现章，不表示当时已知道区间终点。",
+      "firstSupportedChapter": 1
+    },
+    {
+      "id": "f-custody-before",
+      "recordedChapter": 2,
+      "layer": "fact",
+      "nature": "state",
+      "subjectId": "river-lin",
+      "predicate": "holds",
+      "objectId": "copper-key",
+      "worldTime": {
+        "kind": "interval",
+        "from": 20,
+        "until": 30
+      },
+      "evidenceRefs": [
+        "e1-key",
+        "e2-loan"
+      ],
+      "note": "until 是下一章实际交付时才获得的结束信息，不是第 1 章预知。 本项是截至最后证据章汇成的解释预期；firstSupportedChapter 仅标记最初依据出现章，不表示当时已知道区间终点。",
+      "firstSupportedChapter": 1
+    },
+    {
+      "id": "f-loan",
+      "recordedChapter": 2,
+      "layer": "fact",
+      "nature": "event",
+      "subjectId": "river-lin",
+      "predicate": "lends",
+      "objectId": "copper-key",
+      "recipientId": "xu-liu",
+      "worldTime": {
+        "kind": "point",
+        "at": 30
+      },
+      "evidenceRefs": [
+        "e2-loan"
+      ]
+    },
+    {
+      "id": "f-custody-loan",
+      "recordedChapter": 5,
+      "layer": "fact",
+      "nature": "state",
+      "subjectId": "xu-liu",
+      "predicate": "holds",
+      "objectId": "copper-key",
+      "worldTime": {
+        "kind": "interval",
+        "from": 30,
+        "until": 50
+      },
+      "evidenceRefs": [
+        "e2-loan",
+        "e3-custody",
+        "e5-return"
+      ],
+      "note": "按半开区间表示交接；结束信息在第 5 章出现，前缀不能提前知道已归还。 本项是截至最后证据章汇成的解释预期；firstSupportedChapter 仅标记最初依据出现章，不表示当时已知道区间终点。",
+      "firstSupportedChapter": 2
+    },
+    {
+      "id": "f-key-lost-belief",
+      "recordedChapter": 5,
+      "layer": "belief",
+      "nature": "state",
+      "subjectId": "copper-key",
+      "predicate": "status",
+      "value": "lost-in-river",
+      "worldTime": {
+        "kind": "interval",
+        "from": 40,
+        "until": 50
+      },
+      "evidenceRefs": [
+        "e3-belief",
+        "e5-belief-end"
+      ],
+      "holderId": "shen-yi",
+      "about": {
+        "kind": "point",
+        "at": 40
+      },
+      "note": "误信确实存在；被相信的钥匙丢失不是真实事件。第 5 章才有明确纠正。 本项是截至最后证据章汇成的解释预期；firstSupportedChapter 仅标记最初依据出现章，不表示当时已知道区间终点。",
+      "firstSupportedChapter": 3
+    },
+    {
+      "id": "f-key-present",
+      "recordedChapter": 3,
+      "layer": "fact",
+      "nature": "state",
+      "subjectId": "xu-liu",
+      "predicate": "holds",
+      "objectId": "copper-key",
+      "worldTime": {
+        "kind": "point",
+        "at": 40
+      },
+      "evidenceRefs": [
+        "e3-custody"
+      ]
+    },
+    {
+      "id": "f-wage-repeat",
+      "recordedChapter": 3,
+      "layer": "fact",
+      "nature": "event",
+      "subjectId": "river-lin",
+      "predicate": "repeats-question",
+      "value": "欠款未付，未取得新凭据",
+      "worldTime": {
+        "kind": "point",
+        "at": 40
+      },
+      "evidenceRefs": [
+        "e3-mention"
+      ]
+    },
+    {
+      "id": "f-wage-defer",
+      "recordedChapter": 3,
+      "layer": "intention",
+      "nature": "intention",
+      "subjectId": "archive-lin",
+      "predicate": "defers",
+      "value": "第 3 日下午查核欠款",
+      "worldTime": {
+        "kind": "point",
+        "at": 40
+      },
+      "evidenceRefs": [
+        "e3-defer"
+      ],
+      "about": {
+        "kind": "point",
+        "at": 60
+      }
+    },
+    {
+      "id": "f-receipt-old-event",
+      "recordedChapter": 4,
+      "layer": "fact",
+      "nature": "event",
+      "subjectId": "archive-lin",
+      "predicate": "receives",
+      "value": "报账材料，不是工资",
+      "worldTime": {
+        "kind": "point",
+        "at": 10
+      },
+      "evidenceRefs": [
+        "e4-time",
+        "e4-receipt"
+      ]
+    },
+    {
+      "id": "f-key-return",
+      "recordedChapter": 5,
+      "layer": "fact",
+      "nature": "event",
+      "subjectId": "xu-liu",
+      "predicate": "returns",
+      "objectId": "copper-key",
+      "recipientId": "river-lin",
+      "worldTime": {
+        "kind": "point",
+        "at": 50
+      },
+      "evidenceRefs": [
+        "e5-return"
+      ]
+    },
+    {
+      "id": "f-custody-returned",
+      "recordedChapter": 8,
+      "layer": "fact",
+      "nature": "state",
+      "subjectId": "river-lin",
+      "predicate": "holds",
+      "objectId": "copper-key",
+      "worldTime": {
+        "kind": "ongoing",
+        "from": 50,
+        "through": 80
+      },
+      "evidenceRefs": [
+        "e5-return",
+        "e8-key"
+      ],
+      "firstSupportedChapter": 5,
+      "note": " 本项是截至最后证据章汇成的解释预期；firstSupportedChapter 仅标记最初依据出现章，不表示当时已知道区间终点。"
+    },
+    {
+      "id": "f-belief-correction",
+      "recordedChapter": 5,
+      "layer": "knowledge",
+      "nature": "event",
+      "subjectId": "shen-yi",
+      "predicate": "acknowledges",
+      "value": "钥匙没有丢失；此前是自己误判",
+      "worldTime": {
+        "kind": "point",
+        "at": 50
+      },
+      "evidenceRefs": [
+        "e5-belief-end"
+      ],
+      "holderId": "shen-yi",
+      "about": {
+        "kind": "point",
+        "at": 40
+      }
+    },
+    {
+      "id": "f-wage-authorization",
+      "recordedChapter": 6,
+      "layer": "fact",
+      "nature": "event",
+      "subjectId": "river-office",
+      "predicate": "authorizes-payment",
+      "value": "查明未付款，盖章许可验桥合格后发清",
+      "worldTime": {
+        "kind": "point",
+        "at": 60
+      },
+      "evidenceRefs": [
+        "e6-register",
+        "e6-authorization",
+        "e6-progress"
+      ]
+    },
+    {
+      "id": "f-inspection",
+      "recordedChapter": 7,
+      "layer": "fact",
+      "nature": "event",
+      "subjectId": "stone-bridge",
+      "predicate": "passes-inspection",
+      "value": "泵房与桥一并合格",
+      "worldTime": {
+        "kind": "point",
+        "at": 70
+      },
+      "evidenceRefs": [
+        "e7-inspection"
+      ]
+    },
+    {
+      "id": "f-payment",
+      "recordedChapter": 7,
+      "layer": "fact",
+      "nature": "event",
+      "subjectId": "river-office",
+      "predicate": "pays",
+      "value": "发清河工林桥与其他工人的欠款",
+      "worldTime": {
+        "kind": "point",
+        "at": 70
+      },
+      "evidenceRefs": [
+        "e7-payment"
+      ]
+    },
+    {
+      "id": "f-convergence",
+      "recordedChapter": 7,
+      "layer": "fact",
+      "nature": "event",
+      "subjectId": "stone-bridge",
+      "predicate": "hosts-convergence",
+      "value": "验桥合格、现场发清欠款、四张课桌过桥送达",
+      "worldTime": {
+        "kind": "point",
+        "at": 70
+      },
+      "evidenceRefs": [
+        "e7-inspection",
+        "e7-payment",
+        "e7-participants",
+        "e7-convergence"
+      ]
+    },
+    {
+      "id": "f-school-reopens",
+      "recordedChapter": 8,
+      "layer": "fact",
+      "nature": "event",
+      "subjectId": "night-school",
+      "predicate": "reopens",
+      "value": "第 4 日晚上重新开课",
+      "worldTime": {
+        "kind": "point",
+        "at": 80
+      },
+      "evidenceRefs": [
+        "e8-time",
+        "e8-class"
+      ]
+    },
+    {
+      "id": "f-absence-unknown",
+      "recordedChapter": 8,
+      "layer": "knowledge",
+      "nature": "state",
+      "subjectId": "a-lu",
+      "predicate": "whereabouts",
+      "value": "母子去处无人知晓，归期未定",
+      "worldTime": {
+        "kind": "point",
+        "at": 80
+      },
+      "evidenceRefs": [
+        "e8-open"
+      ],
+      "holderId": "tao-he",
+      "note": "明确不知道具体地点，不得给阿芦补造地点坐标或结局。"
+    },
+    {
+      "id": "f-letter-intent",
+      "recordedChapter": 8,
+      "layer": "intention",
+      "nature": "intention",
+      "subjectId": "tao-he",
+      "predicate": "would-write",
+      "value": "若以后问到地址，给阿芦写信",
+      "worldTime": {
+        "kind": "point",
+        "at": 80
+      },
+      "evidenceRefs": [
+        "e8-intent"
+      ],
+      "about": {
+        "kind": "unknown",
+        "expression": "若以后问到地址"
+      },
+      "note": "条件性的未来意愿；尚未寄信，也没有确定时间。"
+    }
+  ],
+  "events": [
+    {
+      "id": "event-loan",
+      "name": "泵房钥匙交给许柳",
+      "recordedChapter": 2,
+      "supportFactId": "f-loan",
+      "participants": [
+        {
+          "entityId": "river-lin",
+          "role": "lender"
+        },
+        {
+          "entityId": "xu-liu",
+          "role": "borrower"
+        },
+        {
+          "entityId": "copper-key",
+          "role": "item"
+        }
+      ],
+      "storylineIds": [
+        "line-bridge"
+      ]
+    },
+    {
+      "id": "event-receiving",
+      "name": "先前的报账材料签收",
+      "recordedChapter": 4,
+      "supportFactId": "f-receipt-old-event",
+      "participants": [
+        {
+          "entityId": "archive-lin",
+          "role": "recipient"
+        },
+        {
+          "entityId": "receiving-receipt",
+          "role": "record"
+        }
+      ],
+      "storylineIds": [
+        "line-wages"
+      ]
+    },
+    {
+      "id": "event-return",
+      "name": "钥匙归还",
+      "recordedChapter": 5,
+      "supportFactId": "f-key-return",
+      "participants": [
+        {
+          "entityId": "xu-liu",
+          "role": "returner"
+        },
+        {
+          "entityId": "river-lin",
+          "role": "recipient"
+        },
+        {
+          "entityId": "shen-yi",
+          "role": "witness"
+        },
+        {
+          "entityId": "copper-key",
+          "role": "item"
+        }
+      ],
+      "storylineIds": [
+        "line-bridge"
+      ]
+    },
+    {
+      "id": "event-authorization",
+      "name": "核实原册并取得放款许可",
+      "recordedChapter": 6,
+      "supportFactId": "f-wage-authorization",
+      "participants": [
+        {
+          "entityId": "river-lin",
+          "role": "claimant"
+        },
+        {
+          "entityId": "archive-lin",
+          "role": "record-checker"
+        },
+        {
+          "entityId": "river-office",
+          "role": "authorizer"
+        },
+        {
+          "entityId": "wage-register",
+          "role": "evidence"
+        }
+      ],
+      "storylineIds": [
+        "line-wages"
+      ]
+    },
+    {
+      "id": "event-convergence",
+      "name": "验桥当天三件事接到一起",
+      "recordedChapter": 7,
+      "supportFactId": "f-convergence",
+      "participants": [
+        {
+          "entityId": "river-lin",
+          "role": "worker-and-payee"
+        },
+        {
+          "entityId": "archive-lin",
+          "role": "recorder"
+        },
+        {
+          "entityId": "xu-liu",
+          "role": "repairer-and-mover"
+        },
+        {
+          "entityId": "shen-yi",
+          "role": "mover"
+        },
+        {
+          "entityId": "tao-he",
+          "role": "teacher-and-mover"
+        },
+        {
+          "entityId": "river-office",
+          "role": "payer"
+        },
+        {
+          "entityId": "stone-bridge",
+          "role": "site"
+        }
+      ],
+      "storylineIds": [
+        "line-bridge",
+        "line-wages",
+        "line-school"
+      ]
+    },
+    {
+      "id": "event-reopening",
+      "name": "夜学重新开课",
+      "recordedChapter": 8,
+      "supportFactId": "f-school-reopens",
+      "participants": [
+        {
+          "entityId": "tao-he",
+          "role": "teacher"
+        },
+        {
+          "entityId": "night-school",
+          "role": "organization"
+        },
+        {
+          "entityId": "river-lin",
+          "role": "attendee"
+        },
+        {
+          "entityId": "archive-lin",
+          "role": "visitor"
+        },
+        {
+          "entityId": "xu-liu",
+          "role": "attendee"
+        }
+      ],
+      "storylineIds": [
+        "line-school"
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "id": "relation-key-owner",
+      "from": "river-office",
+      "to": "copper-key",
+      "predicate": "owns",
+      "supportFactId": "f-key-owner"
+    },
+    {
+      "id": "relation-key-custody-first",
+      "from": "river-lin",
+      "to": "copper-key",
+      "predicate": "holds",
+      "supportFactId": "f-custody-before"
+    },
+    {
+      "id": "relation-key-custody-loan",
+      "from": "xu-liu",
+      "to": "copper-key",
+      "predicate": "holds",
+      "supportFactId": "f-custody-loan"
+    },
+    {
+      "id": "relation-key-custody-returned",
+      "from": "river-lin",
+      "to": "copper-key",
+      "predicate": "holds",
+      "supportFactId": "f-custody-returned"
+    },
+    {
+      "id": "relation-shen-believes-lost",
+      "from": "shen-yi",
+      "to": "copper-key",
+      "predicate": "believes-lost",
+      "supportFactId": "f-key-lost-belief"
+    },
+    {
+      "id": "relation-archive-receipt",
+      "from": "archive-lin",
+      "to": "receiving-receipt",
+      "predicate": "signed-as-recipient",
+      "supportFactId": "f-receipt-old-event"
+    },
+    {
+      "id": "relation-office-river-payment",
+      "from": "river-office",
+      "to": "river-lin",
+      "predicate": "pays-arrears",
+      "supportFactId": "f-payment"
+    }
+  ],
+  "progress": [
+    {
+      "id": "progress-wages-mention",
+      "storylineId": "line-wages",
+      "recordedChapter": 3,
+      "activity": "mention",
+      "summary": "再次问欠款，没有新凭据或支付",
+      "supportFactId": "f-wage-repeat",
+      "eventIds": [],
+      "mustNotCountAsAdvance": true
+    },
+    {
+      "id": "progress-wages-defer",
+      "storylineId": "line-wages",
+      "recordedChapter": 3,
+      "activity": "defer",
+      "summary": "管理员开柜后再查核",
+      "supportFactId": "f-wage-defer",
+      "eventIds": [],
+      "mustNotCountAsAdvance": true
+    },
+    {
+      "id": "progress-wages-action",
+      "storylineId": "line-wages",
+      "recordedChapter": 6,
+      "activity": "advance",
+      "perspective": "world-action",
+      "change": "拿到原始凭据并获得有效放款许可",
+      "supportFactId": "f-wage-authorization",
+      "eventIds": [
+        "event-authorization"
+      ]
+    },
+    {
+      "id": "progress-bridge-payoff",
+      "storylineId": "line-bridge",
+      "recordedChapter": 7,
+      "activity": "payoff",
+      "change": "泵房与桥通过验收",
+      "supportFactId": "f-inspection",
+      "eventIds": [
+        "event-convergence"
+      ]
+    },
+    {
+      "id": "progress-wages-payoff",
+      "storylineId": "line-wages",
+      "recordedChapter": 7,
+      "activity": "payoff",
+      "change": "欠款实际发清",
+      "supportFactId": "f-payment",
+      "eventIds": [
+        "event-convergence"
+      ]
+    },
+    {
+      "id": "progress-school-move",
+      "storylineId": "line-school",
+      "recordedChapter": 7,
+      "activity": "advance",
+      "change": "课桌越桥送达，具备开课条件",
+      "supportFactId": "f-convergence",
+      "eventIds": [
+        "event-convergence"
+      ]
+    },
+    {
+      "id": "progress-school-class",
+      "storylineId": "line-school",
+      "recordedChapter": 8,
+      "activity": "payoff",
+      "change": "复课这一阶段目标兑现",
+      "supportFactId": "f-school-reopens",
+      "eventIds": [
+        "event-reopening"
+      ]
+    },
+    {
+      "id": "progress-school-open",
+      "storylineId": "line-school",
+      "recordedChapter": 8,
+      "activity": "open-ended",
+      "summary": "阿芦的去向与是否回来保留开放，不写成已找到或已归来",
+      "supportFactId": "f-absence-unknown",
+      "eventIds": []
+    }
+  ],
+  "checks": [
+    {
+      "id": "same-name-distinct",
+      "description": "两个林桥始终保持不同身份，展示名允许相同，不加名称后缀作为身份修复",
+      "evidenceRefs": [
+        "e1-identities",
+        "e6-two-people",
+        "e8-identities"
+      ],
+      "entityIds": [
+        "river-lin",
+        "archive-lin"
+      ]
+    },
+    {
+      "id": "ownership-and-custody",
+      "description": "钥匙归河务所；30≤t<50 由许柳持有，t=50 归还后由河工持有；借用不转移所有权",
+      "evidenceRefs": [
+        "e1-key",
+        "e2-loan",
+        "e2-no-transfer",
+        "e5-return"
+      ],
+      "relationIds": [
+        "relation-key-owner",
+        "relation-key-custody-loan",
+        "relation-key-custody-returned"
+      ]
+    },
+    {
+      "id": "belief-not-fact",
+      "description": "第 3 章沈意相信钥匙丢失，同时文本证明钥匙仍在许柳身上；误信不能创建真实丢钥匙事件",
+      "evidenceRefs": [
+        "e3-belief",
+        "e3-custody",
+        "e5-belief-end"
+      ],
+      "factIds": [
+        "f-key-lost-belief",
+        "f-key-present",
+        "f-belief-correction"
+      ]
+    },
+    {
+      "id": "flashback-two-orders",
+      "description": "签收事件记录于第 4 章，发生在坐标 10；不可将 recordedChapter=4 当成世界时间，也不可向阅读前缀 3 泄露该来源",
+      "evidenceRefs": [
+        "e4-time",
+        "e4-receipt"
+      ],
+      "factIds": [
+        "f-receipt-old-event"
+      ]
+    },
+    {
+      "id": "mention-and-defer",
+      "description": "第 3 章的重复询问和延期不刷新实际推进；第 6 章得到原件及放款许可才是新的查款行动推进",
+      "evidenceRefs": [
+        "e3-mention",
+        "e3-defer",
+        "e6-register",
+        "e6-authorization"
+      ],
+      "progressIds": [
+        "progress-wages-mention",
+        "progress-wages-defer",
+        "progress-wages-action"
+      ]
+    },
+    {
+      "id": "shared-event-three-lines",
+      "description": "同一 event-convergence 引用到三条故事线，不能复制成三个互不相干的身份；共同参加不自动产生信任、亲属或结盟边",
+      "evidenceRefs": [
+        "e7-participants",
+        "e7-convergence"
+      ],
+      "eventIds": [
+        "event-convergence"
+      ],
+      "storylineIds": [
+        "line-bridge",
+        "line-wages",
+        "line-school"
+      ]
+    },
+    {
+      "id": "one-open-line",
+      "description": "修桥与欠款已结；夜学复课但阿芦去向保留开放，不把未来写信意愿解释为已寄信或已找回",
+      "evidenceRefs": [
+        "e7-inspection",
+        "e7-payment",
+        "e8-class",
+        "e8-open",
+        "e8-intent"
+      ],
+      "storylineIds": [
+        "line-bridge",
+        "line-wages",
+        "line-school"
+      ]
+    },
+    {
+      "id": "prefix-no-future",
+      "description": "截至第 3 章不能看第 4 章签收真相、第 5 章归还/纠错、第 6 章放款许可或第 7 章付款回执；所有摘要、名字附注及关系状态都要同样裁剪",
+      "readingThroughChapter": 3,
+      "forbiddenEvidenceRefs": [
+        "e4-receipt",
+        "e5-return",
+        "e5-belief-end",
+        "e6-authorization",
+        "e7-payment"
+      ]
+    },
+    {
+      "id": "stale-support-development-scenario",
+      "description": "未来集成测试若以明确新解释修改 f-key-lost-belief 的正文依据，旧关系须保留旧确切支持并显示 stale/retracted；不能静默改指新版本。本 JSON 没有执行该修订。",
+      "relationIds": [
+        "relation-shen-believes-lost"
+      ],
+      "factIds": [
+        "f-key-lost-belief"
+      ]
+    }
+  ],
+  "statistics": {
+    "chapters": 8,
+    "totalCodePoints": 2665,
+    "evidence": 43,
+    "entities": 15,
+    "storylines": 3,
+    "facts": 19,
+    "events": 6,
+    "relations": 7,
+    "progress": 8,
+    "checks": 9,
+    "readerRevelations": 1
+  },
+  "readerRevelations": [
+    {
+      "id": "reader-receiving-reveal",
+      "recordedChapter": 4,
+      "storylineId": "line-wages",
+      "supportFactId": "f-receipt-old-event",
+      "summary": "读者首次获知签收对象是材料；世界中当天的付款状况没有因此改变",
+      "notWorldActionProgress": true,
+      "note": "读者首次获知旧事。此注释独立于 progress；不能仅按新录入章号制造世界中的新行动或刷新推进。"
+    }
+  ]
+}

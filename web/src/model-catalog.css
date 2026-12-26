@@ -1,0 +1,82 @@
+/* Catalogs are loaded with Connections. Keep their popups independent of the
+   scrolling account forms and use the trigger as their sizing anchor. */
+.model-field { min-inline-size: 0; font-size: 13px; }
+.model-field:not(.compact) {
+  display: grid;
+  grid-template-columns: var(--field-label-width, 100px) minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  margin-block-end: 16px;
+}
+.model-trigger {
+  width: 100%; min-height: 40px; padding: 7px 11px; gap: 10px;
+  justify-content: flex-start;
+  color: var(--text); font-size: 14px; font-weight: 450; text-align: start;
+}
+.model-trigger > :is(span, small) { min-width: 0; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+.model-trigger:has(small) > span { max-width: 65%; }
+.model-trigger small { color: var(--muted); flex-shrink: 2; font-weight: 400; }
+.model-trigger > svg { flex: none; margin-inline-start: auto; color: var(--muted); }
+.model-trigger .model-placeholder { color: var(--muted); font-weight: 400; }
+.model-trigger .model-stale { color: var(--danger); }
+.model-trigger[aria-expanded=true] { border-color: var(--field-focus); box-shadow: var(--field-ring); }
+.model-field .model-trigger:hover:not(:disabled) { background: var(--paper); border-color: var(--field-focus); }
+.catalog-positioner {
+  z-index: 12;
+  width: min(var(--available-width), max(300px, var(--anchor-width)));
+  max-width: calc(100vw - 20px);
+  outline: 0;
+}
+.catalog-popup {
+  display: flex; flex-direction: column;
+  max-height: min(350px, var(--available-height)); overflow: hidden;
+  color: var(--text); background: var(--paper);
+  border: 1px solid var(--line); border-radius: var(--menu-radius);
+  box-shadow: var(--menu-shadow);
+  transform-origin: var(--transform-origin);
+}
+.catalog-search {
+  display: flex; align-items: center; gap: 9px; flex-shrink: 0;
+  margin-inline: 12px; border-bottom: 1px solid var(--line);
+  color: var(--muted);
+}
+.catalog-search input, .catalog-search input:focus {
+  min-width: 0; min-height: 42px; padding: 0; border: 0; border-radius: 0;
+  font-size: 14px; box-shadow: none; background: transparent;
+}
+.catalog-search input::placeholder { color: var(--muted); }
+.catalog-search:focus-within { color: var(--ink); border-color: var(--field-focus); }
+.catalog-options {
+  min-height: 0; padding: 5px; overflow-y: auto; overscroll-behavior: contain;
+  scroll-padding-block: 5px; scrollbar-width: thin;
+}
+.catalog-item {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  min-height: 36px; padding: 7px 9px; border-radius: var(--field-radius);
+  line-height: 1.5; cursor: pointer; user-select: none; outline: 0;
+}
+.catalog-item > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.catalog-item > span:last-child:not(:first-child) { display: inline-flex; flex: none; }
+.catalog-item strong, .catalog-item small { display: block; }
+.catalog-item strong { font-size: 14px; font-weight: 460; }
+.catalog-item small { color: var(--muted); font-size: 12px; }
+.catalog-item[data-selected] strong { font-weight: 600; }
+.catalog-item[data-highlighted] { background: var(--menu-active); }
+.catalog-empty:not(:empty) { padding: 20px 14px; font-size: 13px; text-align: center; color: var(--muted); }
+.catalog-options:empty { padding: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .catalog-popup { transition: transform var(--motion-menu) var(--motion-soft), opacity var(--motion-swap) var(--motion-soft); }
+  .catalog-popup:is([data-starting-style], [data-ending-style]) { transform: scale(.96); opacity: 0; }
+  .catalog-popup[data-ending-style] { transition-duration: var(--motion-swap); }
+}
+@media (forced-colors: active) {
+  .catalog-item[data-highlighted] { outline: 2px solid Highlight; outline-offset: -2px; }
+}
+@container library (width <= 620px) {
+  .model-field:not(.compact) { grid-template-columns: minmax(0, 1fr); gap: 7px; }
+  .model-trigger { min-height: 44px; }
+}
+@media (max-width: 700px), (pointer: coarse) {
+  .catalog-item { min-height: 44px; }
+  .catalog-search input, .catalog-search input:focus { font-size: 16px; min-height: 44px; }
+}

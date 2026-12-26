@@ -1,0 +1,26 @@
+name: 问题反馈
+description: 报告可复现的使用问题
+body:
+  - type: markdown
+    attributes:
+      value: 请用虚构内容复现，不要附上账号、原稿、数据库或备份。安全问题请通过 Security 私下报告。
+  - type: input
+    id: version
+    attributes:
+      label: 版本和环境
+      description: 软件更新中的版本号、操作系统、浏览器、启动方式
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      description: 从打开程序开始，列出能触发问题的操作。
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: 预期结果和实际表现
+    validations:
+      required: true

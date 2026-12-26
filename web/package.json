@@ -1,0 +1,47 @@
+{
+  "name": "novelcreater-workbench",
+  "license": "MIT",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "test:studio-ui": "node test/studio-ui.mjs",
+    "test:ui": "node test/workbench-ui.mjs",
+    "test:creation-ui": "node test/creation-ui.mjs",
+    "test:planning-coverage-ui": "node test/planning-coverage-ui.mjs",
+    "test:materials-ui": "node test/materials-ui.mjs",
+    "test:document-materials-ui": "node test/document-materials-ui.mjs",
+    "test:image-materials-ui": "node test/image-materials-ui.mjs",
+    "test:image-studio-ui": "node test/image-studio-ui.mjs",
+    "test:cover-studio-ui": "node test/cover-studio-ui.mjs",
+    "test:billing-ui": "node test/openrouter-billing-ui.mjs",
+    "test:received-results-ui": "node test/received-results-ui.mjs",
+    "test:copilot-ui": "node test/copilot-ui.mjs",
+    "test:revision-ui": "node test/revision-ui.mjs",
+    "test:extensions-ui": "node test/extensions-ui.mjs",
+    "test:backup-ui": "node test/backup-ui.mjs",
+    "test:manuscript-ui": "node test/manuscript-ui.mjs",
+    "test:book-review-ui": "node test/book-review-ui.mjs",
+    "test:book-completion-ui": "node test/book-completion-ui.mjs",
+    "test:book-writing-ui": "node test/book-writing-ui.mjs"
+  },
+  "dependencies": {
+    "@base-ui/react": "1.10.0",
+    "@fontsource-variable/noto-sans-sc": "5.3.0",
+    "@fontsource-variable/noto-serif-sc": "5.3.0",
+    "lucide-react": "1.55.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.64.0",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.1.2",
+    "typescript": "7.0.2",
+    "vite": "8.3.4"
+  }
+}

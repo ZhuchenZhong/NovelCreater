@@ -1,0 +1,23 @@
+{
+  "database": ".local/novels.sqlite",
+  "connection": {
+    "id": "my-api",
+    "protocol": "openai-completions",
+    "baseUrl": "https://YOUR-PROVIDER.example/v1",
+    "modelId": "YOUR-MODEL-ID",
+    "contextWindow": 32768,
+    "maxOutputTokens": 8192
+  },
+  "apiKeyEnv": "NOVELCREATER_API_KEY",
+  "project": {
+    "title": "山海邮局",
+    "genres": ["悬疑", "现实"],
+    "brief": "岛上最后一家邮局每周三都会收到一封寄往旧址的信。新来的邮差陆青在邮袋里发现一把黄铜钥匙，收件人栏只画了一扇缺了角的窗。请从邮船靠岸写起，让她通过行动找到送信的方向。"
+  },
+  "targetChapters": 1,
+  "budget": {
+    "maxRequests": 24,
+    "maxTotalTokens": 100000,
+    "unknownUsagePolicy": "stop"
+  }
+}

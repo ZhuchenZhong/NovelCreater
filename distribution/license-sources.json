@@ -1,0 +1,133 @@
+{
+  "version": 1,
+  "scope": "Notice inventory, not a complete legal audit. Original dependency package files and metadata are preserved.",
+  "redistributionUnverified": [
+    "proxy-agent-negotiate@1.1.0: package-level MIT declaration and author found, no package-specific LICENSE; sibling text is reference only, not separate authorization proof",
+    "@napi-rs/canvas-win32-x64-msvc@1.0.11: platform package metadata declares MIT and identifies the same canvas repository; the exact main-package MIT notice is retained. The shipped sbom.cdx.json declares additional Rust/Skia component licenses and does not contain their full notices; native transitive redistribution obligations have not been fully audited.",
+    "@img/sharp-win32-x64@0.35.5: metadata declares Apache-2.0 AND LGPL-3.0-or-later. The package LICENSE, README native-library license table, versions.json and separate native DLLs are preserved. This is an inventory, not a completed transitive-notice or corresponding-source redistribution audit; review before a public release."
+  ],
+  "overrides": {
+    "@img/sharp-win32-x64": {
+      "files": [
+        "app/node_modules/@img/sharp-win32-x64/README.md",
+        "app/node_modules/@img/sharp-win32-x64/versions.json"
+      ],
+      "basis": "Pinned platform package LICENSE is inventoried automatically; README provides the upstream native-library license table and versions.json identifies the bundled components. Native transitive redistribution audit remains incomplete.",
+      "source": "https://github.com/lovell/sharp/tree/51a990faa26ade5586a4934ac9673c98d8893326/npm/win32-x64",
+      "version": "0.35.5"
+    },
+    "@github/copilot-sdk": {
+      "files": [
+        "licenses/github-copilot-sdk-1.0.19-LICENSE"
+      ],
+      "basis": "SDK upstream version license",
+      "source": "https://raw.githubusercontent.com/github/copilot-sdk/v1.0.19/LICENSE",
+      "version": "1.0.19"
+    },
+    "@github/copilot-sdk-win32-x64": {
+      "files": [
+        "licenses/github-copilot-sdk-1.0.19-LICENSE",
+        "licenses/github-copilot-cli-1.0.95-LICENSE.md"
+      ],
+      "basis": "SDK platform package metadata declares MIT; bundled CLI has a separate license",
+      "source": "https://raw.githubusercontent.com/github/copilot-cli/v1.0.95/LICENSE.md",
+      "version": "1.0.19"
+    },
+    "@earendil-works/pi-agent-core": {
+      "files": [
+        "licenses/pi-1.1.0-LICENSE"
+      ],
+      "basis": "Monorepository v1.1.0 root license",
+      "source": "https://raw.githubusercontent.com/earendil-works/pi/abe508e1b89912adde45528136c3221eb69acdd7/LICENSE",
+      "version": "1.1.0"
+    },
+    "@earendil-works/pi-ai": {
+      "files": [
+        "licenses/pi-1.1.0-LICENSE"
+      ],
+      "basis": "Monorepository v1.1.0 root license",
+      "source": "https://raw.githubusercontent.com/earendil-works/pi/abe508e1b89912adde45528136c3221eb69acdd7/LICENSE",
+      "version": "1.1.0"
+    },
+    "@earendil-works/pi-telemetry": {
+      "files": [
+        "licenses/pi-1.1.0-LICENSE"
+      ],
+      "basis": "Monorepository v1.1.0 root license",
+      "source": "https://raw.githubusercontent.com/earendil-works/pi/abe508e1b89912adde45528136c3221eb69acdd7/LICENSE",
+      "version": "1.1.0"
+    },
+    "@aws-sdk/credential-provider-http": {
+      "files": [
+        "app/node_modules/@aws-sdk/client-bedrock-runtime/LICENSE"
+      ],
+      "basis": "Package declares Apache-2.0; complete AWS SDK notice retained from installed client-bedrock-runtime@3.1127.0",
+      "source": "https://github.com/aws/aws-sdk-js-v3",
+      "version": "3.972.75"
+    },
+    "@aws-sdk/credential-provider-login": {
+      "files": [
+        "app/node_modules/@aws-sdk/client-bedrock-runtime/LICENSE"
+      ],
+      "basis": "Package declares Apache-2.0; complete AWS SDK notice retained from installed client-bedrock-runtime@3.1127.0",
+      "source": "https://github.com/aws/aws-sdk-js-v3",
+      "version": "3.972.80"
+    },
+    "@aws-sdk/nested-clients": {
+      "files": [
+        "app/node_modules/@aws-sdk/client-bedrock-runtime/LICENSE"
+      ],
+      "basis": "Package declares Apache-2.0; complete AWS SDK notice retained from installed client-bedrock-runtime@3.1127.0",
+      "source": "https://github.com/aws/aws-sdk-js-v3",
+      "version": "3.997.47"
+    },
+    "@koromix/koffi-win32-x64": {
+      "files": [
+        "app/node_modules/koffi/LICENSE.txt"
+      ],
+      "basis": "Platform binary package declares MIT; corresponding koffi@3.2.1 notice retained",
+      "source": "https://github.com/Koromix/koffi",
+      "version": "3.2.1"
+    },
+    "@napi-rs/canvas-win32-x64-msvc": {
+      "files": [
+        "app/node_modules/@napi-rs/canvas/LICENSE"
+      ],
+      "basis": "Platform package 1.0.11 declares MIT and the canvas repository; the corresponding main canvas@1.0.11 LICENSE is byte-identical to that repository's npm gitHead. This records the main-package notice, not a completed audit of the native binary's Rust/Skia transitive licenses; its original sbom.cdx.json is preserved in the package.",
+      "source": "https://raw.githubusercontent.com/Brooooooklyn/canvas/adce718ec8ff82f9e896875752fd621c46b1c04e/LICENSE",
+      "version": "1.0.11"
+    },
+    "isarray": {
+      "files": [
+        "licenses/isarray-1.0.0-LICENSE"
+      ],
+      "basis": "Complete license section from isarray@1.0.0's own README at its npm gitHead; the upstream README is byte-identical to the installed package README.",
+      "source": "https://raw.githubusercontent.com/juliangruber/isarray/2a23a281f369e9ae06394c0fb4d2381355a6ba33/README.md",
+      "version": "1.0.0"
+    },
+    "data-uri-to-buffer": {
+      "files": [
+        "licenses/data-uri-to-buffer-4.0.1-LICENSE"
+      ],
+      "basis": "Complete license section from the package's own v4.0.1 README",
+      "source": "https://raw.githubusercontent.com/TooTallNate/node-data-uri-to-buffer/85cd8c854aefbf1bb636789d80364cfac8ea1583/README.md",
+      "version": "4.0.1"
+    },
+    "standardwebhooks": {
+      "files": [
+        "licenses/standardwebhooks-1.1.1-LICENSE"
+      ],
+      "basis": "Upstream license at npm 1.1.1 gitHead",
+      "source": "https://raw.githubusercontent.com/standard-webhooks/standard-webhooks/b4d2c14fc5b4ccff3ff271e3b087dff812254c59/LICENSE",
+      "version": "1.1.1"
+    },
+    "proxy-agent-negotiate": {
+      "files": [
+        "licenses/proxy-agents-MIT-LICENSE"
+      ],
+      "basis": "Package 1.1.0 itself declares MIT and author Nathan Rajlich, but has no separate notice. Same-author sibling agent-base MIT notice from the exact monorepository release commit is supplied as a reference; not represented as a negotiate-specific upstream LICENSE.",
+      "source": "https://raw.githubusercontent.com/TooTallNate/proxy-agents/b7e5f7ccce1a3ac5b339cc4c587974e8989cbc16/packages/agent-base/LICENSE",
+      "version": "1.1.0"
+    }
+  }
+}

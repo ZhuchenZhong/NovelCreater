@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "capturedAt": "2026-10-15T07:45:39.341Z",
+  "sourceCommit": "bb231bad2fd296e8beec33b9ac9e03327b82013f",
+  "archiveSchema": 38,
+  "fixture": "test/helpers/image-task-v1-failed-golden.json",
+  "sha256": "7523cc88003bccecd097dae879ecd8882bfb28fe79d9efad660ed72b1d7320ff",
+  "bytes": 32672,
+  "mechanism": "Existing image-runner loopback fixture: real Pi scene selection, generation, actual image delivery, failed review, billing, export; no direct database row construction.",
+  "projectId": "df4aa4b5-22e0-4f95-8a28-56fdb0cfc05b",
+  "taskId": "057fa2af-c0ca-44ab-9ced-928ef4d62e5c",
+  "outputId": "2a232381-88e1-4642-ae3a-55131d03d392",
+  "reviewId": "25d277d1-48be-4ac9-aefa-329a76bf76fb",
+  "requestCount": 4,
+  "attempts": [
+    {
+      "id": "23efb648-07bb-48e9-af64-31fae555cbf2",
+      "requestId": "fc35f4ac-738d-4c0a-ad1c-56e8dbc8fa0e",
+      "stage": "brief"
+    },
+    {
+      "id": "93ab1fa2-9f94-47a9-83aa-d26218c2ef36",
+      "requestId": "12cd6d10-902c-40fd-aad6-3b22aab8f12e",
+      "stage": "brief"
+    },
+    {
+      "id": "848470f5-eb87-4f5e-bbbb-d44b5b2129ff",
+      "requestId": "2a232381-88e1-4642-ae3a-55131d03d392",
+      "stage": "generate"
+    },
+    {
+      "id": "931aa0d5-563f-4e2f-b6c9-88f48d8769c1",
+      "requestId": "95270dca-137f-4817-b354-25d9211dc173",
+      "stage": "review"
+    }
+  ],
+  "oldRestore": {
+    "passed": true,
+    "originalBytesEqual": true,
+    "briefsOutputsReviewsEqual": true,
+    "billsEqual": true,
+    "resumeAddedRequests": 0,
+    "resumedReason": "IMAGE_REVIEW_FAILED"
+  },
+  "artifacts": {
+    "test/image-runner.test.mjs": "43689339985815241d73b5c619ce8751108b93709fd2e0202bfbf17b8d581b32",
+    "dist/app/image-runner.js": "79396eeace6fb628d8727e9c7773978b4399bb366ec31ec5ec90cc1462466985",
+    "dist/agent/pi-image-director.js": "85580f1690f130c4e6b3afe47b450df243317f5c8811cebe9939b5b872d50e80",
+    "dist/images/persistence.js": "8b6d55ccbde8a0e7e09c26bf65e0313fdd95d0a08ecc65fae15a00ed2b8b0b61",
+    "dist/backup/persistence.js": "ca1ec3bf2dfb097de767efeb99a86115f7a981c273d0d197ef48ba010b97e7f5",
+    "dist/core/store.js": "b1d6578bb9a5c1f541d5b820e4c8b6955c7653e00b93d46b1d575814a401daa0"
+  },
+  "limits": "Synthetic local HTTP protocol only; no real account or visual-quality validation."
+}

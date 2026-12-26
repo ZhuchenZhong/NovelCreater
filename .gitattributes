@@ -1,0 +1,7 @@
+* text=auto eol=lf
+NovelCreater.cmd text eol=crlf
+distribution/Start.cmd text eol=crlf
+*.png binary
+*.otf binary
+*.gz binary
+*.asc text eol=lf

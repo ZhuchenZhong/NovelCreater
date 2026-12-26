@@ -1,0 +1,16 @@
+name: 功能建议
+description: 分享一个写作、审稿或管理资料时遇到的需求
+body:
+  - type: textarea
+    id: scene
+    attributes:
+      label: 使用场景
+      description: 在哪个环节遇到了什么不便？请用虚构材料举例。
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: 希望完成的操作
+    validations:
+      required: true

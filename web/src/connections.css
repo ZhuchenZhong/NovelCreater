@@ -1,0 +1,158 @@
+.shelf-shell .connections-page {
+  max-inline-size: 980px;
+  margin-inline: auto;
+  padding: 20px clamp(28px, 5cqi, 60px) 64px;
+  color: var(--book-ink);
+}
+.connections-page .page-heading {
+  align-items: center;
+  padding-block-end: 16px;
+  border-block-end: 1px solid var(--line);
+  margin: 0;
+}
+.connections-page .page-heading h1 {
+  font: 630 21px/1.5 var(--serif);
+}
+.connections-page .page-heading button { min-block-size: 33px; min-height: 33px; padding: 6px 12px; font-size: 13px; }
+.connections-page .back-to-book {
+  background: transparent;
+  border: none;
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0 0 14px -6px;
+  padding: 4px 6px;
+  max-inline-size: 100%;
+}
+.back-to-book span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.back-to-book svg { flex-shrink: 0; }
+.connections-page > section:is(.local-accounts,.direct-accounts,.saved-connections,.image-connections) {
+  margin-block: 32px 0;
+  padding: 0;
+  border: 0;
+}
+.connections-page :is(.local-accounts,.direct-accounts,.saved-connections) > h2,
+.connections-page .image-connections #image-connections-title {
+  font: 600 17px/1.6 var(--serif);
+  margin: 0 0 8px;
+}
+.connections-page > :is(.notice,.error-text) { margin-block: 14px 0; font-size: 13px; overflow-wrap: anywhere; }
+.connections-page .connection-list { margin-block: 0; }
+.connections-page .connection-row { align-items: center; gap: 14px; padding-block: 14px; border-block-end-color: var(--book-rule); }
+.connections-page .connection-info p { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+.connections-page .connection-info small { font-size: 12px; }
+.connections-page .connection-info strong { font-weight: 540; }
+.connections-page .connection-row > svg { color: var(--muted); stroke-width: 1.6; }
+.connections-page .connection-row .icon-button { min-inline-size: 36px; min-block-size: 36px; }
+.connections-page .direct-option,
+.connections-page .local-provider,
+.connections-page .direct-accounts > :is(.chatgpt-panel, .copilot-panel) {
+  border: 0;
+  border-block-end: 1px solid var(--book-rule);
+  border-radius: 0;
+  background: none;
+  margin: 0;
+  padding: 0;
+}
+.connections-page .local-trigger {
+  font-size: 15px;
+  background: transparent;
+  color: var(--book-ink);
+  border: 0;
+  width: calc(100% + 20px);
+  margin-inline: -10px;
+  padding: 13px 10px;
+  min-block-size: 56px;
+  gap: 10px;
+  justify-content: start;
+}
+.local-trigger strong, .connections-page .direct-option strong { font-weight: 500; }
+.local-trigger > span { margin-inline-start: auto; color: var(--muted); font-size: 13px; }
+.local-trigger > svg:last-child { color: var(--muted); }
+.local-trigger[aria-expanded="true"] > svg:last-child { transform: rotate(90deg); }
+.local-choice {
+  padding: 8px 0 18px 29px;
+  display: grid;
+  gap: 8px 14px;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto;
+  font-size: 13px;
+}
+.connections-page .connection-form {
+  font: 400 14px/1.5 var(--ui-font);
+  --field-label-width: 110px;
+}
+.connections-page .connection-form :is(h2, h3) { font: 600 17px/1.6 var(--serif); }
+.connections-page .connection-form fieldset > label:not(.materials-check, .image-check, .extension-checkbox) {
+  display: grid; grid-template-columns: var(--field-label-width) minmax(0, 1fr);
+  align-items: center; gap: 16px; font-size: 13px; margin-bottom: 16px;
+}
+.connections-page .connection-form fieldset > label > span { margin: 0; font-size: inherit; }
+.connections-page .connection-form .indented { padding-left: calc(var(--field-label-width) + 16px); }
+.connections-page .connection-form :is(select, input:not([type=checkbox], [type=radio])) {
+  font-size: 14px; min-height: 40px; padding: 7px 11px;
+}
+.direct-accounts .connection-form { flex-basis: 100%; min-inline-size: 0; }
+@container library (width <= 620px) {
+  .connections-page .connection-form fieldset > label:not(.materials-check, .image-check, .extension-checkbox) {
+    grid-template-columns: minmax(0, 1fr); gap: 7px;
+  }
+  .connections-page .connection-form .indented { padding-left: 0; }
+}
+.local-choice .primary { min-height: 40px; font-size: 13px; }
+.local-choice :is(.local-controls,.error-text) { grid-column: 1 / -1; margin: 0; }
+.local-controls { display: flex; align-items: center; justify-content: end; gap: 4px; flex-wrap: wrap; }
+.local-controls span { margin-inline-end: auto; color: var(--muted); font-size: 12px; line-height: 1.7; }
+.local-controls button {
+  background: transparent;
+  border: 0;
+  font-size: 13px;
+  min-block-size: 34px;
+  padding: 4px 10px;
+  color: var(--muted);
+}
+.connections-page .direct-option, .connections-page .direct-accounts > :is(.chatgpt-panel,.copilot-panel) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  padding-block: 14px;
+  font-size: 15px;
+}
+.direct-accounts .direct-option > span { font-size: 13px; color: var(--muted); }
+.connections-page .direct-accounts .section-line { display: contents; }
+.connections-page .direct-accounts :is(.section-line h2,.direct-option strong) {
+  line-height: 1.6;
+  font-size: 15px;
+  font-weight: 500;
+  margin: 0 auto 0 0;
+}
+.direct-accounts .chatgpt-panel > .usage-link { margin: 0; color: var(--muted); }
+.direct-accounts .account-list:empty { display: none; }
+@container library (width > 620px) {
+  .direct-accounts .chatgpt-panel:not(:has(.account-row)) .chatgpt-signin { order: 1; }
+}
+.direct-accounts .chatgpt-panel > .account-list, .direct-accounts .copilot-panel > .account-list { width: 100%; margin: 0; }
+.connections-page .direct-accounts .chatgpt-signin { min-height: 36px; font-size: 13px; padding: 6px 12px; font-weight: 500; }
+.connections-page .copilot-setup { margin: 0; font-size: 13px; }
+.connections-page .copilot-setup[open] { flex: 1 1 100%; }
+.connections-page .copilot-setup summary { color: var(--muted); }
+.connections-page .image-connections > .section-line { align-items: center; margin: 0; }
+.connections-page .image-connections #image-connections-title { margin: 0; }
+.connections-page .image-connections > .section-line button { min-height: 36px; font-size: 13px; }
+@media (hover: hover) {
+  .connections-page :is(.local-trigger,.back-to-book,.local-controls button):hover:not(:disabled) { background: var(--book-rail); color: var(--book-ink); }
+}
+@container library (width <= 620px) {
+  .shelf-shell .connections-page { padding: 24px 21px 44px; }
+  .connections-page .page-heading button { font-size: 13px; padding-inline: 12px; min-height: 38px; }
+  .connections-page .page-heading { padding-block-end: 18px; }
+  .local-choice { grid-template-columns: minmax(0,1fr); padding-inline-start: 0; }
+  .local-choice .primary { justify-self: stretch; }
+  .local-controls span { flex: 1 1 100%; }
+  .connections-page .image-connections > .section-line { display: flex; flex-direction: row; justify-content: space-between; flex-wrap: wrap; }
+  .connections-page .image-connections > .section-line button { width: auto; }
+  .connections-page .direct-accounts .section-line { align-items: center; }
+  .connections-page .local-trigger { font-size: 14px; gap: 7px; }
+  .connections-page .direct-accounts .chatgpt-signin { padding-inline: 9px; font-size: 12px; }
+  .connections-page .direct-accounts :is(.section-line h2,.direct-option strong) { font-size: 14px; }
+}

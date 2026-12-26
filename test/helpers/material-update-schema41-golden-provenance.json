@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "recordedAt": "2026-10-15T13:37:56.897Z",
+  "sourceCommit": "5da37cb0e7a0ec73b9aab5458946bd21c783880f",
+  "databaseVersion": 35,
+  "archiveSchema": 41,
+  "projectId": "c9f056d6-bf39-4238-ba0a-9251067ce182",
+  "taskId": "e2730abe-ef2b-4211-a821-4ae228176a0b",
+  "adoptedScopeId": "material-update-scope-ef935f245658578f18fd8acd0ef0e928c011b6a47de8f07d0e77dc0d2367a0f4",
+  "pendingScopeId": "material-update-scope-1ca25c22b2aadbf6727d2b8f63036b0f566065663817b1764a6aa0812f7eeaa0",
+  "requestId": "8faed463-e6c5-479a-ae15-2f6de9c8b7c9",
+  "archiveFile": "test/helpers/material-update-schema41-golden.json",
+  "archiveSha256": "1357fbb4e7821c4566fd91869f7a246e49cfa6ca9085ac4654c19d829f456297",
+  "databasePath": ".local/material-application-legacy/database35.sqlite",
+  "databaseSha256": "b76a1c351b29fb69011f440a87b87c54dd285e24d5e8a6f3644c2b1bb2cbc5c5",
+  "dist": {
+    "dist/core/store.js": "b490b02e01d2e62543cab910a8f978b48fefcd73b548b8b61b17b291213ab15a",
+    "dist/creation/material-update-task-persistence.js": "16b6260d744e18d33ada9b64febbc6579f3f5b2d841d3746fe806f92c90eec06",
+    "dist/backup/persistence.js": "a71ce0bd4b63b044846db6cd0037e363a60d02917a327b6f58c735b4a5fe5d81",
+    "dist/capacity/stage-cost.js": "854c9b9e53e71a2e077a3515ff7b1463485f4a3b03f063db1e61a19cea5f7faa",
+    "dist/capacity/stage-schema.js": "7a0efb9fe98cac223c56a3f95637333d9ea9056c3af085afa955ad0d83bc67cc"
+  },
+  "limitations": "Controlled local Store output; no external provider or real account charge. One adopted intake and one pending design; not an activated application.",
+  "databaseGzipFile": "test/helpers/material-update-database35-golden.sqlite.gz",
+  "databaseGzipSha256": "3b08de5a26f41e80af2232df78de42953198d41fdbdc26731d7fe944616bb229"
+}

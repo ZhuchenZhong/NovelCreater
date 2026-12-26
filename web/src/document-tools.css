@@ -1,0 +1,102 @@
+.document-workspace { container: editor / inline-size; }
+.document-tabbar { position: relative; padding-inline: 7px; gap: 5px; }
+.document-scroll:focus-visible { outline: 2px solid #8e8e8e; outline-offset: -2px; }
+.document-tabs {
+  flex: 1; display: flex; align-self: stretch; align-items: stretch; min-width: 0;
+  position: relative; overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: thin;
+}
+.tab-slot {
+  flex: none; display: flex; align-items: center; position: relative; padding-right: 6px;
+  gap: 2px; border-inline-end: 1px solid var(--line); color: var(--muted); white-space: nowrap;
+}
+.tab-slot:first-child { border-inline-start: 1px solid var(--line); }
+.tab-slot[data-active=true] { color: var(--ink); background: var(--paper); }
+.tab-slot::before {
+  content: ''; position: absolute; inset: 0 0 auto; height: 2px;
+  background: #656565; transform: scaleX(0); transform-origin: center; opacity: 0;
+}
+.tab-slot[data-active=true]::before { transform: scaleX(1); opacity: 1; }
+.tab-slot :is(.tab-link,.close-tab) {
+  min-height: 0; border: none; background: none; padding: 0; color: inherit;
+  font: 450 12px/1.5 var(--serif); border-radius: 4px;
+}
+.tab-slot .tab-link { padding: 0 5px 0 10px; gap: 6px; height: 100%; min-height: 34px; }
+.tab-slot .tab-link:only-child { padding-inline-end: 10px; }
+.tab-slot .close-tab { width: 21px; height: 22px; color: var(--muted); }
+.tab-slot button:focus-visible { outline-offset: -2px; }
+.document-tabbar .document-actions { flex: none; gap: 6px; }
+.document-tabbar .document-actions > button, .document-actions .export-menu > summary, .reader-menu > summary {
+  height: 29px; min-height: 0; gap: 5px; align-items: center; display: flex;
+  padding: 0 6px; font: 450 12px/1.5 var(--serif); cursor: pointer; border: none;
+  border-radius: 5px; color: #575757; list-style: none; white-space: nowrap;
+}
+.document-actions details[open] > summary { color: var(--ink); background: #ececec; }
+.document-actions :is(.export-menu,.reader-menu) { position: static; }
+.document-actions :is(.export-options,.reader-options) {
+  position: absolute; inset: calc(100% + 5px) 8px auto auto; z-index: 8;
+  max-height: calc(100dvh - 170px); overflow-y: auto; width: min(250px, calc(100% - 16px));
+  padding: 14px; font-size: 13px; border: 1px solid #e3e3e3; border-radius: 8px;
+  color: var(--text); background: var(--paper); box-shadow: 0 8px 24px #14141410, 0 1px 4px #14141408;
+}
+.reader-options { display: grid; gap: 14px; }
+.document-actions details:not([open]) :is(.reader-options, .export-options) { display: none; }
+.reader-options > div, .reader-size { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.reader-options > div:first-child { padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.reader-options .choice-strip, .reader-size { width: 158px; }
+.reader-options .choice-strip button { font-size: 12px; }
+.reader-options .font-choice button:first-child { font-family: var(--serif); }
+.reader-options .reset-layout { font-size: 11px; color: var(--muted); padding: 0 5px; gap: 5px; border: 0; min-height: 26px; }
+.reader-options .reader-size output { font-variant-numeric: tabular-nums; }
+.reader-options .reader-size button { min-height: 30px; width: 42px; border: 1px solid var(--line); padding: 5px; }
+.studio-project .reading-pane .prose {
+  font-family: var(--reader-family, var(--serif)); font-size: var(--reader-size, 16px);
+  line-height: var(--reader-height, 1.9);
+}
+.studio-project.focus-mode .reading-pane .prose { font-size: max(17px, var(--reader-size, 16px)); }
+.focus-mode :is(.document-tabs,.reader-menu) { display: none; }
+.focus-mode .document-tabbar { background: none; }
+@media (hover: hover) and (pointer: fine) {
+  .tab-slot:hover, .document-actions summary:hover { background: #f1f1f1; }
+  .tab-slot .tab-link:hover:enabled { background: transparent; }
+  .tab-slot:not(:is(:hover,:focus-within,[data-active=true])) .close-tab { opacity: 0; }
+  .tab-slot .close-tab:hover:enabled { opacity: 1; background: #e5e5e5; color: #222; }
+}
+@container editor (max-width: 545px) {
+  .studio-project .document-tabbar { flex-wrap: nowrap; gap: 3px; padding-inline: 4px; }
+  .document-tabbar .document-actions { gap: 2px; }
+  .document-actions .open-review > span, .document-actions .export-menu summary > :is(span, svg:last-child) { display: none; }
+  .document-tabbar .document-actions > button, .document-actions .export-menu > summary, .document-actions .reader-menu > summary {
+    padding-inline: 7px; height: 32px;
+  }
+  .reader-menu > summary svg, .open-review svg, .export-menu summary svg { width: 16px; height: 16px; }
+  .studio-project .manuscript-toolbar { padding-inline: 12px; gap: 6px; }
+  .studio-project .manuscript-actions .revision-actions { gap: 8px; }
+}
+@container editor (max-width: 400px) {
+  .document-tabs { scrollbar-width: none; }
+  .tab-slot .close-tab { min-width: 26px; height: 30px; }
+  .tab-slot .tab-link { min-height: 40px; }
+  .studio-shell .tab-slot .document-tab { min-height: 0; }
+  .studio-project .edition-choice { width: 128px; }
+}
+@container editor (max-width: 340px) {
+  .tab-slot .tab-link svg { display: none; }
+  .document-tabbar .document-actions { gap: 0; }
+  .studio-project .manuscript-actions .revision-actions button { gap: 4px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tab-slot::before { transition: transform var(--motion-menu) var(--motion-settle), opacity var(--motion-swap) ease-out; }
+  .tab-slot .close-tab { transition: opacity var(--motion-swap) ease-out, background-color var(--motion-swap) ease; }
+  .document-actions details::details-content { transition: content-visibility var(--motion-swap) allow-discrete; }
+  .document-actions details :is(.reader-options, .export-options) {
+    transform-origin: top right;
+    transition: transform var(--motion-menu) var(--motion-soft), opacity var(--motion-swap) ease-out;
+  }
+  .document-actions details:not([open]) :is(.reader-options, .export-options) {
+    pointer-events: none; opacity: 0; transform: translateY(-4px) scale(.98);
+    transition: opacity var(--motion-swap) ease-out, transform var(--motion-swap) ease-out, display var(--motion-swap) allow-discrete;
+  }
+  @starting-style {
+    .document-actions details[open] :is(.reader-options, .export-options) { transform: translateY(-6px) scale(.97); opacity: .9; }
+  }
+}

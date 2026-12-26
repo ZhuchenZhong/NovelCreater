@@ -1,0 +1,95 @@
+/* Short feedback for common actions. Sheets and dismissals share a curve.
+   No animation of the editor width, no delays on keystrokes or scrolling. */
+:root {
+  --motion-out: cubic-bezier(.23, 1, .32, 1);
+  --motion-soft: cubic-bezier(.215, .61, .355, 1);
+  --motion-settle: cubic-bezier(.2, 0, 0, 1);
+  --motion-away: cubic-bezier(.33, .17, .67, .5);
+  --motion-swap: 150ms;
+  --motion-fade: 200ms;
+  --motion-menu: 220ms;
+  --motion-sheet: 400ms;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .studio-shell :where(button, summary) {
+    transition: background-color var(--motion-swap) ease, border-color var(--motion-swap) ease,
+      color var(--motion-swap) ease, scale var(--motion-swap) var(--motion-out);
+  }
+  .studio-shell :is(.primary, .icon-button, .shelf-actions button, .rail-button, .continue-book, .form-actions button):enabled:active { scale: .96; }
+  .choice-strip::before { transition: transform 300ms var(--motion-settle); }
+  .file-picker { transition: border-color var(--motion-swap) ease, background-color var(--motion-swap) ease; }
+  .file-picker > svg { transition: translate var(--motion-menu) var(--motion-settle); }
+  .file-picker[data-dragging=true] > svg { translate: 0 -2px; }
+  .rail-mark svg { transition: opacity var(--motion-swap) var(--motion-out); }
+  .global-rail[data-ready=true] .rail-button > span:not(.rail-mark) {
+    transition: opacity 140ms var(--motion-out), translate 140ms var(--motion-out);
+  }
+  .global-rail .rail-button::after { transition: opacity 120ms var(--motion-out), visibility 120ms; }
+  .studio-shell :is(.local-trigger > svg:last-child, .export-menu > summary > svg:last-child) {
+    transition: transform var(--motion-menu) var(--motion-settle);
+  }
+  .export-menu[open] > summary > svg:last-child { transform: rotate(180deg); }
+  .studio-shell :is(.local-choice, .reading-pane, .document-scroll > .page-padding, .manuscript-view, .task-switch) {
+    transition: opacity var(--motion-swap) ease-out;
+  }
+  .agent-activity li { transition: opacity var(--motion-fade) ease-out, translate var(--motion-fade) var(--motion-soft); }
+  .studio-shell .notice { transition: opacity var(--motion-fade) ease-out, translate var(--motion-fade) var(--motion-out); }
+  .studio-shell :is(.modal, .library-dialog) {
+    transition: opacity var(--motion-fade) var(--motion-away), transform var(--motion-fade) var(--motion-away),
+      overlay var(--motion-fade) allow-discrete, display var(--motion-fade) allow-discrete;
+  }
+  .studio-shell :is(.modal, .library-dialog):not([open]) { opacity: 0; transform: translateY(4px) scale(.99); pointer-events: none; }
+  .studio-shell :is(.modal, .library-dialog)[open] {
+    transition: opacity var(--motion-fade) var(--motion-soft), transform 350ms var(--motion-settle);
+  }
+  .studio-shell :is(.modal, .library-dialog)[open]::backdrop { transition: opacity 300ms var(--motion-soft); }
+  .workspace-panel[data-ready=true]:not([popover]) > .panel-surface {
+    transition: opacity var(--motion-swap) ease-out, transform var(--motion-menu) var(--motion-settle);
+  }
+  .workspace-panel { --from-side: -1; }
+  .workspace-panel.agent-panel { --from-side: 1; }
+  .workspace-panel[popover] {
+    transition: background-color var(--motion-fade) var(--motion-soft), display var(--motion-fade) allow-discrete,
+      overlay var(--motion-fade) allow-discrete;
+  }
+  .workspace-panel[popover]:not(:popover-open) { background-color: transparent; pointer-events: none; }
+  .workspace-panel[popover] > .panel-surface {
+    transition: transform var(--motion-fade) var(--motion-away);
+    transform: translateX(calc(var(--from-side) * 100%));
+  }
+  .workspace-panel[popover]:popover-open > .panel-surface {
+    transform: none; transition: transform var(--motion-sheet) var(--motion-soft);
+  }
+  @starting-style {
+    .global-rail[data-ready=true] .rail-button > span:not(.rail-mark) { opacity: 0; translate: -4px 0; }
+    .studio-shell :is(.local-choice, .reading-pane, .document-scroll > .page-padding, .manuscript-view, .task-switch) { opacity: .45; }
+    .agent-activity li, .studio-shell .notice { opacity: 0; translate: 0 4px; }
+    .studio-shell :is(.modal, .library-dialog)[open] { opacity: .85; transform: translateY(8px) scale(.98); }
+    .studio-shell :is(.modal, .library-dialog)[open]::backdrop { opacity: 0; }
+    .workspace-panel[data-ready=true]:not([popover]) > .panel-surface { opacity: 0; transform: translateX(calc(var(--from-side) * 12px)); }
+    .workspace-panel[popover]:popover-open { background-color: transparent; }
+    .workspace-panel[popover]:popover-open > .panel-surface { transform: translateX(calc(var(--from-side) * 100%)); }
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .global-rail .rail-button:hover:not(:focus-visible)::after { transition-delay: 320ms; }
+  .shelf-grid .shelf-row, .continue-book svg, .open-indicator {
+    transition: transform var(--motion-menu) var(--motion-soft), background-color var(--motion-swap) ease;
+  }
+  .shelf-grid .shelf-row:is(:hover, :focus-visible) { transform: translateY(-4px); }
+  .shelf-grid .shelf-row:active { transform: translateY(-1px); }
+  .continue-book:is(:hover, :focus-visible) svg, .shelf-row:is(:hover, :focus-visible) .open-indicator { transform: translateX(3px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .studio-shell *, .studio-shell *::before, .studio-shell *::after, .studio-shell *::backdrop {
+    scroll-behavior: auto !important; animation: none !important; transition: none !important;
+  }
+  .studio-shell :is(.modal, .library-dialog)[open], .workspace-panel[popover]:popover-open,
+  .studio-shell :is(.notice, .local-choice, .export-options, .reader-options) {
+    transition: opacity 100ms ease-out !important;
+  }
+  @starting-style {
+    .studio-shell :is(.modal, .library-dialog)[open], .workspace-panel[popover]:popover-open,
+    .studio-shell :is(.notice, .local-choice, .export-options, .reader-options) { opacity: .55; }
+  }
+}

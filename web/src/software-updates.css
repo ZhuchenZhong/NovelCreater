@@ -1,0 +1,15 @@
+.studio-shell .modal:has(.software-updates) { width: min(416px, calc(100vw - 28px)); }
+.software-updates { display: grid; gap: 10px; font-size: 14px; }
+.software-updates :is(header, footer, a, [role=status]) { display: flex; align-items: center; gap: 7px; }
+.software-updates header { gap: 10px; font: 500 20px/1.45 Georgia, var(--serif); }
+.software-updates header span { color: var(--muted); font: 13px var(--ui-font); font-variant-numeric: tabular-nums; }
+.software-updates [role=status] { font-size: 13px; line-height: 1.6; font-variant-numeric: tabular-nums; }
+.software-updates p { margin: 0; line-height: 1.65; color: var(--muted); }
+.software-updates progress { width: 100%; height: 6px; accent-color: var(--ink); }
+.software-updates footer { justify-content: space-between; gap: 8px; flex-wrap: wrap; padding-top: 16px; margin-top: 10px; border-top: 1px solid var(--line); }
+.software-updates a { color: var(--muted); text-decoration: none; font-size: 13px; gap: 2px; min-height: 36px; }
+.software-updates a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.software-updates footer button { min-height: 36px; }
+@media (max-width: 360px) {
+  .software-updates footer button { padding-inline: 10px; }
+}

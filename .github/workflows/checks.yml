@@ -1,0 +1,44 @@
+name: Windows 检查
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  workbench:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    env:
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26.10.0'
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm --prefix web ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build
+      - run: npm run build:web
+      - name: 启动器与更新
+        run: node --test --test-concurrency=2 --test-timeout=60000 test/portable-launcher.test.mjs test/github-updates.test.mjs
+      - name: 离线写作与恢复
+        shell: pwsh
+        run: |
+          node dist/cli/demo.js --db .local/sample.sqlite --interrupt-once
+          if ($LASTEXITCODE) { throw "Demo failed" }
+          $result = node dist/cli/demo.js --db .local/sample.sqlite --resume | ConvertFrom-Json
+          if ($LASTEXITCODE -or $result.status -ne 'completed' -or $result.completedChapters -ne 2 -or $result.realModelCalls -ne 0) {
+            throw "Offline resume failed"
+          }

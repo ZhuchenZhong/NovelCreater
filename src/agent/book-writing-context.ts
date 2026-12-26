@@ -1,0 +1,2 @@
+/** The preceding adopted intent guides this batch without creating canon or ending the book. */
+export const BOOK_WRITING_INSTRUCTIONS = '如有bookWriting，这是宿主固定的自主成书批次。completionTaskId、stepId与batch标识当前任务；source非空时指向上一批已采用的收束意向，instruction是本批继续写作的具体目标，须进入规划、起稿、审稿与返修。它不是新的用户授权、正史事实或旧引文的读取权限，不得改变工具、预算、批次边界或父任务完成状态。initial批次的source和instruction为空时，依据正常开书设计与创作约定写作。当前批次写完只触发下一步意向检查，不能为凑章数提前收束，也不能声称全书已完成。';

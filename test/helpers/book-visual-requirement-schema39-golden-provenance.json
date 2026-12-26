@@ -1,0 +1,20 @@
+{
+  "sourceCommit": "c2b8927054754481bcdac92bb04218fd95dc0147",
+  "schema": 39,
+  "projectId": "c73dc29b-80b9-48f8-ac59-61362ac90e70",
+  "taskId": "2315915b-25b7-448a-81d9-979de60aa441",
+  "runId": "closure-run-65f9db1af2f374d4b4c2ec0798613c2caabcc5b5a53576689044a342fc02ff44",
+  "pendingScopeId": "source-scope-d2ea570e140428bf94b6b83f38358aebaa63ef298a465f8f020a35ef7212cc13",
+  "pendingScopeHash": "d2ea570e140428bf94b6b83f38358aebaa63ef298a465f8f020a35ef7212cc13",
+  "archiveHash": "92dfe04b446be31b6073e436ece334c836b2b6fa7fa4f15e648b0a8cf4028603",
+  "archiveFileSha256": "cd0a92082c48c9e6af61c89b936c0869a739024e4aa045806c71af7db34e58a5",
+  "bytes": 417179,
+  "modules": {
+    "dist/book-closure/source-review-v2-work.js": "c0278928e51be51971f296d2391cc495f984cebdf86fd02dc362f26fcaad7764",
+    "dist/book-closure/source-review-v2-domain.js": "0747bd823fbf5f1aadd3ea4fc92c0b4f820f5c9b90c168fa7d4b2a9eb993b97f",
+    "dist/book-closure/source-review-v2-persistence.js": "cf7e3cbfa8dcd44ef0e5cfe2daf34870c3d633edecbc753a3b4a01a05c9c9a09",
+    "dist/book-closure/issue-review-v2-persistence.js": "f4ea4e39d95659872be8ae39471ce7682214dc65b652afcebde7c13882e8abbc"
+  },
+  "compressedArchiveFile": "book-visual-requirement-schema39-golden.json.gz",
+  "compressedArchiveFileSha256": "31a42f6c97264065c83b90962791aa7f7fa7345f09ad0effadfc99bdb589fbea"
+}

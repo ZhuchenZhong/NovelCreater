@@ -1,0 +1,193 @@
+{
+  "version": "book-source-v1-partial-golden-v1",
+  "generatedAt": "2026-10-15T00:51:26.209Z",
+  "sourceCommit": "a50cc796b82a5d190227c5969c2e06fed112523f",
+  "sourceRef": "refs/heads/feature/source-review-pages",
+  "archiveSchema": 33,
+  "archiveHash": "17073b7ba31664ecf9ef296292e3ec2a283440896f0d8d162249e93412dd7d0f",
+  "archiveFileSha256": "4da8499c7e465a1df8a251bf9098710823e4af5362ef4a16009b1efc7b6cd9a6",
+  "projectId": "73f810a1-2271-4812-aa06-4fe560dc85a4",
+  "taskId": "80721a99-f659-41e3-85f3-ce0499bf2572",
+  "runId": "closure-run-a9af844f00105c10fc4c62451560512dafa7bb5ffc8e6152fe2261a4eeba8f92",
+  "adoptedScopeId": "source-scope-a5601f228379a5b71e5379ef8a21386237170fe69ccd9e11212f9dd315d3f6b0",
+  "adoptedScopeHash": "a5601f228379a5b71e5379ef8a21386237170fe69ccd9e11212f9dd315d3f6b0",
+  "adoptedResultId": "source-result-1120d4faea0e87f48aa30bb058941a7cefb8dada78e69f5fc55b3df01e66011c",
+  "adoptedResultHash": "f566d244ff575792adcca47dd61a0ba6d94ea1852a494435267ad5b34138ce34",
+  "adoptedRequestId": "e50b5186-3d40-4acd-b86f-ff0553a1e9fa",
+  "pendingScopeId": "source-scope-9be384d4e57ad3e8849face486e3841bb0c336467139dd67105515fc58dc52da",
+  "pendingScopeHash": "9be384d4e57ad3e8849face486e3841bb0c336467139dd67105515fc58dc52da",
+  "pendingPurpose": "source-classify",
+  "candidateCount": 1,
+  "restoredProgress": {
+    "runId": "closure-run-a9af844f00105c10fc4c62451560512dafa7bb5ffc8e6152fe2261a4eeba8f92",
+    "sourceCount": 3,
+    "classifiedSources": 0,
+    "partRequests": 1,
+    "reduceRequests": 0,
+    "unavailableSources": 0,
+    "pendingScopeId": "source-scope-9be384d4e57ad3e8849face486e3841bb0c336467139dd67105515fc58dc52da"
+  },
+  "files": [
+    {
+      "path": "src/book-closure/source-review-types.ts",
+      "sha256": "3bd93fd73c8c262985dc48d687d428c978536c4cfa5f855647efd809034b155d",
+      "committedBlob": "47c641526994893268f12e56a463b69631bd1b96",
+      "dist": {
+        "path": "dist/book-closure/source-review-types.js",
+        "sha256": "097b3254ac0e93a459a85c11ac44b1cd1075a9eac526fd4a869e0966315394fb",
+        "sourceMapSha256": "276d81789b4efefdc39907bf8d29ae557ad961c633c66072ac11dc52ef443460"
+      }
+    },
+    {
+      "path": "src/book-closure/source-review-domain.ts",
+      "sha256": "45d81e9e79ae9eeb013d1277c383bed0adac34b6b52cbf6e8d18a000b4f33599",
+      "committedBlob": "aaffd137e2912324ded7a0abab5a3e35f3e5db53",
+      "dist": {
+        "path": "dist/book-closure/source-review-domain.js",
+        "sha256": "e1f5c8eed29305ee6bb7c8a556905c62e7c0505c2da312b8a888dc29cb498d59",
+        "sourceMapSha256": "3f00eb58e1f5fe7b7991f70b683fa4cdf93703bd2d654ecdf1838b9bdf8d2470"
+      }
+    },
+    {
+      "path": "src/book-closure/source-review-persistence.ts",
+      "sha256": "ad9bcbba392cd1e282cc0d196489feeed53748d342c5a12fb720f02b3c706502",
+      "committedBlob": "aced33ef14ddfc296d554d3b0c36665af31280a8",
+      "dist": {
+        "path": "dist/book-closure/source-review-persistence.js",
+        "sha256": "4517e526305ea8f4c0e60f960a0c7571554a8720f3ef6d568cc0e6e4f202f1e2",
+        "sourceMapSha256": "c77cea81e9e8cae17483b523a5fba688f3641f0172e7cbb495300b1049009b16"
+      }
+    },
+    {
+      "path": "src/book-closure/source-review-coverage.ts",
+      "sha256": "c4075f3406bb3696ba63b1849ceeb1cc3a81c00e01184b4b809ab8f620cdd5a9",
+      "committedBlob": "1b566c71683fcbc617d27223bfc1046926b540eb",
+      "dist": {
+        "path": "dist/book-closure/source-review-coverage.js",
+        "sha256": "8208d6680dc55990a8ce5228a8b6e16a40bda7b1d0cb34d467d87818c65fb07d",
+        "sourceMapSha256": "e05a4f779198bf6368d8b3b8d5ba258f95385abb231cf9143fb3a240feaa35dc"
+      }
+    },
+    {
+      "path": "src/book-closure/inventory-assessment.ts",
+      "sha256": "a8e649017aef68186c359501ba0eb9cbf9070abb80b86297a03a48648130b21a",
+      "committedBlob": "6177f92733ae0b7ca0dbc19623858891f8d02e9a",
+      "dist": {
+        "path": "dist/book-closure/inventory-assessment.js",
+        "sha256": "eeaa6080b28cf4ff5ed103e78f4ba183d8e1e627f6b6277ce6ed9da572d9efbf",
+        "sourceMapSha256": "7b37f0e99cfa7874c2186be7d444b9900e6a7cc93bbe6f92652e4db574949735"
+      }
+    },
+    {
+      "path": "src/book-closure/inventory-assessment-types.ts",
+      "sha256": "ee78c0c472b23a9f5b01086d3ef5fe2c1861087d419b0971e13ac3c83e53226b",
+      "committedBlob": "10b1457d39082ec9597e8429fd73001da4704160",
+      "dist": {
+        "path": "dist/book-closure/inventory-assessment-types.js",
+        "sha256": "fe857afac9c403127d7a4c090211082f2e1907e2491e6e949fb280d5610bb1e4",
+        "sourceMapSha256": "80d1ce4cbe36c67860518f4305107ed231b8bb792e8fc57bd24b394f32b417ef"
+      }
+    },
+    {
+      "path": "src/book-closure/worker.ts",
+      "sha256": "c89e689d7635a6aa4475a63e92dcdf66e4b7526150badd825c0ddca48e22269c",
+      "committedBlob": "e71af52231d2c5c03c3ed034cd530983794fcae3",
+      "dist": {
+        "path": "dist/book-closure/worker.js",
+        "sha256": "b244c303df61e04029fa6b155c6ab92085aea7305b7d00c26f56606876f1bf44",
+        "sourceMapSha256": "9818600e2b4f9196cf4a7b900238d88b0ccd85485374d9fb19709e8c5f1c93e2"
+      }
+    },
+    {
+      "path": "src/book-closure/synthesis-schema.ts",
+      "sha256": "63190f894e18fa85cd922718020fefff97b7beb9e722bd21398be2b104a414b3",
+      "committedBlob": "b12df1b5338b6234357a0f78cb52625432fd3988",
+      "dist": {
+        "path": "dist/book-closure/synthesis-schema.js",
+        "sha256": "5b3130987bb6d751f5055a9ecfb01dff15009facff54648c2add6a5ef0d64188",
+        "sourceMapSha256": "43f8da056e118ef9e960cb3e1db5e16f38a367061840f733b25cef289a9f21e5"
+      }
+    },
+    {
+      "path": "src/book-closure/synthesis-persistence.ts",
+      "sha256": "d1267b6fad530c7d55ac12c5d8df0bae3acc515ac8cb782365fbf613b3d18af8",
+      "committedBlob": "fd47bd9134522a0f8992fadb63f58d66c02c803e",
+      "dist": {
+        "path": "dist/book-closure/synthesis-persistence.js",
+        "sha256": "14b2a585b4381716c20b9370220ca4fd015c4ddd89e3ae02492092330d3c803c",
+        "sourceMapSha256": "bffded2f3036009d1c9450f4ab7f95b683b59a9c8357b087fb507d413da59a7b"
+      }
+    },
+    {
+      "path": "src/book-closure/execution-types.ts",
+      "sha256": "312881e7df869a0640a0b830b498bec5ccb410b39d6bb1d1f8edf813e847763d",
+      "committedBlob": "d08e382346ff1f2a365bac03541161c3996ab811",
+      "dist": {
+        "path": "dist/book-closure/execution-types.js",
+        "sha256": "10b8c0337f8e93e3377b8db1c4d79d2af6e216558aac48855e9322f507a3bd82",
+        "sourceMapSha256": "5a9bc46aa731cd9910a30e17522efd016ca41faf314e1ef6cd18c64b69a6fb98"
+      }
+    },
+    {
+      "path": "src/book-closure/execution-persistence.ts",
+      "sha256": "0cf04b83f62b4839be30128942345c38208a8fd320d8876fba47e825bd95c741",
+      "committedBlob": "f16146edcc6ba93b40ef026f12fa30a6bccacd3f",
+      "dist": {
+        "path": "dist/book-closure/execution-persistence.js",
+        "sha256": "d7d4ef68600fff6a0e0f0c7ee0b1977f0ea944298213dedf7d1100051dc50fef",
+        "sourceMapSha256": "9c0a793fa7bf1cc32ae7e59c3aa83dcab6da6b34ef1e16c39600ee2a822e359e"
+      }
+    },
+    {
+      "path": "src/backup/persistence.ts",
+      "sha256": "78330de550678c54f8c89cfe2733ba07ea42d0b8b3caf248bab3e1645ee32d06",
+      "committedBlob": "4f9fc5976a6cccfa691d728962ec3dbbd02b2677",
+      "dist": {
+        "path": "dist/backup/persistence.js",
+        "sha256": "378517026e5c962b733f44579949db73b8a99ebd611750f85585b95d4830099e",
+        "sourceMapSha256": "eb5918e371546b33c133759be3a4a4d1eb9296d415b3a4444e9736bf33627e78"
+      }
+    },
+    {
+      "path": "src/backup/file-codec.ts",
+      "sha256": "9fbe63f50759ee3e4a23e6819e8d7b04f44dad33fd287055ae458e43f0da837a",
+      "committedBlob": "29306659a32f25970461158a40193430c0e8d09b",
+      "dist": {
+        "path": "dist/backup/file-codec.js",
+        "sha256": "60efcbcd5dbeb4c2a0155ec4d2ffef56926d11c22617665d1e8c4b0af0f0212b",
+        "sourceMapSha256": "a0c3291ba9717b471d681ddd398088b9003c50394e0318694f301100505332ca"
+      }
+    },
+    {
+      "path": "src/backup/block-codec.ts",
+      "sha256": "a1e798f5f83135a57873c568e5e23f20ea5cccf982d951212d49606ac73559e7",
+      "committedBlob": "cffe06cd1af8ba756f3a7e7db720d9e846866266",
+      "dist": {
+        "path": "dist/backup/block-codec.js",
+        "sha256": "edfb38c80759079931a7fa4f63cdec8572505b16b035c173aa37547fbfe8b77d",
+        "sourceMapSha256": "3ff983d51e406b243ce7fd4e3167000a8d1c9fa48fe0b01a745dd7d794c9ca94"
+      }
+    },
+    {
+      "path": "test/helpers/book-source-review-fixture.mjs",
+      "sha256": "dfec43e478879d0d13de59c2ccc6d6c209e9b3552b58b1d2fd68829fe61d9806",
+      "committedBlob": "49566eea248b8c3e8dc25d1222a544e4e487735a"
+    },
+    {
+      "path": "test/helpers/book-review-synthesis-fixture.mjs",
+      "sha256": "d76a449eccd9d6a96923a776c63f3299deed6260f3c65ac0d0160b51c3267199",
+      "committedBlob": "05f643485102938b6fb24f1695a5c990e15c23de"
+    },
+    {
+      "path": "test/helpers/book-review-execution-fixture.mjs",
+      "sha256": "91c2f4c2c2bc41d9b98e421e49cb821bd187945f1c203988d6a9e01c25afb641",
+      "committedBlob": "f039427cbb2c8d8c89fba59033a58d04ff4572a5"
+    }
+  ],
+  "verification": {
+    "committedSourceBytes": "All listed working source and helper files byte-match the loose Git blobs in a50cc79; no Git command or checkout used.",
+    "dist": "Existing root-frozen successful unified build captured without rebuilding; matching source and compiled-file SHA256 recorded.",
+    "execution": "Existing sourceFixture and finishSource crossed real Store request, delivery, original raw, independent billing, close and adoption. No database rows or archive schema were manufactured.",
+    "restore": "Current schema33 inspection and import replay preserve exact scopes/results and pending scope identity."
+  }
+}

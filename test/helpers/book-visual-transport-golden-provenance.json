@@ -1,0 +1,159 @@
+{
+  "version": "book-visual-transport-capture-v1",
+  "capturedAt": "2026-10-15T10:19:05.190Z",
+  "sourceCommit": "c2b8927054754481bcdac92bb04218fd95dc0147",
+  "sourceRef": "feature/visual-requirement-review",
+  "sourceState": "Uncommitted visual-requirement feature; exact relevant source/dist hashes below.",
+  "fixture": {
+    "path": "test/helpers/book-visual-transport-golden.json.gz",
+    "bytes": 6024,
+    "sha256": "ed4f9a20d0161a3760ea827f2f6ef873ae84329cac0012e18dfe7c1bc3a17d14",
+    "uncompressedSha256": "273b72ece357bfcfeb752b77078586dffa2dbadaba4ff30c494e8e5e6b117ac8"
+  },
+  "image": {
+    "format": "image/png",
+    "bytes": 73,
+    "sha256": "cd2957fe309a05d5d72a5a3253acdddedd746aa18f087a2520ac418d32de1452"
+  },
+  "origin": {
+    "test": "test/book-visual-requirement-completion.test.mjs",
+    "helper": "test/helpers/book-visual-requirement-fixture.mjs",
+    "log": ".local/visual-requirement-completion-second.log",
+    "status": "Actual production Store/provider outbound HTTP captures. The enclosing test was cancelled at its old 600000ms timeout; no terminal archive or adopted-result proof survived. These samples grant no adoption authority."
+  },
+  "operations": {
+    "issue": {
+      "sourceCapture": ".local/visual-requirement-second-evidence/issue-decision.json",
+      "sourceCaptureSha256": "f30ffe7f11eb4254e68807a3772e15543decb595c6306da87131104a955d42e4",
+      "scopeId": "issue-scope-194aee89f709a26614b3a802c86b92a9dc874c382a6a5110d227932dac1ec55c",
+      "scopeHash": "194aee89f709a26614b3a802c86b92a9dc874c382a6a5110d227932dac1ec55c",
+      "inputSha256": "aebe14d9fcd616996a94b3c441894490ca08643b02253c668238cfee7dd462f4",
+      "submissionSha256": "397b3debc8d82aaad329d938d65d1d94a9d579fe04d15b6083de7fb9af2b1a4e",
+      "toolName": "submit_book_issue_review",
+      "requestImageCount": 1
+    },
+    "apply": {
+      "sourceCapture": ".local/visual-requirement-second-evidence/repair-apply.json",
+      "sourceCaptureSha256": "167f5f70fb2c24905421f0ecdf36b7c6cc87a2545973fb357ddf36fdfa921b2e",
+      "scopeId": "repair-work-scope-8e8a06dbb70c613397bd9e2f8e97e6108bc58174397513f09a375a475a7b37cb",
+      "scopeHash": "8e8a06dbb70c613397bd9e2f8e97e6108bc58174397513f09a375a475a7b37cb",
+      "inputSha256": "b3d9bce56bf98ad7308c8b2b7d7ef444acafc7d0966416706a7e0a742e4725dd",
+      "submissionSha256": "045ed7815858d7bae02ffa1bd298b9f3cb139dbc584dacea0a7855cd3e70306a",
+      "toolName": "submit_book_repair_work",
+      "requestImageCount": 1
+    },
+    "verify": {
+      "sourceCapture": ".local/visual-requirement-second-evidence/repair-verify.json",
+      "sourceCaptureSha256": "f64500589f2f18342654ad8099b4c02fe1340e058821b1db3abc6164d57ceeee",
+      "scopeId": "repair-work-scope-1bf8553170a60744f9a952c9a467cf97763cc84709812b1a19b24b83c5b656db",
+      "scopeHash": "1bf8553170a60744f9a952c9a467cf97763cc84709812b1a19b24b83c5b656db",
+      "inputSha256": "469139f2693050bc548d269743b5a1b55ec1c9347df29fe88b28fc4e622d3603",
+      "submissionSha256": "2fd5d7ab38004482d795c1dcac50fbb4451035976a829a98f370f16e328115b1",
+      "toolName": "submit_book_repair_work",
+      "requestImageCount": 1
+    }
+  },
+  "transportValidation": {
+    "test": "test/book-visual-requirement-session.test.mjs",
+    "scope": "Transport-only: production Pi ChatGPT and pinned native Copilot sessions against synthetic loopback HTTP. Owner sink records hooks; it creates no persisted request, candidate, receipt, or bill. No real account/network or monetary charge verification.",
+    "results": [
+      {
+        "stage": "issue",
+        "passed": 2,
+        "log": ".local/visual-requirement-subscription-issue.log"
+      },
+      {
+        "stage": "apply",
+        "passed": 2,
+        "log": ".local/visual-requirement-subscription-apply.log"
+      },
+      {
+        "stage": "verify",
+        "passed": 2,
+        "log": ".local/visual-requirement-subscription-verify.log"
+      }
+    ]
+  },
+  "files": [
+    {
+      "path": "src/agent/book-source-image-transport.ts",
+      "sha256": "a316088b0c5c922573848fa1e13cde95ece7f05e35d6acf00441270bedf11b34",
+      "dist": {
+        "path": "dist/agent/book-source-image-transport.js",
+        "sha256": "7c7d990ac7c987b60af804426f4e158955364d244f3c0ea880e177714a79b9d3"
+      }
+    },
+    {
+      "path": "src/agent/book-review-wire.ts",
+      "sha256": "6e9b309ca3bbe75ebffcd5d8bfcf1e5eaf4827fb927ed5b6930ab709ae0efad1",
+      "dist": {
+        "path": "dist/agent/book-review-wire.js",
+        "sha256": "bbd840844756e1af333472a59cdcc393d4452ee3c14a0448df00a86cfcfa9e83"
+      }
+    },
+    {
+      "path": "src/agent/book-repair-work-wire.ts",
+      "sha256": "97789953f6ec71e306745223a4aa63a0e5c23efa0ada51a45e065b1c5b5af8b6",
+      "dist": {
+        "path": "dist/agent/book-repair-work-wire.js",
+        "sha256": "350a4da95f5b4f903f72b51e7bc5a6a782dd6e3d8d06ff11aeefbb0511fd1795"
+      }
+    },
+    {
+      "path": "src/agent/book-issue-review-operation.ts",
+      "sha256": "98a0520c13a01beb1d446163dba0c82900a6b6f76f6161ed1a593e30c52cac72",
+      "dist": {
+        "path": "dist/agent/book-issue-review-operation.js",
+        "sha256": "5a864aa49189e43100f66bb5900eacaf773c74092fb8717621acc5a89437955f"
+      }
+    },
+    {
+      "path": "src/agent/book-repair-work-operation.ts",
+      "sha256": "8d39c432b8c45b4c971ab225b00591b7470ad2cbe97ec6582aa2144e62e1155b",
+      "dist": {
+        "path": "dist/agent/book-repair-work-operation.js",
+        "sha256": "bb704ba8e2141c12e78c7c3a44214c0038e34a8e0bbf660acd35d0cb98df6833"
+      }
+    },
+    {
+      "path": "src/agent/book-repair-work-provider.ts",
+      "sha256": "8af091baac0bf237ed48416707f00cba66b00643a977cfe949aa44195beddaf0",
+      "dist": {
+        "path": "dist/agent/book-repair-work-provider.js",
+        "sha256": "d3c99f6ce761ffc2b527f02878e494dfd44cc1c4c9c2cf5b756db018760b6f7e"
+      }
+    },
+    {
+      "path": "src/agent/book-repair-work-hooks.ts",
+      "sha256": "40840a5d1295a18a94abba5a1ad5da7dcf7d115765aab9aabf5d569f3f984ebf",
+      "dist": {
+        "path": "dist/agent/book-repair-work-hooks.js",
+        "sha256": "6bfc954a5a946a3f77a3a775cd4ff3bc859eebffd16d83ba75e8c7e572a5ffd0"
+      }
+    },
+    {
+      "path": "src/agent/pi-scoped-operation-provider.ts",
+      "sha256": "1892c54742142cfd208c0e7b45267c0c8a71a802d0d464f8bb2075bba58181bd",
+      "dist": {
+        "path": "dist/agent/pi-scoped-operation-provider.js",
+        "sha256": "e76dd126f8515182ea2af17456638c6b114429cbdebd8c0fed6348b67c3a1d1b"
+      }
+    },
+    {
+      "path": "src/agent/copilot-scoped-operation-provider.ts",
+      "sha256": "55718319e47e194f4f31fb5c56ed42c7044f3fd66489e9d368bdeb2b39af4303",
+      "dist": {
+        "path": "dist/agent/copilot-scoped-operation-provider.js",
+        "sha256": "90506a2201edc3da6c0d4d8c724655c1f11f4c18fac2f39324ac1657b5c8d05d"
+      }
+    },
+    {
+      "path": "src/book-closure/visual-requirement.ts",
+      "sha256": "b07bc0379d60d38ad8a452f4d9fb2d4f153f32b02e85f7e8195338d395e960f8",
+      "dist": {
+        "path": "dist/book-closure/visual-requirement.js",
+        "sha256": "63ffb191df43429696d50ca753f8b57a72d9a4ac21c9878efa0825ed03c0baa4"
+      }
+    }
+  ]
+}

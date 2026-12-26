@@ -1,0 +1,90 @@
+{
+  "capturedAt": "2026-10-15T05:00:07.228Z",
+  "head": "1f51d6b22cb5e9b894f19b12e8fd688e50e62aea",
+  "source": {
+    "src/book-closure/repair-work-persistence.ts": {
+      "sha256": "3cc8410ba3bb40d4613b9b04470d60bc59d8aa1d55b9205bd33b47dcf3c882b5",
+      "gitBlob": "3b674b0f1e8c2680582e2a5942775d41d92b61ed"
+    },
+    "src/book-closure/repair-work-types.ts": {
+      "sha256": "5e90eb2d49384f28a7e85a591d70e19df1b00a7d6cf0cb8d6d13a50fda5e52da",
+      "gitBlob": "7e95d7e400862641a2d3d49294366e4915f484b8"
+    },
+    "src/book-closure/repair-work-schema.ts": {
+      "sha256": "ddd8209c32796d182fa29c71412ec2a7f0f1a985d1bf1af29d331bb0582c9462",
+      "gitBlob": "a1e956942a7584bd9040480d74ec3c9f1818538c"
+    },
+    "src/book-closure/repair-work-execution-persistence.ts": {
+      "sha256": "bc5ecf047198feeb7293ed476d0a769fef0348a39ad705d0bce56a62323568c4",
+      "gitBlob": "53d4a74351f73dc749d65c61147bf66e1d879be1"
+    },
+    "src/book-closure/repair-work-validation.ts": {
+      "sha256": "3e8493dc028aed3ed0e993c71e7b874bb924b0dc51465ab7dd7e56dc0f0fd6db",
+      "gitBlob": "fdd8beeb3ffd1a108d7f842cee68223d23565c94"
+    },
+    "src/core/store.ts": {
+      "sha256": "28bc04fb4aabab1bfef7d53a7bfdddc08c4a512f0c43e85f3d61f2301636278b",
+      "gitBlob": "7bbc0b07311dcc79431077020398e4520eda73d5"
+    },
+    "src/backup/persistence.ts": {
+      "sha256": "15bc8f4a9b7e0e201d7e9cfd32ef8e6a4442b0b7661d09fb9fd1ea2b0a488793",
+      "gitBlob": "8808fc0f6e3c3ce4783b0e6d089323fc631dfc80"
+    },
+    "src/capacity/stage-schema.ts": {
+      "sha256": "950310a41961a2c9aa34df1d3e6df7389191143fd3b9260800f10df89ee09fde",
+      "gitBlob": "c3e985bdb962e8541f1c1455366416ccc53718d0"
+    }
+  },
+  "modules": {
+    "dist/book-closure/repair-work-persistence.js": "4bfbd0e7dcc398250124336cac954b9240caa0955b494dca40ccf3ef490b4295",
+    "dist/book-closure/repair-work-types.js": "9926dd6bb8bdea6e0ba0250abb92575cfd08077171af69a4dc91787ea0782169",
+    "dist/book-closure/repair-work-schema.js": "4105d24347ec2ee0388dc7bfd110d92dd68594bba103932035a3595d99827d25",
+    "dist/book-closure/repair-work-execution-persistence.js": "d3aaa8585d92ffef451168b65f551c44eaabd96a1bc4c339e90b2b2e6c0ad099",
+    "dist/book-closure/repair-work-validation.js": "65f125dbcd5d233cf82a9f61ece4aac5843937859b1b41a46e2506db7f1e97db",
+    "dist/core/store.js": "6944c855b486b8e2db91df3276d17e0f9d3d0c51a856a146feda8b2d68efd781",
+    "dist/backup/persistence.js": "3cb5458994e139800e681ebc1b3a37cc37bfa170141cc12947fa2521adba2d8d",
+    "dist/capacity/stage-schema.js": "d02dd5b736c4d85caecc01ab5cb2cb4da9f7fd5f9de11b23246f98cedfb337d1"
+  },
+  "archiveSha256": "1dbe1d6a23f469d6dc120fc6312eb4246b3b81b31657c90dc49ccb59dfe0472f",
+  "archiveHash": "c884b299b1827e96445890f4127d86db691270009b0bf007f95e7d7ac478a6ff",
+  "bytes": 694039,
+  "schema": 35,
+  "projectId": "5ef45e1a-884f-4a54-8dc1-78e09bd3478f",
+  "jobId": "9e7763cc-9669-43ef-9244-0ccb605d37b0",
+  "completionTaskId": "completion-b303e6d20e608c6e4f1403afd8d28f1d284ca6cf531e94b346a7d29081eed9fd",
+  "reason": "book-repair-work-unavailable",
+  "passes": [
+    {
+      "id": "repair-work-pass-2098e89a5d0bd04ee37b2ef919dd77e53a4f2f65345f421c5c496af995022eef",
+      "hash": "2098e89a5d0bd04ee37b2ef919dd77e53a4f2f65345f421c5c496af995022eef",
+      "stage": "apply"
+    },
+    {
+      "id": "repair-work-pass-f58950e0b87103527893516bd7fa5be36ffce8cfbaf369740d6528d13f805381",
+      "hash": "f58950e0b87103527893516bd7fa5be36ffce8cfbaf369740d6528d13f805381",
+      "stage": "verify"
+    }
+  ],
+  "requests": [
+    {
+      "id": "0360c4f3-1654-4dc9-aa8d-06ac899d6ba6",
+      "scopeId": "repair-work-scope-30b60b2a795d3ec9ff37ec4f76f8b88236ce30871006d023df4de49c7212593c",
+      "stage": "apply",
+      "status": "unchanged"
+    },
+    {
+      "id": "3e00ba92-ed4a-4546-9a48-ed910e5751e7",
+      "scopeId": "repair-work-scope-e5cda7c98d57727c58822ab6722a40db30c11fb76915468ebfe25fbe87dbe239",
+      "stage": "verify",
+      "status": "unavailable"
+    }
+  ],
+  "usage": {
+    "totalRequests": 2,
+    "pendingRequests": 0,
+    "unknownRequests": 0,
+    "knownInputTokens": 200,
+    "knownOutputTokens": 100
+  },
+  "boundary": "Real pre-retry V1 Store/worker requests, exact delivery/raw/accounting/adoption; fixed bytes captured before V2 implementation/build."
+}

@@ -1,0 +1,243 @@
+{
+  "version": "book-issue-review-v1-golden-v1",
+  "generatedAt": "2026-10-15T02:47:10.081Z",
+  "sourceCommit": "7089ff5d275f2661fa41033b2a924826ad62c1c2",
+  "sourceRef": "refs/heads/feature/issue-review-pages",
+  "distBuildSourceCommit": "b852e8066555a894b43e1c1de8e43d1b01d77335",
+  "projectId": "63af8390-23d3-4cf8-bbde-d1cc38c21521",
+  "taskId": "74a8d8dc-5962-4163-85ce-7df55df78fde",
+  "runId": "closure-run-81499f4ce6441dbd3dbde93c428140f4276478977d6553f6021c81fc2fa223eb",
+  "issueId": "closure-issue-d35644c41271e6e58e113b50186d8d757c2de384286a09e5f2da98435ad09f69",
+  "adoptedScopeId": "issue-scope-d9bde0c43a0b9a40f7a011982a73c8892e4cdb50128cce6a9a9224c1d79218e2",
+  "adoptedScopeHash": "d9bde0c43a0b9a40f7a011982a73c8892e4cdb50128cce6a9a9224c1d79218e2",
+  "adoptedResultId": "issue-result-5647ee311d9530952ba3694a897851d3a3ba85727d57b519ad99c752dee5f840",
+  "adoptedResultHash": "87caa3217b88e65afb8beb4289d04078942ef26ba4fcdbf06b5de2ddaba94f2c",
+  "adoptedRequestId": "4c7b3c8d-a7ab-476b-a2e8-b131f5981157",
+  "pendingScopeId": "issue-scope-5d6e116651791d90af0faacd2f49ebff4edc59fa8d9b9305582d92657d1057fd",
+  "pendingScopeHash": "5d6e116651791d90af0faacd2f49ebff4edc59fa8d9b9305582d92657d1057fd",
+  "completedResultId": "issue-result-a11ff95b776daa9fd6be56402f71bbd4309f5d076f9328cac976fde558150d2a",
+  "completedResultHash": "9a0207ae8f911076177d2800f63ffaef93f6a0e7a4c1561c987e940674aa6547",
+  "completedRequestId": "5a08adbb-65c8-4812-9d86-d20b283efdd9",
+  "completedLedgerHash": "a8ef7d4b7b26afa66248fbff68a32de1b43a91097d25f8fc7dd4ced01c4bff99",
+  "archives": [
+    {
+      "state": "partial",
+      "file": "test/helpers/book-issue-review-v1-partial-golden.json",
+      "archiveSchema": 34,
+      "archiveHash": "5202c68de95c81cf7e09f226dc4f434598bfba92212b47ba4f914d05859c56fe",
+      "archiveFileSha256": "c0da02b6d0a716f51f14143bb76b206f89639ed9bbb9be4bb86e4c2f62a6b88b",
+      "bytes": 172394,
+      "restoredProgress": {
+        "runId": "closure-run-81499f4ce6441dbd3dbde93c428140f4276478977d6553f6021c81fc2fa223eb",
+        "issueCount": 1,
+        "assessedIssues": 0,
+        "navigationRequests": 1,
+        "pendingScopeId": "issue-scope-5d6e116651791d90af0faacd2f49ebff4edc59fa8d9b9305582d92657d1057fd"
+      }
+    },
+    {
+      "state": "completed",
+      "file": "test/helpers/book-issue-review-v1-completed-golden.json",
+      "archiveSchema": 34,
+      "archiveHash": "4a3e0c28903bfce95b08432f6ad2b2c06f590b5a41671a9b17106d7afaebcc4d",
+      "archiveFileSha256": "5c8e08e55eb1cede805f05162177468e8494b7b879e4df03cd95e73508213e6d",
+      "bytes": 201546,
+      "restoredProgress": {
+        "runId": "closure-run-81499f4ce6441dbd3dbde93c428140f4276478977d6553f6021c81fc2fa223eb",
+        "issueCount": 1,
+        "assessedIssues": 1,
+        "navigationRequests": 1,
+        "pendingScopeId": null
+      }
+    }
+  ],
+  "files": [
+    {
+      "path": "src/book-closure/issue-review-types.ts",
+      "sha256": "7e6432ea82a59a42531a20572f9e7169583697962f005cde70bc1379cd99ac4b",
+      "committedBlob": "7308ae7ace4b02f8a47ce6a41ca8c19d6efd7399",
+      "dist": {
+        "path": "dist/book-closure/issue-review-types.js",
+        "sha256": "a3ffd8727b1bc7efd133d207159a50c1a8b9c6df044452ff32ce6b01fe830b5f",
+        "sourceMapSha256": "7a2ac89bb613ace194b8deb00dc9e17907b18828108735c0d58a0ff8813270d0"
+      }
+    },
+    {
+      "path": "src/book-closure/issue-review-domain.ts",
+      "sha256": "170f71039559a6dd59200c5ff67780ce63fd9f682e8c7d71ff9f0c30a09c5034",
+      "committedBlob": "7dc4791d87782324b4bf2fb4b8bf9448da43cc6a",
+      "dist": {
+        "path": "dist/book-closure/issue-review-domain.js",
+        "sha256": "c21cf137aa7c25186a0fe89434c499b6a0e224f9f33e1969f1dd296d44841666",
+        "sourceMapSha256": "91d192e96dd0bdcec88f4a974bb0a47aa7f724c89e26008bb8f80cd334dc8021"
+      }
+    },
+    {
+      "path": "src/book-closure/issue-review-persistence.ts",
+      "sha256": "e4a7a0a584c54ff90cb59ffc2d34a4f6a2a8a74fd007d66b6415fa109998bbed",
+      "committedBlob": "10c5c48741c91afb79f44e1a850d974dee092776",
+      "dist": {
+        "path": "dist/book-closure/issue-review-persistence.js",
+        "sha256": "b82d38fc2e039009cd9962d97d4dd6633fc83949abdf2f31bee75eb80938ff42",
+        "sourceMapSha256": "763ed693271ac43386c4aa8de3afac95a12171a06fddf589592f50da0a610d9a"
+      }
+    },
+    {
+      "path": "src/book-closure/evidence-source.ts",
+      "sha256": "a39cd6c341181a8a1f080ab711aadee2d59eeecc30566efc01b8bdd41dfc88ec",
+      "committedBlob": "01c328755e3da9960903b7ce5807683a8a0664ce",
+      "dist": {
+        "path": "dist/book-closure/evidence-source.js",
+        "sha256": "de32cb69c363d92b548ba41e424d77efd9b7538a7d3765b6bed69a2d8a550322",
+        "sourceMapSha256": "ce00a56c37f63d3063efe213959e4321b8f132d3813a399e5116e1f681fda456"
+      }
+    },
+    {
+      "path": "src/book-closure/execution-types.ts",
+      "sha256": "312881e7df869a0640a0b830b498bec5ccb410b39d6bb1d1f8edf813e847763d",
+      "committedBlob": "d08e382346ff1f2a365bac03541161c3996ab811",
+      "dist": {
+        "path": "dist/book-closure/execution-types.js",
+        "sha256": "10b8c0337f8e93e3377b8db1c4d79d2af6e216558aac48855e9322f507a3bd82",
+        "sourceMapSha256": "5a9bc46aa731cd9910a30e17522efd016ca41faf314e1ef6cd18c64b69a6fb98"
+      }
+    },
+    {
+      "path": "src/book-closure/execution-persistence.ts",
+      "sha256": "0cf04b83f62b4839be30128942345c38208a8fd320d8876fba47e825bd95c741",
+      "committedBlob": "f16146edcc6ba93b40ef026f12fa30a6bccacd3f",
+      "dist": {
+        "path": "dist/book-closure/execution-persistence.js",
+        "sha256": "d7d4ef68600fff6a0e0f0c7ee0b1977f0ea944298213dedf7d1100051dc50fef",
+        "sourceMapSha256": "9c0a793fa7bf1cc32ae7e59c3aa83dcab6da6b34ef1e16c39600ee2a822e359e"
+      }
+    },
+    {
+      "path": "src/book-closure/execution-admission.ts",
+      "sha256": "1eddf0c9be2594617f92c9a9b05553d31dc5fcc265c78bac9cc8cabc836513ab",
+      "committedBlob": "3749467156110b9cdb5dc565fa2be9947f43424c",
+      "dist": {
+        "path": "dist/book-closure/execution-admission.js",
+        "sha256": "6636f360638d503d9bdde6b64037c4bf075296ad471fc1ae83c2ec119c302d08",
+        "sourceMapSha256": "e13618024baa9e4e6fac4d77f5b300638cad72ca2f5e7be6cdd4c211f0a28776"
+      }
+    },
+    {
+      "path": "src/book-closure/worker.ts",
+      "sha256": "b9e97817eb4b0025511a178962d7bcf27da1b22cb1d3a46c02c9339f9eb806c2",
+      "committedBlob": "c55e4f9126403df041b7519d6d1c2898b2c0a14c",
+      "dist": {
+        "path": "dist/book-closure/worker.js",
+        "sha256": "1c178f83525cb16bb50ba2ce38a3a7a0c1461827df9f8cb2e187fd061bcedd56",
+        "sourceMapSha256": "ec5802059a497368f2d467cdcf0ad3fee616daec51cc6af1a8199fb5a1f82514"
+      }
+    },
+    {
+      "path": "src/book-closure/synthesis-schema.ts",
+      "sha256": "63190f894e18fa85cd922718020fefff97b7beb9e722bd21398be2b104a414b3",
+      "committedBlob": "b12df1b5338b6234357a0f78cb52625432fd3988",
+      "dist": {
+        "path": "dist/book-closure/synthesis-schema.js",
+        "sha256": "5b3130987bb6d751f5055a9ecfb01dff15009facff54648c2add6a5ef0d64188",
+        "sourceMapSha256": "43f8da056e118ef9e960cb3e1db5e16f38a367061840f733b25cef289a9f21e5"
+      }
+    },
+    {
+      "path": "src/book-closure/synthesis-persistence.ts",
+      "sha256": "6e8d4fc87e9e8b0c910360a2cd87dd0b2a5550c437a7c483c7a3c5b874a35f03",
+      "committedBlob": "0855c8875b78f99af00e0160ec50924cee984b66",
+      "dist": {
+        "path": "dist/book-closure/synthesis-persistence.js",
+        "sha256": "8316976b3a714f2d722882cde461d6377afe18d4b53daa737fa741a7ff65414d",
+        "sourceMapSha256": "63be53d94608fa9652d9ce923f55bea348f25f1ad13af45e66cb1ecbb2eb0248"
+      }
+    },
+    {
+      "path": "src/book-closure/ledger.ts",
+      "sha256": "e862923ae5741e36ce3b01a8afdd7d6cfedbfcc4acd957e9df928ad0ec1c7e6b",
+      "committedBlob": "356568a53cb49be93dd663ccbea3f06fe651c965",
+      "dist": {
+        "path": "dist/book-closure/ledger.js",
+        "sha256": "43fd2eeca19657067b4bde3d753eb4055bea6463ec34cc291820e6076e3aa653",
+        "sourceMapSha256": "7611d867cef987ffe4a4ea576088f5997bfe09984db95c062d8e4be16169a991"
+      }
+    },
+    {
+      "path": "src/book-closure/ledger-limits.ts",
+      "sha256": "ea82d8821ab5a3322e4f8fad18d664916d0546f6d1e2d9f031ba2ec94878de08",
+      "committedBlob": "46a3249a8292800f590529e098d0d42201329fe1",
+      "dist": {
+        "path": "dist/book-closure/ledger-limits.js",
+        "sha256": "11c28653f468144b78ae585dff101fcda4cbe67998ab6bf6dcf68d34fdfd0d68",
+        "sourceMapSha256": "89f099a2cffccad953c265d60590cc5981c63319ae271f3d4a9cd8a4ecb12757"
+      }
+    },
+    {
+      "path": "src/capacity/book-review-channels.ts",
+      "sha256": "766209d89befca6da29ed8d66d75e47857c6a3f687faaaa0bd0a4933c3ac6e32",
+      "committedBlob": "0bfe5061c961a8bb83b3dd149abd7bc9d4b722b4",
+      "dist": {
+        "path": "dist/capacity/book-review-channels.js",
+        "sha256": "096ac57e80c42fa4b4d051156aa8c3e014c1926bed1c4f4f350ad25cb299f1c5",
+        "sourceMapSha256": "b7abc1a52dde6b650590337cace7ebef4f2b39fd60001967427e39bba2be1705"
+      }
+    },
+    {
+      "path": "src/core/store.ts",
+      "sha256": "be31070ed420e76ff95b22321549456d48f514b940940f94b6ceecae88fc4379",
+      "committedBlob": "f20580c9b7b3b919be22388702c1b9cfb7bfcfc3",
+      "dist": {
+        "path": "dist/core/store.js",
+        "sha256": "ec79a3a880878702719b660f6e280feb6576a16b92fd8d6d9e18a74864d13e82",
+        "sourceMapSha256": "c97fc6e4f4d1fdde8244e2294b9c50ea5f82fdd71dd6d8ee1bd680bde9fdfb45"
+      }
+    },
+    {
+      "path": "src/backup/persistence.ts",
+      "sha256": "36b6188f238c07e1cff7e1725cd85e7c3d2980ab45e527316217dd495459c4c3",
+      "committedBlob": "56221d07f6b42061d60d06ea83a2b108173e199f",
+      "dist": {
+        "path": "dist/backup/persistence.js",
+        "sha256": "466c83da7548d0da45ef47dddfecb9236f2af1c065352ed81a89e2664b067bf3",
+        "sourceMapSha256": "e1867300762134e086c4ad137654f6cab5cf7a477ab4cb7fe8fd320d5674d002"
+      }
+    },
+    {
+      "path": "src/backup/file-codec.ts",
+      "sha256": "c3cd408c0152d9c87004d01898c9471f4df71442801c3bd3457a02fc57764302",
+      "committedBlob": "6a1e3cdb6f266c1f4277f1f3634d96d065d63c8b",
+      "dist": {
+        "path": "dist/backup/file-codec.js",
+        "sha256": "fc05bf10be42d20c1d1be97eb482b45304add1d819736f647d8fa8b6d224578b",
+        "sourceMapSha256": "baf60b6f416eb99f69b5cf64f9efc2d9e17256c98f801951e479e3be996c8775"
+      }
+    },
+    {
+      "path": "src/backup/block-codec.ts",
+      "sha256": "40e8498be42f5d1e5e3f5a436925316b699db4c950c421d099acf1bb0ace06a3",
+      "committedBlob": "31eada6d8139aa253d8597dc871d80fffa41cf80",
+      "dist": {
+        "path": "dist/backup/block-codec.js",
+        "sha256": "573d3a4f448167b87287ad0e8b113d5585112dc05271cd06c7dc60ca61342633",
+        "sourceMapSha256": "c45db1de936d78f6852c51be5ffde8ad0c7c7d16d5cc3b0618e465f267517711"
+      }
+    },
+    {
+      "path": "test/helpers/book-issue-review-fixture.mjs",
+      "sha256": "683f6f6f485e5784523a62bf39300f234f337b2e673cf4d69a7b37f00d4eac83",
+      "committedBlob": "c7bbc98f6df67572e629a3dd2f052c54f46ee674"
+    },
+    {
+      "path": "test/helpers/book-review-execution-fixture.mjs",
+      "sha256": "91c2f4c2c2bc41d9b98e421e49cb821bd187945f1c203988d6a9e01c25afb641",
+      "committedBlob": "f039427cbb2c8d8c89fba59033a58d04ff4572a5"
+    }
+  ],
+  "verification": {
+    "source": "All listed source/helper working files match their Git blobs at 7089ff5 using path-aware hashing; exact working-byte SHA256 also recorded.",
+    "dist": "Used the existing root-confirmed restored b852e80 production build without rebuilding; actual loaded module and source-map SHA256 recorded.",
+    "execution": "Existing issueFixture/finishIssue performed actual Store request, delivery, unchanged raw, independent billing, accounting closure and adoption; controlled replies, no network or credentials.",
+    "history": "Partial contains an adopted V1 search and the exact pending V1 scope. Completed additionally contains a real resolved V1 assessment and model ledger round. No scope, row or archive schema was manufactured.",
+    "restore": "Both original schema34 archives passed actual inspection/import with immutable execution, billing and ledger rows preserved; partial resumed to exactly the same pending input."
+  }
+}

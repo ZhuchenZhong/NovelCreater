@@ -1,0 +1,52 @@
+{
+  "version": "book-aggregate-review-v3-golden-v1",
+  "generatedAt": "2026-10-15T03:04:39.485Z",
+  "sourceCommit": "7089ff5d275f2661fa41033b2a924826ad62c1c2",
+  "distBuildSourceCommit": "b852e8066555a894b43e1c1de8e43d1b01d77335",
+  "projectId": "01af99ff-1495-4c40-8db4-3961e57d9539",
+  "taskId": "a067ec7a-22aa-497b-b7fc-7fa604948df6",
+  "runId": "closure-run-3227d5537f977f6c0bbaa8f8b3d64a7ffcabbd82f65822c4e244632ad167b404",
+  "path": "test/helpers/book-aggregate-review-v3-partial-golden.json",
+  "archiveSchema": 34,
+  "archiveHash": "598b6536a5a19f50d6e66ad13326c8ffa21f2cb16a0243441059826e862676bd",
+  "fileSha256": "3373834eb36e1942e3e2117a9f8dd01fb0883addb16a07a29a2d64da5120f55d",
+  "bytes": 496775,
+  "adoptedScopeId": "aggregate-scope-a8fb6e724e7512f7447b2e3bc66b2f78014eb55e3bb6bdcec62f8213451af831",
+  "adoptedResultId": "aggregate-result-0cb7c6fed03a010abd1285d377e58e8a58571682ef7846db7a3851719341a2e9",
+  "pendingScopeId": "aggregate-scope-dbee8e9d09d56390078de5243ea1da1336e037ff813e06ad46c4d99625042a85",
+  "pendingScopeHash": "dbee8e9d09d56390078de5243ea1da1336e037ff813e06ad46c4d99625042a85",
+  "progress": {
+    "runId": "closure-run-3227d5537f977f6c0bbaa8f8b3d64a7ffcabbd82f65822c4e244632ad167b404",
+    "reduceRequests": 1,
+    "reconcileRequests": 0,
+    "finalResultId": null,
+    "finalVerdict": null,
+    "finalSummary": null,
+    "gateAllowed": null,
+    "current": true,
+    "gateReasons": [],
+    "pendingScopeId": "aggregate-scope-dbee8e9d09d56390078de5243ea1da1336e037ff813e06ad46c4d99625042a85"
+  },
+  "modules": [
+    {
+      "path": "dist/book-closure/aggregate-review-persistence.js",
+      "sha256": "0af82ec40975fd6cabdd1ea364b6085d352834cd710a019071b6691ec85ebe02"
+    },
+    {
+      "path": "dist/book-closure/aggregate-review-domain.js",
+      "sha256": "df5ddaf89e99c3bd0ed09d0aa1fee070dee86b575e5a4d608b2fcddc43f2ee68"
+    },
+    {
+      "path": "dist/book-closure/issue-review-persistence.js",
+      "sha256": "b82d38fc2e039009cd9962d97d4dd6633fc83949abdf2f31bee75eb80938ff42"
+    },
+    {
+      "path": "dist/book-closure/synthesis-persistence.js",
+      "sha256": "8316976b3a714f2d722882cde461d6377afe18d4b53daa737fa741a7ff65414d"
+    },
+    {
+      "path": "dist/backup/persistence.js",
+      "sha256": "466c83da7548d0da45ef47dddfecb9236f2af1c065352ed81a89e2664b067bf3"
+    }
+  ]
+}
