@@ -1,7 +1,7 @@
 <div align="center">
   <img src="web/public/book.svg" width="58" height="58" alt="">
   <h1>NovelCreater</h1>
-  <p>在本机管理中文长篇小说，接入自己的模型写作、审稿和修订。</p>
+  <p>写长篇小说的本地工作台。书稿存在自己的电脑上，写作和审稿用自己选的模型。</p>
   <p>
     <a href="https://github.com/ZhuchenZhong/NovelCreater/releases/download/v0.1.0/NovelCreater-0.1.0-win-x64.zip"><strong>下载 Windows x64 版 v0.1.0</strong></a> ·
     <a href="https://zhuchenzhong.github.io/NovelCreater/">跟着示例写第一章</a> ·
@@ -34,9 +34,11 @@
 
 ## 关于项目
 
-把第二章里陆青放钥匙的地方从「上衣口袋」改成「挎包内袋」，后文里她掏钥匙的动作也得跟着改。在 NovelCreater 里，选中原句提出修改，工作台会连同后文一起复核。修订通过后，可以在「版本记录」里对照旧稿。
+第二章里，陆青把钥匙放进上衣口袋。如果改成放进挎包，第三章里她又该从哪儿掏出钥匙？
 
-可以从一句构思开始，也可以导入已有的 TXT 或 Markdown 稿件。设定、参考图、章节和修改记录都保存在本机。建书、阅读和备份无需模型。生成和审稿会把任务所需的内容发送给所选服务，可能消耗订阅额度或产生 API 费用。截图使用虚构样稿。
+在 NovelCreater 里，选中原句，写下修改要求。工作台会从这一章开始复核后文。整批修订通过后，再打开「版本记录」，就能把新旧两稿放在一起读。
+
+上图是虚构的《山海邮局》。写自己的书，可以从一段构思开始，也可以接着写已有的 TXT 或 Markdown 稿件。
 
 ### 技术栈
 
@@ -46,15 +48,13 @@
 
 ### 环境要求
 
-Windows 10 或 11 x64、现代浏览器和 Windows 自带的 `tar.exe`。程序包已带 Node.js。首次启动需要联网从 npm 官方源下载并校验三个组件，之后可以离线打开书库。
+Windows 10 或 11 x64 和浏览器。首次启动需要联网。程序包自带 Node.js，解压运行组件会用到系统的 `tar.exe`。
 
 ### 安装
 
-1. 在[正式版下载页](https://github.com/ZhuchenZhong/NovelCreater/releases/latest)的 **Assets** 中选择 `NovelCreater-版本号-win-x64.zip`。`Source code` 是源码。
-2. 把整个 ZIP 解压到可写的本地文件夹，双击 `Start.cmd`。
-3. 看到「工作台已就绪」后，保持启动窗口打开。如果书架没有自动出现，在浏览器里打开窗口显示的本机地址。
+[下载 Windows 版](https://github.com/ZhuchenZhong/NovelCreater/releases/latest)时，选 **Assets** 里的 `NovelCreater-版本号-win-x64.zip`。解压后双击 `Start.cmd`，浏览器会自动打开书架。写作时请保留启动窗口，可以最小化。
 
-已有作品却看到空书架？先核对启动窗口显示的数据目录。正式版默认使用 `%LOCALAPPDATA%\NovelCreater\data`，源码入口另有书库。请按[备份与恢复](docs/guide/backup.md)找到原来的目录。
+[书架没打开](docs/guide/updates.md#startup) · [找不到以前的书](docs/guide/backup.md#library) · [校验下载文件](docs/guide/updates.md#install)
 
 <details>
   <summary>从源码运行</summary>
@@ -76,20 +76,26 @@ npm run app
 
 ## 使用
 
-1. 在「我的小说」点「新建小说」，选择「写下构思」。填好小说名称、题材和创作简述后，点「创建小说」。[《山海邮局》示例](docs/guide/index.md)给出了可直接试填的内容。
-2. 还没有写作连接时，在作品的「任务控制」里点「配置模型连接」。已登录 Codex CLI 或 GitHub Copilot CLI 的读者，可在「本机账号」里选模型。也可以[独立登录或添加 API 连接](docs/guide/models.md)。
-3. 回到作品，选好写作模型，把「本次章节数」设为 1。展开「预算设置」，确认请求次数上限和用量未知时的处理方式，再点「开始写作」。一章可能需要多次请求。
-4. 看到「本批完成」后，在「稿件」里打开第 1 章。[对照修订或导出正文](docs/guide/writing.md)，需要在另一台电脑上接着写时，另存一份[完整备份](docs/guide/backup.md)。
+第一次写，可以照着[《山海邮局》的例子](https://zhuchenzhong.github.io/NovelCreater/)试一章。
 
-关闭网页后，后台任务仍会继续。用完请在启动窗口按 Enter 退出。以后可从「软件更新」手动[检查 GitHub 正式版](docs/guide/updates.md)。
+1. 在「我的小说」点「新建小说」，选「写下构思」。填好小说名称、题材和创作简述，点「创建小说」。
+2. 在作品右侧的「任务控制」选写作模型。列表为空时，点「配置模型连接」。可以[沿用本机 Codex 或 Copilot 账号，也可以自己填 API 密钥](docs/guide/models.md)。
+3. 「本次章节数」填 1。展开「预算设置」，[设好请求上限](docs/guide/models.md#budget)，再点「开始写作」。
+4. 等到「本批完成」，在「稿件」里打开第 1 章。接下来可以[改稿或导出正文](docs/guide/writing.md)。
+
+书稿、设定和历史版本保存在本机。建书、阅读和备份都不用模型。写作和审稿会把所需内容发给所选服务，可能消耗订阅额度或产生 API 费用。一章往往要请求多次。
+
+退出前请先暂停正在运行的任务，再回启动窗口按 Enter。只关网页，任务还会继续。
+
+[备份和换电脑](docs/guide/backup.md) · [检查更新](docs/guide/updates.md) · [命令行参考](docs/guide/cli.md)
 
 ## 路线图
 
-已发布的功能见 [CHANGELOG](CHANGELOG)。后续计划验证更长作品中人物与时间的连续性，改善长任务中断后的恢复体验，并收集读者对修订前后稿件的意见。
+接下来会用更长的稿件检查人物和时间线能否前后吻合，改进写作中断后的恢复流程。已发布的改动见 [CHANGELOG](CHANGELOG)。
 
 ## 参与贡献
 
-欢迎提交能复现的问题或改进建议。修改代码或文档时，请先 Fork 仓库，从 `develop` 新建分支，再向 `develop` 提交 Pull Request。详见[贡献指南](CONTRIBUTING.md)。
+改代码或文档前，请先 Fork 仓库。从 `develop` 新建分支，改好后向 `develop` 提交 Pull Request。具体步骤见[贡献指南](CONTRIBUTING.md)。
 
 ## 许可
 
@@ -97,7 +103,7 @@ npm run app
 
 ## 联系与反馈
 
-维护者为 [k1d](https://github.com/ZhuchenZhong)。一般问题请提交到 [GitHub Issues](https://github.com/ZhuchenZhong/NovelCreater/issues)，涉及安全或隐私的问题请按[安全报告指引](SECURITY.md)联系。
+项目由 [k1d](https://github.com/ZhuchenZhong) 维护。使用中遇到问题可以提 [Issue](https://github.com/ZhuchenZhong/NovelCreater/issues)。涉及安全或隐私时，请按[安全报告指引](SECURITY.md)私下联系。
 
 ## 致谢
 
