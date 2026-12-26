@@ -4,7 +4,9 @@
 
 JSON 文件使用 UTF-8，无 BOM。正文和配置里的字符串长度按 UTF-16 码元计算，文件大小按字节计算。带版本标记的对象先检查 `format` 或 `version`。遇到不认识的格式请保留原文件，改用生成它的程序版本。
 
-## <a id="config"></a>写作配置
+<a id="config"></a>
+
+## 写作配置
 
 把 [api-writing.example.json](https://github.com/ZhuchenZhong/NovelCreater/blob/v0.1.0/examples/api-writing.example.json) 复制成 `.local/writing.json`。示例地址和模型 ID 是占位值。调用前换成服务商实际提供的地址和 ID，在启动进程的环境变量中设置密钥。请勿把密钥写入配置。
 
@@ -65,7 +67,9 @@ JSON 文件使用 UTF-8，无 BOM。正文和配置里的字符串长度按 UTF-
 
 快照序列化后最多 24000 字节。价格对象最多 2048 个节点，深度从 0 算起，最大为 8。单个数组最多 128 项，键名最多 100 个码元，字符串值最多 2000 个码元。数字须有限。禁止使用 `__proto__`、`constructor` 或 `prototype` 作为键。普通自定义 API 可省略整个报价快照和 `preset`。
 
-## <a id="output"></a>写作和演示输出
+<a id="output"></a>
+
+## 写作和演示输出
 
 ### write 的两段 JSON
 
@@ -112,7 +116,9 @@ JSON 文件使用 UTF-8，无 BOM。正文和配置里的字符串长度按 UTF-
 
 演示数据库旁的 `.demo.json` 保存 `marker`、`projectId` 和 `jobId` 三个字符串。`marker` 为 `novelcreater-fixture-demo-v1`。请保留这份文件，恢复时会核对它。
 
-## <a id="reading"></a>阅读包与评审
+<a id="reading"></a>
+
+## 阅读包与评审
 
 [导出与汇总示例](cli.md#reading)会生成四种 v1 文件。每个文件的 `format` 字符串标明用途。一次可导出多个章节，但每个包只比较一章，`A` 和 `B` 随机分配。
 
@@ -161,7 +167,9 @@ JSON 文件使用 UTF-8，无 BOM。正文和配置里的字符串长度按 UTF-
 | `READING_REVIEW_COUNT_INVALID`、`READING_FILE_TOO_LARGE` | 确认文件数量及大小符合[汇总限制](cli.md#reading) |
 | `READING_IO_OR_FORMAT_ERROR` | 检查路径、JSON 编码和目标文件是否已存在 |
 
-## <a id="release"></a>Windows 更新清单
+<a id="release"></a>
+
+## Windows 更新清单
 
 [发布构建](development.md#package)为每个正式版生成 `windows-x64.json`。它是最大 8192 字节的 UTF-8 JSON 对象。可在 [v0.1.0 的实际清单](https://github.com/ZhuchenZhong/NovelCreater/releases/download/v0.1.0/windows-x64.json)中核对字段。
 
