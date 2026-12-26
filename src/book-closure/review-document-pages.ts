@@ -1,4 +1,4 @@
-import { array, DomainError, hash, hashText, id, integer, keys, record, string } from '../core/validation.js';
+import { array, DomainError, hash, hashText, id, integer, keys, record, string, withinCodePointLimit } from '../core/validation.js';
 import { hashNarrativeValue } from '../narrative/planning.js';
 import type { BookReviewDocumentCatalog, BookReviewDocumentManifest, BookReviewDocumentOriginal,
   BookReviewDocumentPage, BookReviewDocumentSource, CompiledBookReviewDocument } from './review-document-types.js';
@@ -74,7 +74,7 @@ function manifestShape(value: unknown): asserts value is BookReviewDocumentManif
 
 function fits(page: BookReviewDocumentPage): boolean {
   const serialized = JSON.stringify(page);
-  return [...serialized].length <= BOOK_REVIEW_DOCUMENT_LIMITS.pageCodePoints
+  return withinCodePointLimit(serialized, BOOK_REVIEW_DOCUMENT_LIMITS.pageCodePoints)
     && Buffer.byteLength(serialized, 'utf8') <= BOOK_REVIEW_DOCUMENT_LIMITS.pageBytes;
 }
 

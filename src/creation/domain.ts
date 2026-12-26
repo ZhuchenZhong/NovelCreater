@@ -1,6 +1,7 @@
 import { Value } from 'typebox/value';
 import { Type } from 'typebox';
 import { DomainError } from '../core/domain.js';
+import { withinCodePointLimit } from '../core/validation.js';
 import { hashNarrativeValue } from '../narrative/planning.js';
 import { validateCreationMaterialsInput, validateCreationSourceUses, intakeBounded, INTAKE_LIMITS, guideHasRequirements,
   intakeRefSchema, materialIntakeSubmissionSchema, materialImageIntakeSubmissionSchema, creationSourceConflictSchema } from './intake.js';
@@ -22,30 +23,20 @@ const isObject = (value: unknown): value is Record<string, unknown> => !!value &
 function exactKeys(value: unknown, required: string[], optional: string[] = []): asserts value is Record<string, unknown> {
   if (!isObject(value) || required.some(key => !Object.hasOwn(value, key)) || Object.keys(value).some(key => !required.includes(key) && !optional.includes(key))) fail();
 }
-function wellFormed(value: string): boolean {
-  for (let i = 0; i < value.length; i++) {
-    const code = value.charCodeAt(i);
-    if (code >= 0xd800 && code <= 0xdbff) {
-      const low = value.charCodeAt(++i);
-      if (!(low >= 0xdc00 && low <= 0xdfff)) return false;
-    } else if (code >= 0xdc00 && code <= 0xdfff) return false;
-  }
-  return true;
-}
 function jsonValue(value: unknown): void {
   if (value === null || typeof value === 'boolean') return;
   if (typeof value === 'number' && Number.isFinite(value)) return;
-  if (typeof value === 'string') { if (!wellFormed(value)) fail(); return; }
+  if (typeof value === 'string') { if (!value.isWellFormed()) fail(); return; }
   if (Array.isArray(value)) { for (const child of value) jsonValue(child); return; }
   if (isObject(value) && [Object.prototype, null].includes(Object.getPrototypeOf(value))) {
-    for (const [key, child] of Object.entries(value)) { if (!wellFormed(key)) fail(); jsonValue(child); }
+    for (const [key, child] of Object.entries(value)) { if (!key.isWellFormed()) fail(); jsonValue(child); }
     return;
   }
   fail();
 }
 function bounded(value: unknown, max: number): void {
   jsonValue(value);
-  if ([...JSON.stringify(value)].length > max) fail('CREATION_BUDGET_EXCEEDED', 'Creative material exceeds its serialized code-point budget.');
+  if (!withinCodePointLimit(JSON.stringify(value), max)) fail('CREATION_BUDGET_EXCEEDED', 'Creative material exceeds its serialized code-point budget.');
 }
 function unique(values: string[]): void { if (new Set(values).size !== values.length) fail(); }
 function references(values: string[], available: Set<string>): void { unique(values); if (values.some(value => !available.has(value))) fail(); }
@@ -353,7 +344,9 @@ export function createCreationMaterial(value: CreationSubmission, context: Creat
 }
 /** A structural allowlist. Semantic secrecy inside an instruction still requires creative review. */
 export function writerProjection(value: CreationMaterial[], inputHash: string): CreationWriterProjection {
-  const materials = validateCreationMaterials(value, inputHash);
+  return projectWriter(validateCreationMaterials(value, inputHash), inputHash);
+}
+function projectWriter(materials: CreationMaterial[], inputHash: string): CreationWriterProjection {
   const direction = materials[0];
   if (!direction || direction.stage !== 'direction') fail('CREATION_STAGE_MISMATCH');
   const result: CreationWriterProjection = { version: 'creation-writer-v1', inputHash, materials: [creationMaterialRef(direction)],
@@ -362,7 +355,9 @@ export function writerProjection(value: CreationMaterial[], inputHash: string): 
   return result;
 }
 export function createAuthorProjection(value: CreationMaterial[], inputHash: string): CreationAuthorProjection {
-  const materials = validateCreationMaterials(value, inputHash);
+  return projectAuthor(validateCreationMaterials(value, inputHash), inputHash);
+}
+function projectAuthor(materials: CreationMaterial[], inputHash: string): CreationAuthorProjection {
   const guide: CreationAuthorProjection['guide'] = {};
   for (const material of materials) {
     if (material.stage === 'direction') {
@@ -378,7 +373,8 @@ export function createAuthorProjection(value: CreationMaterial[], inputHash: str
 
 /** Trials and unselected alternatives remain in history, outside every chapter packet. */
 export function creationRunProjections(materials: CreationMaterial[], inputHash: string): { writing: CreationWriterProjection; author: CreationAuthorProjection } {
-  const result = { writing: writerProjection(materials, inputHash), author: createAuthorProjection(materials, inputHash) };
+  const snapshot = validateCreationMaterials(materials, inputHash);
+  const result = { writing: projectWriter(snapshot, inputHash), author: projectAuthor(snapshot, inputHash) };
   bounded(result, CREATION_LIMITS.runtime);
   return result;
 }

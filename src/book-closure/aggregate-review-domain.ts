@@ -1,5 +1,5 @@
 import { Type } from 'typebox';
-import { DomainError, array, hash, integer, keys, record, string } from '../core/validation.js';
+import { DomainError, array, hash, integer, keys, record, string, withinCodePointLimit } from '../core/validation.js';
 import { hashNarrativeValue } from '../narrative/planning.js';
 import { closureIssueHash, CLOSURE_LEDGER_LIMITS, validateClosureIssueDisposition } from './ledger.js';
 import { closureInventoryAssessmentHash, validateClosureInventoryAssessmentV3 } from './inventory-assessment.js';
@@ -31,7 +31,7 @@ function exact(value: unknown, required: string[], optional: string[] = []): ass
   record(value, CODE, 'Aggregate review'); keys(value, required, optional, CODE, 'Aggregate review');
 }
 function text(value: unknown, maximum: number, allowEmpty = false): asserts value is string {
-  string(value, CODE, 'Text', allowEmpty); need([...value].length <= maximum);
+  string(value, CODE, 'Text', allowEmpty); need(withinCodePointLimit(value, maximum));
 }
 function id(value: unknown, wire = false): asserts value is string {
   text(value, wire ? 200 : 256); if (wire) need(!/[\u0000-\u001f\u007f]/u.test(value));
@@ -63,7 +63,7 @@ function jsonValue(value: unknown, active = new Set<object>(), depth = 0): void 
 }
 function bounded(value: unknown, points: number, bytes: number, code = 'BOOK_REVIEW_PAYLOAD_TOO_LARGE'): void {
   jsonValue(value); const serialized = JSON.stringify(value);
-  need([...serialized].length <= points && Buffer.byteLength(serialized, 'utf8') <= bytes, code);
+  need(withinCodePointLimit(serialized, points) && Buffer.byteLength(serialized, 'utf8') <= bytes, code);
 }
 function reference(value: unknown, stored = false): asserts value is ClosureEvidenceReference {
   exact(value, ['grantId', 'start', 'end', 'quote', ...(stored ? ['sourceId', 'textHash', 'kind'] : [])]);

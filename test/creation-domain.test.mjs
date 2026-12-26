@@ -147,6 +147,18 @@ test('review results distinguish ready, revise, and inability; completeness is n
   assert.equal(validateCreationSubmission(unavailable, context('review', records)).content.status, 'unavailable');
 });
 
+test('combined projections validate the whole prefix and detach both views from the source', () => {
+  const records = materials();
+  const original = structuredClone(records);
+  const views = creationRunProjections(records, inputHash);
+  assert.deepEqual(views, { writing: writerProjection(records, inputHash), author: createAuthorProjection(records, inputHash) });
+  views.writing.writerGuidance[0].instruction = 'mutated';
+  views.author.guide.direction.selected.key = 'mutated';
+  assert.deepEqual(records, original);
+  records.at(-1).hash = '0'.repeat(64);
+  throws(() => creationRunProjections(records, inputHash), 'CREATION_MATERIAL_CHANGED');
+});
+
 test('writer projection carries only guidance; author guide retains secrets but omits trials and rejected choices', () => {
   const records = materials();
   const writer = writerProjection(records, inputHash);
