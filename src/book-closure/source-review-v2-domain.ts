@@ -1,6 +1,6 @@
 import { Type } from 'typebox';
 import { validateMaterialImpactReviewContext } from '../creation/material-impact-context.js';
-import { DomainError, hash, integer, keys, record, string } from '../core/validation.js';
+import { DomainError, hash, integer, keys, record, string, withinCodePointLimit } from '../core/validation.js';
 import { hashNarrativeValue as digest } from '../narrative/planning.js';
 import { BOOK_SOURCE_REVIEW_LIMITS as LIMITS } from './source-review-limits.js';
 import { compileBookSourceCandidateDocument, validateBookSourceCandidateJson, validateBookSourceCandidateProducer,
@@ -26,7 +26,7 @@ function exact(value: unknown, fields: string[]): asserts value is Record<string
   record(value, CODE, 'Source review'); keys(value, fields, [], CODE, 'Source review');
 }
 function text(value: unknown, maximum: number, allowEmpty = false): asserts value is string {
-  string(value, CODE, 'Source review text', allowEmpty); need([...value].length <= maximum);
+  string(value, CODE, 'Source review text', allowEmpty); need(withinCodePointLimit(value, maximum));
 }
 function id(value: unknown, wire = false): asserts value is string {
   text(value, wire ? 200 : 256); if (wire) need(!/[\u0000-\u001f\u007f]/u.test(value));
@@ -41,7 +41,7 @@ function list(value: unknown, minimum: number, maximum: number): asserts value i
 }
 function bounded(value: unknown, points: number, bytes: number): void {
   validateBookSourceCandidateJson(value); const json = JSON.stringify(value);
-  need([...json].length <= points && Buffer.byteLength(json, 'utf8') <= bytes, 'BOOK_REVIEW_PAYLOAD_TOO_LARGE');
+  need(withinCodePointLimit(json, points) && Buffer.byteLength(json, 'utf8') <= bytes, 'BOOK_REVIEW_PAYLOAD_TOO_LARGE');
 }
 function same(a: unknown, b: unknown): boolean { return digest(a) === digest(b); }
 function sameBook(a: BookSourceCandidateBasis, b: BookSourceCandidateBasis): boolean { return COMMON_BASIS.every(key => a[key] === b[key]); }
