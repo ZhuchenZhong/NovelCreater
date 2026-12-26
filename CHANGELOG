@@ -2,12 +2,12 @@
 :project NovelCreater
 :author k1d
 :desc 中文长篇小说工作台版本记录
-:version Unreleased
+:version 0.1.0
 :last_update 2026/12/27
 '''
 
 :history
-    Unreleased
+    0.1.0 - 2026/12/27
         :brief 从构思到成书的本地写作工作台
 
         - 在本机书架新建作品、搜索书名和题材，从上次阅读的位置继续写作。
