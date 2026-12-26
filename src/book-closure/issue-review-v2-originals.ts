@@ -1,4 +1,4 @@
-import { DomainError, array, hash, hashText, integer, keys, record, string } from '../core/validation.js';
+import { DomainError, array, hash, hashText, integer, keys, record, string, withinCodePointLimit } from '../core/validation.js';
 import { hashNarrativeValue as valueHash } from '../narrative/planning.js';
 import { compileBookReviewDocument, BOOK_REVIEW_DOCUMENT_LIMITS } from './review-document-pages.js';
 import { validateBookIssueReviewOriginalGrant, validateBookIssueReviewOriginalIssue } from './issue-review-v1-domain.js';
@@ -17,7 +17,7 @@ export function issueV2Exact(value: unknown, required: string[], optional: strin
   record(value, CODE, 'Issue review'); keys(value, required, optional, CODE, 'Issue review');
 }
 export function issueV2Text(value: unknown, maximum: number, allowEmpty = false): asserts value is string {
-  string(value, CODE, 'Issue-review text', allowEmpty); issueV2Need([...value].length <= maximum);
+  string(value, CODE, 'Issue-review text', allowEmpty); issueV2Need(withinCodePointLimit(value, maximum));
 }
 export function issueV2Id(value: unknown, wire = false): asserts value is string {
   issueV2Text(value, wire ? 200 : 256); if (wire) issueV2Need(!/[\u0000-\u001f\u007f]/u.test(value));
@@ -54,7 +54,7 @@ export function issueV2Json(value: unknown, active = new Set<object>(), depth = 
 }
 export function issueV2Bounded(value: unknown, points: number, bytes: number): void {
   issueV2Json(value); const json = JSON.stringify(value);
-  issueV2Need([...json].length <= points && Buffer.byteLength(json, 'utf8') <= bytes, 'BOOK_REVIEW_PAYLOAD_TOO_LARGE');
+  issueV2Need(withinCodePointLimit(json, points) && Buffer.byteLength(json, 'utf8') <= bytes, 'BOOK_REVIEW_PAYLOAD_TOO_LARGE');
 }
 export function issueV2Basis(value: unknown): asserts value is BookIssueOriginalBasis {
   issueV2Exact(value, ['projectId', 'taskId', 'runId', 'basisHash', 'inputLedgerHash']);
@@ -85,7 +85,7 @@ function canonical(value: unknown): unknown {
 }
 export function issueV2PageFits(value: unknown): boolean {
   const json = JSON.stringify(value);
-  return [...json].length <= BOOK_REVIEW_DOCUMENT_LIMITS.pageCodePoints && Buffer.byteLength(json, 'utf8') <= BOOK_REVIEW_DOCUMENT_LIMITS.pageBytes;
+  return withinCodePointLimit(json, BOOK_REVIEW_DOCUMENT_LIMITS.pageCodePoints) && Buffer.byteLength(json, 'utf8') <= BOOK_REVIEW_DOCUMENT_LIMITS.pageBytes;
 }
 const PLACEHOLDER = '0'.repeat(64);
 type LocatedGrant = { grant: ClosureSourceGrant; chapter: number; canonRevision: number };

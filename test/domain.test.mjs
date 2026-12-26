@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import test from 'node:test';
+import { withinCodePointLimit } from '../dist/core/validation.js';
 import {
   DomainError, dependencyClosure, evaluateGate, hashPolicy, hashText,
   validateCandidateText, validateDelta, validatePolicy,
@@ -61,6 +63,16 @@ function blocked(input, reason) {
   assert.ok(decision.reasons.includes(reason), JSON.stringify(decision.reasons));
   assert.equal(Object.hasOwn(decision, 'delta'), false, 'A blocked decision must not expose a committable delta');
 }
+
+test('serialized budgets count Unicode points at both sides of the boundary', () => {
+  for (const sample of ['', '标点，', '𠮷🗝', 'e\u0301', '甲𠮷🗝️乙', '𠮷'.repeat(12000), '尾'.repeat(12001)]) {
+    const length = [...sample].length;
+    for (const max of [0, 1, length - 1, length, length + 1, sample.length]) {
+      assert.equal(withinCodePointLimit(sample, max), length <= max);
+    }
+    assert.equal(hashText(sample), createHash('sha256').update(sample, 'utf8').digest('hex'));
+  }
+});
 
 test('exact text hashes preserve whitespace and reject lossy Unicode encoding', () => {
   assert.equal(hashText('abc'), 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');

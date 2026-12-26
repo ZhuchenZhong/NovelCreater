@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { hash as cryptoHash } from 'node:crypto';
 import type { CanonEntry, SourceSpan } from './types.js';
 
 export class DomainError extends Error {
@@ -9,8 +9,16 @@ export class DomainError extends Error {
 }
 
 const HASH_PATTERN = /^[a-f0-9]{64}$/u;
-// In Unicode mode a valid surrogate pair is one code point outside this range.
-const LONE_SURROGATE_PATTERN = /[\uD800-\uDFFF]/u;
+
+/** A code point occupies one or two UTF-16 units. Only ambiguous lengths
+ * need a scan, even when a review rechecks a whole serialized document. */
+export function withinCodePointLimit(text: string, maximum: number): boolean {
+  if (text.length <= maximum) return true;
+  if (text.length > 2 * maximum) return false;
+  let count = 0;
+  for (const _ of text) if (++count > maximum) return false;
+  return count <= maximum;
+}
 
 export function invalid(code: string, message: string): never {
   throw new DomainError(code, message);
@@ -32,7 +40,7 @@ export function keys(value: Record<string, unknown>, required: string[], optiona
 }
 
 export function string(value: unknown, code: string, name: string, allowEmpty = false): asserts value is string {
-  if (typeof value !== 'string' || LONE_SURROGATE_PATTERN.test(value) || value.includes('\0') || (!allowEmpty && !value.trim())) {
+  if (typeof value !== 'string' || !value.isWellFormed() || value.includes('\0') || (!allowEmpty && !value.trim())) {
     invalid(code, `${name} must be a well-formed ${allowEmpty ? '' : 'nonempty '}string without NUL`);
   }
 }
@@ -58,8 +66,8 @@ export function hash(value: unknown, code: string, name: string): asserts value 
 
 /** Hash exact UTF-8 content; reject lone surrogates that UTF-8 would silently replace. */
 export function hashText(text: string): string {
-  if (typeof text !== 'string' || LONE_SURROGATE_PATTERN.test(text)) invalid('INVALID_TEXT', 'Text must be a well-formed string');
-  return createHash('sha256').update(text, 'utf8').digest('hex');
+  if (typeof text !== 'string' || !text.isWellFormed()) invalid('INVALID_TEXT', 'Text must be a well-formed string');
+  return cryptoHash('sha256', text, 'hex');
 }
 
 export function validateCandidateText(text: string): void {
