@@ -45,7 +45,9 @@ node --test --test-concurrency=2 --test-timeout=60000 test/portable-launcher.tes
 node --test --test-concurrency=1 --test-timeout=60000 test/project-backups-http.test.mjs
 ```
 
-## <a id="docs"></a>本地预览文档
+<a id="docs"></a>
+
+## 本地预览文档
 
 文档使用 Python 3.11 和 Zensical。依赖版本和哈希在 `docs/requirements.txt` 中。第一次在仓库根目录创建专用环境。
 
@@ -65,7 +67,9 @@ py -3.11 -m venv .docs-env
 
 [文档工作流](https://github.com/ZhuchenZhong/NovelCreater/blob/main/.github/workflows/docs.yml)会检查目标为 `main` 或 `develop` 的 Pull Request。官方仓库推送到 `main`，或在 `main` 手动运行工作流时，构建成功后会部署到 [GitHub Pages](https://zhuchenzhong.github.io/NovelCreater/)。核对工作流对应的提交及线上页面。网站更新不会发布程序版本。
 
-## <a id="package"></a>构建 Windows x64 程序包
+<a id="package"></a>
+
+## 构建 Windows x64 程序包
 
 在原生 Windows x64 上准备 Git、GnuPG 和 Windows PowerShell。`gpg.exe` 不在 PATH 时，在构建终端将 `NOVEL_GPG` 设为其绝对路径。构建需要联网访问 Node.js 和 npm 官方源。
 

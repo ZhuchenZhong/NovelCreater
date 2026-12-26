@@ -12,7 +12,9 @@
 
 源码下的 npm 命令会先编译后端。脚本需要解析输出时，请先 `npm run build`，再直接调用 `node dist/cli/命令.js`，避免混入 npm 和构建日志。输出使用 UTF-8。参数名与值用空格分开，带空格的路径加引号。每个选项写一次。
 
-## <a id="start"></a>启动工作台
+<a id="start"></a>
+
+## 启动工作台
 
 ```powershell
 .\Start.cmd --no-open --port 3211
@@ -47,7 +49,9 @@
 
 正常结束返回 0。参数无效、端口冲突、书库占用或组件校验失败时返回 1。诊断信息显示在启动终端，批处理入口出错后可能等待按键。请保留错误提示，按[启动排错](updates.md#startup)检查。
 
-## <a id="demo"></a>离线演示与恢复
+<a id="demo"></a>
+
+## 离线演示与恢复
 
 在已安装依赖的仓库根目录执行。这个例子用程序内置的《离线演示：码头与账本》，不会在书架里新增小说。
 
@@ -80,7 +84,9 @@ $result | Select-Object projectId, jobId, status, completedChapters, exportPath
 
 新建时如果数据库、元数据或同名导出文件已经存在，命令会拒绝覆盖。恢复时有正式章节才更新这份演示的文本导出。重复练习请换文件名，并同步修改下节路径。成功向标准输出写[一个 JSON 对象](formats.md#output)，失败向标准错误输出提示并返回 1。
 
-## <a id="reading"></a>导出阅读包并汇总意见
+<a id="reading"></a>
+
+## 导出阅读包并汇总意见
 
 先关闭其他使用这份数据库的工作台或写入程序。导出会按当前版本打开数据库，旧库可能发生兼容迁移。下面的示例沿用上一节的结果，使用尚不存在的输出路径。
 
@@ -116,7 +122,9 @@ $summary.reviewers | Select-Object reviewerId, counts
 
 成功向标准输出写中文摘要并返回 0。失败向标准错误写错误码和提示，返回 1。已有输出不会被覆盖，重试时先检查上次是否已生成部分文件。字段和错误码见[阅读包与评审](formats.md#reading)。
 
-## <a id="write"></a>用 API 写作
+<a id="write"></a>
+
+## 用 API 写作
 
 `write` 使用独立的 [JSON 配置](formats.md#config)，不沿用工作台的订阅登录。下面的准备步骤不会调用模型。
 
@@ -173,7 +181,9 @@ node dist/cli/write.js --config .local/writing.json --project $project --job $jo
 
 等价入口为 `npm run write --` 后接上述参数。退出码 0 表示命令正常结束，仍需读取 `status`。退出码 2 表示任务阻塞。退出码 1 表示参数、配置或执行错误，诊断写入标准错误，标准输出可能不完整。中断时若已收到首行 ID，请先查状态，避免重复创建或自动重试付费请求。
 
-## <a id="notes"></a>本地资料检索示例
+<a id="notes"></a>
+
+## 本地资料检索示例
 
 仓库中的 `examples/mcp-notes-server.mjs` 是一个只读 MCP 标准输入输出服务。只指定允许被检索的资料目录。下面的例子创建一个空目录并启动服务。
 
