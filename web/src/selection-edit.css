@@ -15,7 +15,9 @@
 .proposal-summary { padding:18px 20px; font-family:var(--serif); }
 .proposal-summary .section-line { margin-bottom:12px; font-size:14px; }
 .proposal-summary .section-line span { color:var(--muted); font-size:12px; }
-.proposal-summary .prose { max-height:23dvh; overflow:auto; font-size:15px; padding:4px; white-space:pre-wrap; }
+.proposal-excerpt { margin-top:16px; display:grid; gap:12px; min-width:0; grid-template-columns:minmax(0,1fr); }
+.proposal-excerpt small { font:12px/1.6 system-ui,sans-serif; color:var(--muted); }
+.proposal-summary .prose { max-height:18dvh; overflow:auto; font-size:15px; line-height:1.85; white-space:pre-wrap; overflow-wrap:anywhere; }
 .proposal-summary .proposal-controls { justify-content:flex-start; margin-top:12px; }
 .proposal .prose mark { display:inline; background:none; padding:0; border-radius:3px; color:inherit; }
 .proposal .prose mark button { display:inline; background:none; border:0; padding:0; min-height:0; border-radius:0; font:inherit; color:inherit; white-space:pre-wrap; word-break:inherit; text-align:start; }

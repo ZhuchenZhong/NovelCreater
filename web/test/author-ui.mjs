@@ -201,6 +201,9 @@ try {
   await shot('mobile-diff');
   await page.setViewportSize({ width: 1400, height: 900 });
   await expect(page.locator('.proposal-summary')).toBeVisible();
+  const excerpt = page.locator('.proposal-excerpt');
+  await expect(excerpt.locator('ins')).toHaveText('风声渐远。');
+  await expect(excerpt).toContainText('她等到了最后一班船。');
   await shot('desktop-diff');
   await button('接受').click(); await button('拒绝').click();
   await button('写入草稿 (1)').click();

@@ -11,7 +11,7 @@ import { Modal } from './primitives';
 import { readBudget } from './WritingControl';
 import { ChapterModelFields, useRevisionModel } from './RevisionModelFields';
 import { AgentWorkspace } from './WorkspacePanels';
-import { chapterDiff } from './chapter-diff';
+import { changeExcerpt, selectionDiff } from './chapter-diff';
 import { replaceText, type DraftBuffer } from './draft-buffer';
 import './selection-edit.css';
 
@@ -84,7 +84,7 @@ export function ProposalReview({ edit, draft, close, applied }: {
   const agent = useContext(AgentWorkspace);
   const { current, saving, error } = useSyncExternalStore(draft.subscribe, draft.snapshot);
   const { quote, replacement = '' } = edit;
-  const diff = useMemo(() => chapterDiff(quote, replacement), [quote, replacement]);
+  const diff = useMemo(() => selectionDiff(quote, replacement), [quote, replacement]);
   const [decisions, choose] = useState<Record<number, Choice>>({});
   const [focus, setFocus] = useState(1);
   const [valid, validate] = useState<string | null>(null);
@@ -106,7 +106,8 @@ export function ProposalReview({ edit, draft, close, applied }: {
   }, [focus, live]);
   const count = diff.count;
   const used = Object.values(decisions).filter(v => v === 'use').length;
-  const at = diff.runs.find(run => run.change === focus);
+  const at = useMemo(() => changeExcerpt(diff.runs, focus, edit.before, edit.after, decisions),
+    [diff.runs, focus, edit.before, edit.after, decisions]);
   const result = diff.runs.map(run => decisions[run.change] === 'use' ? run.right : run.left).join('');
   const change = replaceText(body, before.length, before.length + quote.length, result);
   function decide(value: Choice, all = false) {
@@ -156,9 +157,12 @@ export function ProposalReview({ edit, draft, close, applied }: {
     {agent.host && createPortal(<div className="proposal-summary">
       <div className="section-line"><strong>第 {edit.chapter} 章 · {titles[edit.mode]}</strong><span>{count} 处修改</span></div>
       {edit.instruction && <blockquote>{edit.instruction}</blockquote>}
-      {at && <div className="prose"><del>{at.left}</del><ins>{at.right}</ins></div>}
+      {at && <div className="proposal-excerpt" key={focus}>
+        {(at.left || at.prefix || at.suffix) && <div><small>原文</small><div className="prose">{at.prefix}{at.left && <del>{at.left}</del>}{at.suffix}</div></div>}
+        {(at.right || at.prefix || at.suffix) && <div><small>建议</small><div className="prose">{at.prefix}{at.right && <ins>{at.right}</ins>}{at.suffix}</div></div>}
+      </div>}
       {at && <div className="proposal-controls"><span>第 {focus} 处</span>
-        <button onClick={() => decide('use')}>采用此处</button><button onClick={() => decide('keep')}>保留原句</button></div>}
+        <button onClick={() => decide('use')} aria-pressed={decisions[focus] === 'use'}>采用此处</button><button onClick={() => decide('keep')} aria-pressed={decisions[focus] === 'keep'}>保留原句</button></div>}
       <div className="proposal-controls"><button className="primary" onClick={apply} disabled={!used || blocked || !change}>保存所选修改</button><button onClick={close}>暂不采用</button></div>
     </div>, agent.host)}
   </section>;

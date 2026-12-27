@@ -56,3 +56,38 @@ export function chapterDiff(left: string, right: string) {
   else align(left.split(/(?<=\n)/u), right.split(/(?<=\n)/u), true);
   return { runs, count };
 }
+
+// A single common character can split one Chinese phrase into unrelated
+// decisions, e.g. 放进上衣口袋 → 收进挎包内袋. Keep punctuation, whitespace,
+// standalone insertions and deletions as independent boundaries.
+export function selectionDiff(left: string, right: string) {
+  const source = chapterDiff(left, right).runs;
+  const runs: Run[] = [];
+  let count = 0;
+  for (let i = 0; i < source.length; i++) {
+    const run = source[i]!, last = runs.at(-1), next = source[i + 1];
+    if (!run.change && /^\p{Script=Han}$/u.test(run.left) && last?.change && next?.change &&
+        last.left && last.right && next.left && next.right) {
+      last.left += run.left + next.left;
+      last.right += run.right + next.right;
+      i++;
+    } else runs.push({ ...run, change: run.change ? ++count : 0 });
+  }
+  return { runs, count };
+}
+
+export function changeExcerpt(runs: Run[], focus: number, before: string, after: string,
+                              decisions: Record<number, 'keep' | 'use'> = {}) {
+  const at = runs.findIndex(run => run.change === focus);
+  if (at < 0) return null;
+  const preview = (run: Run) => decisions[run.change] === 'use' ? run.right : run.left;
+  const left = before + runs.slice(0, at).map(preview).join('');
+  const right = runs.slice(at + 1).map(preview).join('') + after;
+  const graphemes = new Intl.Segmenter('zh', { granularity: 'grapheme' });
+  const parts = (s: string) => Array.from(graphemes.segment(s), unit => unit.segment);
+  const leading = parts(left.split(/[。！？\r\n]/u).at(-1) ?? '');
+  const trailing = parts(right.match(/^[^。！？\r\n]*[。！？]?/u)?.[0] ?? '');
+  const prefix = (leading.length > 16 ? '…' : '') + leading.slice(-16).join('');
+  const suffix = trailing.slice(0, 16).join('') + (trailing.length > 16 ? '…' : '');
+  return { ...runs[at]!, prefix, suffix };
+}
