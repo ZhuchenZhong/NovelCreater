@@ -7,16 +7,19 @@ import { scalarAtLine } from './reader-anchor';
 import { number, time } from './labels';
 import { AuthorDesk, deskUrl, downloadText, useDesk } from './author-desk';
 import type { DeskContext, DeskIndex, EditSelection, Passage, SelectionRequest, Tool } from './author-desk';
-import type { AcceptedChapter, Connection, ProjectDetail } from './types';
-import { SelectionDialog } from './SelectionEdit';
+import { Checks } from './CheckReports';
+import type { WritingEntryRef } from './WorkspacePanels';
+import type { AcceptedChapter, Candidate, CheckReport, Connection, JobDetail, ProjectDetail } from './types';
+import { SelectionDialog, manuscriptHash } from './SelectionEdit';
 import type { SavedDraft } from './draft-buffer';
 import './authoring.css';
 
 const panelNames: Record<Tool, string> = { search: '搜索正文', marks: '书签与批注', drafts: '我的草稿', commands: '命令面板' };
 type Command = { name: string; shortcut?: string; run: () => void };
 
-export function AuthorTools({ detail, jump, sections, children, current, switchMode, spaced, connections, allowFixture, started }: {
-  detail: ProjectDetail; jump: (n: number) => void; sections: Command[]; children: ReactNode;
+export function AuthorTools({ detail, jobDetail, entry, closeEntry, jump, sections, children, current, switchMode, spaced, connections, allowFixture, started }: {
+  entry: WritingEntryRef | null; closeEntry: () => void;
+  detail: ProjectDetail; jobDetail: JobDetail | null; jump: (n: number) => void; sections: Command[]; children: ReactNode;
   connections: Connection[]; allowFixture: boolean; started: (id: string) => void;
   current: number; switchMode: () => void; spaced: boolean;
 }) {
@@ -30,7 +33,7 @@ export function AuthorTools({ detail, jump, sections, children, current, switchM
   const locked = detail.archive?.archived ?? detail.project.archive?.archived ?? false;
   const entries = detail.chapters;
   const navigate: DeskContext['navigate'] = (chapter, source, action, at = 0, end = at) => {
-    open(null); view(null); annotate(null);
+    open(null); view(null); annotate(null); closeEntry();
     select({ chapter, source, at, end, action, nonce: ++serial.current });
     jump(chapter);
   };
@@ -82,7 +85,8 @@ export function AuthorTools({ detail, jump, sections, children, current, switchM
       {tool === 'commands' ? <CommandList commands={commands} close={close}/> : tool === 'search'
         ? <FullTextSearch/> : <PersonalItems detail={detail} tool={tool}/>}
     </Modal>}
-    {source && <SourceReader source={source} close={() => view(null)}/>}
+    {entry && <WritingEntry key={entry.jobId + ':' + entry.sequence} entry={entry} close={closeEntry}/>}
+    {source && <SourceReader source={source} jobDetail={jobDetail} close={() => view(null)}/>}
     {edit && <SelectionDialog edit={edit} connections={connections} allowFixture={allowFixture} close={() => suggest(null)}
       started={id => { suggest(null); jump(edit.chapter); started(id); }}/>}
     {note && <MarkForm {...note} close={() => annotate(null)}/>}
@@ -168,7 +172,15 @@ function MarkForm({ passage, bookmark, close }: { passage: Passage; bookmark: bo
     setBusy(true); setError('');
     const { source, start, end, quote, chapter } = passage;
     try {
-      await api(deskUrl(desk.projectId) + '/mark', { method: 'POST', body: { source, start, end, quote, chapter, note, generation: desk.generation } });
+      const copy = passage.copy;
+      if (copy) {
+        await copy.draft.flush();
+        if (copy.draft.dirty || copy.body !== copy.draft.snapshot().current.body) {
+          setError('草稿已变化，请确认保存后再选一次。'); setBusy(false); return;
+        }
+      }
+      const draftHash = copy ? await manuscriptHash(copy.body) : undefined;
+      await api(deskUrl(desk.projectId) + '/mark', { method: 'POST', body: { source, start, end, quote, chapter, note, draftHash, generation: desk.generation } });
       close();
     } catch (reason) { setError(messageOf(reason)); setBusy(false); }
   }
@@ -207,7 +219,7 @@ function PersonalItems({ detail, tool }: { detail: ProjectDetail; tool: 'marks' 
       tool === 'marks' ? <>
         <button onClick={() => downloadText(desk.title + '-书签与批注', JSON.stringify(data.marks, null, 2), true)}><Download size={14}/>导出 JSON</button>
         {data.marks.map(item => <div className="desk-item" key={item.id}>
-          <button className="passage-link" onClick={() => desk.view(item)}><small>{item.note ? <MessageSquareText size={14}/> : <Bookmark size={14}/>}第 {item.chapter} 章 · {time(item.created)}</small>
+          <button className="passage-link" onClick={() => desk.view(item)}><small>{item.note ? <MessageSquareText size={14}/> : <Bookmark size={14}/>}第 {item.chapter} 章{item.draftHash && ' · 草稿'} · {time(item.created)}</small>
             <span>{item.quote}</span>{item.note && <strong>{item.note}</strong>}</button>
           {!desk.locked && <button aria-label="删除标记" title="删除标记" disabled={busy} onClick={() => {
             if (confirm('删除这条书签或批注？')) void act(async () => {
@@ -238,26 +250,73 @@ function PersonalItems({ detail, tool }: { detail: ProjectDetail; tool: 'marks' 
   </div>;
 }
 
-function SourceReader({ source, close }: { source: Passage; close: () => void }) {
-  const desk = useDesk(), target = useRef<HTMLElement>(null);
-  const [data, setData] = useState<{ chapter: AcceptedChapter; current: boolean }>(), [error, setError] = useState('');
+function WritingEntry({ entry, close }: { entry: WritingEntryRef; close: () => void }) {
+  const desk = useDesk();
+  const [result, setResult] = useState<{ candidate: Candidate; report: CheckReport | null; current: boolean }>();
+  const [source, view] = useState<Passage | null>(null);
+  const [error, fail] = useState('');
   useEffect(() => {
     const abort = new AbortController();
-    void api<{ chapter: AcceptedChapter; current: boolean }>(deskUrl(desk.projectId) + '/source/' + encodeURIComponent(source.source), { signal: abort.signal })
-      .then(value => {
+    void api<NonNullable<typeof result>>(deskUrl(desk.projectId) + '/history/' + encodeURIComponent(entry.jobId) + '/' + entry.sequence, { signal: abort.signal })
+      .then(value => { if (!abort.signal.aborted) setResult(value); })
+      .catch(reason => { if (!abort.signal.aborted) fail(messageOf(reason)); });
+    return () => abort.abort();
+  }, [desk.projectId, entry.jobId, entry.sequence]);
+  const candidate = result?.candidate;
+  const title = candidate ? '第 ' + candidate.chapter + ' 章 · ' + (result?.report ? '审稿记录' : '当时的稿件') : '写作记录';
+  return <AuthorDesk.Provider value={{ ...desk, view }}>
+    <Modal title={title} close={close} variant="wide">
+      {error ? <p role="alert">{error}</p> : !result || !candidate ? <p>正在读取稿件…</p> : <>
+        <p className="muted">第 {candidate.attempt + 1} 稿 · {time(result.report?.createdAt ?? candidate.createdAt)} · {result.current ? '当前正式稿' : '只读'}</p>
+        {result.report && <Checks checks={[result.report]} standalone/>}
+        <details open={!result.report} className="event-manuscript">
+          <summary>查看当时的正文</summary><div className="source-passage prose">{candidate.text}</div>
+        </details>
+        <div className="source-actions">
+          <button onClick={close}>返回记录</button>
+          {result.current && <button onClick={() => desk.navigate(candidate.chapter, candidate.id, 'locate')}><BookOpen size={14}/>打开本章</button>}
+        </div>
+      </>}
+    </Modal>
+    {source && <SourceReader source={source} jobDetail={null} historical={result?.current ? undefined : candidate} close={() => view(null)}/>}
+  </AuthorDesk.Provider>;
+}
+
+type SourcePreview = { chapter: Pick<AcceptedChapter, 'candidateId' | 'chapter' | 'projectId' | 'textHash' | 'text'>; current: boolean; candidate?: boolean; working?: boolean };
+function SourceReader({ source, close, jobDetail, historical }: { source: Passage; jobDetail: JobDetail | null; historical?: Candidate; close: () => void }) {
+  const desk = useDesk(), target = useRef<HTMLElement>(null);
+  const [data, setData] = useState<SourcePreview>(), [error, setError] = useState('');
+  useEffect(() => {
+    const abort = new AbortController();
+    const candidate = historical ?? jobDetail?.candidate;
+    const lookup: Promise<SourcePreview> = source.draftHash ? api<SavedDraft & { generation: number; chapter: number }>(
+      deskUrl(desk.projectId) + '/draft/' + encodeURIComponent(source.source), { signal: abort.signal }).then(async value => {
+        if (!value.body || value.generation !== desk.generation || source.draftHash !== await manuscriptHash(value.body))
+          throw new Error('DRAFT_VERSION');
+        return { chapter: { text: value.body, textHash: source.draftHash!, candidateId: source.source, chapter: value.chapter, projectId: desk.projectId },
+          working: true, current: false };
+      }) : candidate?.id === source.source && (historical || (jobDetail && ['pending','staged','discarded'].includes(jobDetail.candidateStatus)))
+      ? Promise.resolve({ chapter: { ...candidate, candidateId: candidate.id }, candidate: true, current: false })
+      : api<SourcePreview>(deskUrl(desk.projectId) + '/source/' + encodeURIComponent(source.source), { signal: abort.signal });
+    setData(undefined); setError('');
+    void lookup.then(value => {
+        if (abort.signal.aborted) return;
         const ch = value.chapter;
         if (ch.candidateId !== source.source || ch.projectId !== desk.projectId || (source.textHash && source.textHash !== ch.textHash)
           || source.start < 0 || source.end <= source.start || [...ch.text].slice(source.start, source.end).join('') !== source.quote) {
           setError('这条引文与保存的稿件不一致，已停止定位。'); return;
         }
         setData(value);
-      }).catch(reason => { if (!abort.signal.aborted) setError(messageOf(reason)); });
+      }).catch(reason => {
+        if (!abort.signal.aborted) setError(reason instanceof Error && reason.message === 'DRAFT_VERSION'
+          ? '批注后草稿有改动。这里只保留当时选中的原句。' : messageOf(reason));
+      });
     return () => abort.abort();
-  }, [desk.projectId, source]);
+  }, [desk.projectId, desk.generation, source, historical, jobDetail?.candidate?.id, jobDetail?.candidateStatus]);
   useLayoutEffect(() => { target.current?.scrollIntoView({ block: 'center' }); }, [data]);
   const chars = data ? [...data.chapter.text] : [];
-  return <Modal title={data ? '第 ' + data.chapter.chapter + ' 章 · ' + (data.current ? '正式稿件' : '历史稿件（只读）') : '查看原文'} close={close} variant="wide">
-    {error ? <p role="alert" className="error-text">{error}</p> : !data ? <p>正在定位原文…</p> : <>
+  return <Modal title={data ? '第 ' + data.chapter.chapter + ' 章 · ' + (data.working ? '草稿' : data.current ? '正式稿件' : data.candidate ? '候选稿（只读）' : '历史稿件（只读）') : '查看原文'} close={close} variant="wide">
+    {error ? <><p role="alert" className="error-text">{error}</p>{source.draftHash && <blockquote>{source.quote}</blockquote>}</> : !data ? <p>正在定位原文…</p> : <>
       <div className="source-passage prose">{chars.slice(0, source.start).join('')}<mark ref={target}>{source.quote}</mark>{chars.slice(source.end).join('')}</div>
       <div className="source-actions">
         <button onClick={close}><LocateFixed size={14}/>返回原处</button>

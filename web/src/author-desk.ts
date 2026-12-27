@@ -4,7 +4,7 @@ import { DraftBuffer } from './draft-buffer';
 import type { SavedDraft } from './draft-buffer';
 import type { AcceptedChapter } from './types';
 
-export type Passage = { source: string; start: number; end: number; quote: string; chapter?: number; textHash?: string };
+export type Passage = { source: string; start: number; end: number; quote: string; chapter?: number; textHash?: string; draftHash?: string | null; copy?: { draft: DraftBuffer; body: string } };
 export type Mark = Passage & { id: string; chapter: number; created: number; note: string };
 type DraftInfo = { chapter: number; source: string; characters: number; modified: number; version: number };
 export type DeskIndex = { generation: number; drafts: DraftInfo[]; marks: Mark[] };

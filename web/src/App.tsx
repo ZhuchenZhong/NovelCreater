@@ -6,12 +6,13 @@ import { useWorkbench } from './useWorkbench';
 import { Bookshelf } from './Bookshelf';
 import type { RevisionDraft } from './ChapterRevision';
 import { ProjectCreate } from './ProjectCreate';
+import { ModelStatus } from './WritingStages';
 import { WritingControl } from './WritingControl';
 import { Extensions, ExtensionsInfo } from './Extensions';
 import { BackupImport, ImportBackupButton, ProjectBackups } from './ProjectBackups';
 import type { BillingStart } from './BillingCenter';
 import type { RestoreResult } from '../../src/backup/types';
-import { AgentWorkspace, WorkspacePanel, useWorkspacePanel } from './WorkspacePanels';
+import { AgentWorkspace, WorkspacePanel, useWorkspacePanel, type VisitTarget } from './WorkspacePanels';
 const Connections = lazy(() => import('./Connections').then(module => ({ default: module.Connections })));
 const ProjectWorkspace = lazy(() => import('./ProjectWorkspace').then(module => ({ default: module.ProjectWorkspace })));
 const BillingCenter = lazy(() => import('./BillingCenter'));
@@ -22,6 +23,7 @@ export function App() {
   const { compact, open: agentOpen, setOpen: setAgentOpen } = useWorkspacePanel('right');
   const [focusMode, setFocusMode] = useState(false);
   const [agentView, setAgentView] = useState<'agent' | 'tasks'>('agent');
+  const destination = useRef<VisitTarget | null>(null);
   const [revisionHost, setRevisionHost] = useState<HTMLDivElement | null>(null);
   const libraryDialog = useRef<HTMLDialogElement>(null);
   const openAgent = useCallback(() => { setFocusMode(false); setAgentView('agent'); setAgentOpen(true); }, []);
@@ -70,7 +72,7 @@ export function App() {
     setAgentView('agent'); work.selectProject(id);
   }
   function restored(result: RestoreResult) { setImporting(false); setBackups(false); setSettings(false); setExtensions(false); setBilling(null); setMobileNav(false); setMaterialFocus(undefined); setStructureFocus(undefined); setAgentView('tasks'); setNotice('小说已恢复。账号与凭据未导入，未完成任务保持暂停。可在任务详情重新连接模型与资料。'); work.reopenProject(result.projectId); }
-  return <AgentWorkspace.Provider value={{ host: revisionHost, open: openAgent }}><div className={`app-shell studio-shell ${shelfLayout ? 'shelf-shell' : ''} ${agentOpen && !shelfLayout ? '' : 'agent-collapsed'}`}>
+  return <AgentWorkspace.Provider value={{ host: revisionHost, open: openAgent, destination, visit: target => { leaveAgent(); destination.current?.(target); } }}><div className={`app-shell studio-shell ${shelfLayout ? 'shelf-shell' : ''} ${agentOpen && !shelfLayout ? '' : 'agent-collapsed'}`}>
     <a className="skip-link" href="#main" onClick={event => { event.preventDefault(); document.getElementById('main')?.focus(); }}>跳至主要内容</a>
     <NavigationRail primary={[
       { label: '我的小说', short: '书架', icon: BookOpen, active: inLibrary && !shelfArchive, run: () => toLibrary() },
@@ -100,7 +102,7 @@ export function App() {
     </button></header> : null}
     {work.error ? <div className="error-banner" role="alert"><span>{work.error}</span><button onClick={work.refresh}><RefreshCw size={14}/>重试</button></div> : null}
     {notice ? <div className="notice backup-notice" role="status"><span>{notice}</span><button aria-label="收起恢复提示" className="icon-button" onClick={() => setNotice('')}><X size={16}/></button></div> : null}
-    <main id="main" tabIndex={-1}>{billing ? <Suspense fallback={<div className="loading-state">正在打开费用中心…</div>}><BillingCenter key={billing.key} projects={work.projects} initial={billing}/></Suspense> : extensions ? <Extensions/> : settings ? <Suspense fallback={<div className="loading-state">正在打开模型连接…</div>}><Connections returnProject={selectedProject ? { title: selectedProject.title, open: () => setSettings(false) } : undefined} localEnabled={work.capabilities?.localModels === true} connections={work.connections} refresh={work.refresh} imagesEnabled={work.capabilities?.images ?? false} chatgptEnabled={work.capabilities?.chatgpt ?? false} copilotEnabled={work.capabilities?.copilot ?? false}/></Suspense> : work.loading ? <div className="loading-state">正在打开工作台…</div> : work.selected ? work.detail ? <Suspense fallback={<div className="loading-state">正在打开小说…</div>}><ProjectWorkspace focusMode={focusMode} toggleFocus={() => setFocusMode(value => !value)} draftCache={drafts} key={workspaceKey} structureFocus={structureFocus?.projectId === work.detail.project.id && structureFocus.generation === generation ? structureFocus : undefined} materialFocus={materialFocus?.projectId === work.detail.project.id && materialFocus.generation === generation ? materialFocus : undefined} materialUpdate={openMaterialUpdate} structureBilling={taskId => openBilling({ projectId: work.detail!.project.id, structurePlanTaskId: taskId })} materialBilling={taskId => openBilling({ projectId: work.detail!.project.id, creationUpdateTaskId: taskId })} allowImages={work.capabilities?.images ?? false} imageSettings={openSettings} jobBilling={jobId => openBilling({ projectId: work.detail!.project.id, jobId })} reviewBilling={taskId => openBilling({ projectId: work.detail!.project.id, bookReviewTaskId: taskId })} completionBilling={taskId => openBilling({ projectId: work.detail!.project.id, bookCompletionTaskId: taskId })} imageBilling={taskId => openBilling({ projectId: work.detail!.project.id, ...(taskId ? { imageTaskId: taskId } : {}) })} backups={() => setBackups(true)} detail={work.detail} jobDetail={work.jobDetail} selectJob={work.setJobId} connections={work.connections} allowFixture={work.capabilities?.fixture ?? false} allowExtensions={work.capabilities?.extensions ?? false} refresh={work.refresh}/></Suspense> : <div className="loading-state">正在读取小说…</div> : <Bookshelf key={shelfArchive ? 'archive' : 'active'} projects={work.projects} images={work.capabilities?.images ?? false} archived={shelfArchive}
+    <main id="main" tabIndex={-1}>{billing ? <Suspense fallback={<div className="loading-state">正在打开费用中心…</div>}><BillingCenter key={billing.key} projects={work.projects} initial={billing}/></Suspense> : extensions ? <Extensions/> : settings ? <Suspense fallback={<div className="loading-state">正在打开模型连接…</div>}><Connections returnProject={selectedProject ? { title: selectedProject.title, open: () => setSettings(false) } : undefined} localEnabled={work.capabilities?.localModels === true} connections={work.connections} refresh={work.refresh} imagesEnabled={work.capabilities?.images ?? false} chatgptEnabled={work.capabilities?.chatgpt ?? false} copilotEnabled={work.capabilities?.copilot ?? false}/></Suspense> : work.loading ? <div className="loading-state">正在打开工作台…</div> : work.selected ? work.detail ? <Suspense fallback={<div className="loading-state">正在打开小说…</div>}><ProjectWorkspace focusMode={focusMode} toggleFocus={() => setFocusMode(value => !value)} draftCache={drafts} key={workspaceKey} structureFocus={structureFocus?.projectId === work.detail.project.id && structureFocus.generation === generation ? structureFocus : undefined} materialFocus={materialFocus?.projectId === work.detail.project.id && materialFocus.generation === generation ? materialFocus : undefined} materialUpdate={openMaterialUpdate} structureBilling={taskId => openBilling({ projectId: work.detail!.project.id, structurePlanTaskId: taskId })} materialBilling={taskId => openBilling({ projectId: work.detail!.project.id, creationUpdateTaskId: taskId })} allowImages={work.capabilities?.images ?? false} imageSettings={openSettings} jobBilling={jobId => openBilling({ projectId: work.detail!.project.id, jobId })} reviewBilling={taskId => openBilling({ projectId: work.detail!.project.id, bookReviewTaskId: taskId })} completionBilling={taskId => openBilling({ projectId: work.detail!.project.id, bookCompletionTaskId: taskId })} imageBilling={taskId => openBilling({ projectId: work.detail!.project.id, ...(taskId ? { imageTaskId: taskId } : {}) })} backups={() => setBackups(true)} detail={work.detail} jobDetail={work.jobDetail} selectJob={work.setJobId} connections={work.connections} allowFixture={work.capabilities?.fixture ?? false} allowExtensions={work.capabilities?.extensions ?? false} refresh={work.refresh}/></Suspense> : <div className="loading-state">正在读取小说…</div> : <Bookshelf version={work.version} changes={() => setUpdatesOpen(true)} key={shelfArchive ? 'archive' : 'active'} projects={work.projects} images={work.capabilities?.images ?? false} archived={shelfArchive}
       open={openProject} create={() => setCreating(true)} importBackup={() => setImporting(true)} viewArchive={() => toLibrary(true)}/>}</main>
   </div>{!shelfLayout ? <><WorkspacePanel compact={compact} id="agent-panel" label="Agent" className="agent-panel" open={agentOpen} close={() => setAgentOpen(false)}><div className="agent-header">
     {billing || extensions ? <strong>{billing ? '费用说明' : '方法与资料'}</strong> :
@@ -113,7 +115,7 @@ export function App() {
         <label className="task-switch">写作任务
           <select aria-label="查看写作任务" value={work.jobDetail?.job.id ?? ''} onChange={event => work.setJobId(event.target.value)}>
             {work.detail.jobs.map((job, index) => <option key={job.id} value={job.id}>
-              {work.detail!.jobs.length - index} · {job.kind === 'append' ? '续写' : job.kind === 'import' ? '导入' : '修订'} · 第 {job.startChapter} 章起 · {statuses[job.status]}
+              {work.detail!.jobs.length - index} · {job.revision?.selection ? '选段改稿' : job.kind === 'append' ? '续写' : job.kind === 'import' ? '导入' : '修订'} · 第 {job.startChapter} 章起 · {job.reason === 'selection-ready' ? '建议已就绪' : statuses[job.status]}
             </option>)}
           </select>
         </label> : null}
@@ -123,6 +125,7 @@ export function App() {
   <footer className="statusbar">
     <span><i className={work.error ? 'offline' : ''}/>{work.error ? '连接中断' : work.loading ? '正在读取' : '就绪'}</span>
     <span id="writer-status"/><span id="selection-status"/>
+    {work.detail && !settings && !billing && !extensions && <ModelStatus detail={work.detail} task={work.jobDetail} connections={work.connections}/>}
     {work.detail && !settings && !billing && !extensions ?
       <span>{work.detail.chapters.length} 章 <span className="status-separator"/> {work.detail.chapters.reduce((sum, chapter) => sum + chapter.characters, 0).toLocaleString('zh-CN')} 字</span>
       : <span>NovelCreater</span>}

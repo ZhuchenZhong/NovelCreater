@@ -22,6 +22,7 @@
     "test:copilot-ui": "node test/copilot-ui.mjs",
     "test:revision-ui": "node test/revision-ui.mjs",
     "test:author-ui": "node test/author-ui.mjs",
+    "test:stages-ui": "node test/stages-ui.mjs",
     "test:extensions-ui": "node test/extensions-ui.mjs",
     "test:backup-ui": "node test/backup-ui.mjs",
     "test:manuscript-ui": "node test/manuscript-ui.mjs",

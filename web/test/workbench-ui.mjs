@@ -168,7 +168,7 @@ try {
   await showAgent(page, 'tasks');
   await page.locator('.next-batch > summary').click();
   await page.locator('.next-batch form').getByLabel('写作模型').selectOption({ label: '本地暂停验证（已编辑）' });
-  await page.locator('.next-batch .model-disclosure > summary').click();
+  await page.locator('.next-batch summary').filter({ hasText: '预算设置' }).click();
   await page.locator('.next-batch form').getByLabel('用量未知时').selectOption('allow-with-request-cap');
   await page.locator('.next-batch form').getByRole('button', { name: '开始写作', exact: true }).click();
   await expect.poll(() => modelRequests, { timeout: 15000 }).toBe(1);

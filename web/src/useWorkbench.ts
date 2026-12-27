@@ -5,6 +5,7 @@ import type { Connection, JobDetail, Project, ProjectDetail, Session } from './t
 export function useWorkbench() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [connections, setConnections] = useState<Connection[]>([]);
+  const [version, setVersion] = useState('');
   const [capabilities, setCapabilities] = useState<Session['capabilities']>();
   const [selected, setSelected] = useState<string | null>(null);
   const [detail, setDetail] = useState<ProjectDetail | null>(null);
@@ -25,7 +26,7 @@ export function useWorkbench() {
       session(),
     ]).then(([p, c, s]) => {
       if (cancelled) return;
-      setProjects(p.projects); setConnections(c.connections); setCapabilities(s.capabilities);
+      setProjects(p.projects); setConnections(c.connections); setCapabilities(s.capabilities); setVersion(s.version);
       setSelected(current => {
         const id = current ?? new URLSearchParams(location.hash.slice(1)).get('project');
         return id && p.projects.some(project => project.id === id) ? id : null;
@@ -65,6 +66,6 @@ export function useWorkbench() {
     history.replaceState(null, '', '#project=' + encodeURIComponent(id));
     epoch.current++; polling.current?.abort(); setSelected(id); setJobId(null); setDetail(null); setJobDetail(null); refresh();
   };
-  return { projects, connections, capabilities, selected, selectProject, reopenProject, detail: detail?.project.id === selected ? detail : null,
+  return { projects, connections, capabilities, version, selected, selectProject, reopenProject, detail: detail?.project.id === selected ? detail : null,
     jobDetail: jobDetail?.job.projectId === selected ? jobDetail : null, setJobId, refresh, loading, error, setError };
 }

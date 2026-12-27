@@ -2,7 +2,9 @@ import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom';
 import { AgentWorkspace } from './WorkspacePanels';
 import { useDesk, useDraft } from './author-desk';
-import { textRange, useChapterAnchor } from './reader-anchor';
+import { fieldPosition, fieldText, matchPosition, sourcePosition } from './text-position';
+import { rememberPlace } from './reading-place';
+import { scalarAtLine, textRange, useChapterAnchor } from './reader-anchor';
 import { ProposalReview } from './SelectionEdit';
 import type { JobDetail } from './types';
 import { DraftButton, DraftEditor } from './DraftEditor';
@@ -111,6 +113,37 @@ export function ChapterRevision({ jobDetail, children, refresh, generation, acti
       if (mounted.current) { model.reset(); setInstruction(''); setQuote(null); setReplacement(chapter.text); setEditing(false); started(result.job.id); }
     } catch (err) { if (mounted.current) setError(messageOf(err)); } finally { if (mounted.current) setBusy(false); }
   }
+  const draftField = useRef<HTMLTextAreaElement>(null);
+  function position(start: number, end = start) {
+    if (!draft) return;
+    const match = matchPosition(fieldText(chapter.text), fieldText(draft.snapshot().current.body),
+      fieldPosition(chapter.text, start), fieldPosition(chapter.text, end));
+    setCursor(match);
+    if (!match.exact && end > start) setError('草稿里的原句已经改动或有多处相同。请核对后再选。');
+  }
+  function changeView(edit: boolean) {
+    if (!draft) return;
+    const root = textRef.current, field = draftField.current;
+    const pane = (root || field)?.closest<HTMLElement>('.document-scroll');
+    if (edit && pane && root) {
+      const at = pane.scrollTop <= 1 ? 0 : scalarAtLine(root, pane.getBoundingClientRect().top + pane.clientHeight * .28);
+      position([...chapter.text].slice(0, at).join('').length);
+    } else if (!edit && field && pane && !readOnly) {
+      const mirror = document.createElement('div');
+      mirror.className = 'author-input measure-input';
+      mirror.style.width = field.clientWidth + 'px'; mirror.textContent = field.value;
+      field.parentElement!.appendChild(mirror);
+      const y = pane.getBoundingClientRect().top + pane.clientHeight * .28;
+      const at = pane.scrollTop <= 1 ? 0 : scalarAtLine(mirror, y - field.getBoundingClientRect().top + mirror.getBoundingClientRect().top);
+      mirror.remove();
+      const source = fieldText(chapter.text);
+      const mapped = matchPosition(field.value, source, [...field.value].slice(0, at).join('').length);
+      const offset = [...chapter.text.slice(0, sourcePosition(chapter.text, mapped.start))].length;
+      rememberPlace(chapter.projectId, generation, chapter.chapter, { source: chapter.candidateId, offset, continuous: false });
+      setCursor(null);
+    }
+    setAuthoring(edit);
+  }
   function openEditor() { setEditing(true); agent.open(); setFocusRequest(value => value + 1); }
   useLayoutEffect(() => {
     const req = desk.request;
@@ -118,10 +151,8 @@ export function ChapterRevision({ jobDetail, children, refresh, generation, acti
     const chars = [...chapter.text];
     const start = chars.slice(0, req.at).join('').length, end = chars.slice(0, req.end).join('').length;
     if (req.action === 'edit' && !readOnly && draft) {
-      const exact = draft.snapshot().current.body === chapter.text;
-      setCursor(exact ? { start, end } : null);
+      position(start, end);
       setAuthoring(true);
-      if (!exact && req.end > req.at) setError('这份草稿已改过，请在草稿中核对原句。');
       return;
     }
     setAuthoring(false);
@@ -148,7 +179,7 @@ export function ChapterRevision({ jobDetail, children, refresh, generation, acti
     {eligible && <button onClick={() => setDismissed(preview ? jobDetail!.job.id : '')}>
       {preview ? '返回正文' : '查看选段建议'}</button>}
     {!preview && <>
-    {!readOnly && draft ? <DraftButton draft={draft} active={authoring} change={value => { setCursor(null); setAuthoring(value); }}/> : null}<button disabled={readOnly || hasOpenJob || busy} onClick={openEditor}><Pencil size={15}/>修订本章</button>
+    {!readOnly && draft ? <DraftButton draft={draft} active={authoring} change={changeView}/> : null}<button disabled={readOnly || hasOpenJob || busy} onClick={openEditor}><Pencil size={15}/>修订本章</button>
       <button onClick={() => setHistory(!history)} aria-expanded={history}><History size={15}/>版本记录</button></>}</div>;
   const composer = <div className="revision-composer" hidden={!active}>{editing ? <form className="stack-form revision-form" onSubmit={submit} aria-label="修订本章">
       <div className="section-line"><h3>修订第 {chapter.chapter} 章</h3><button type="button" className="icon-button" aria-label="关闭修订" onClick={() => setEditing(false)} disabled={busy}><X size={18}/></button></div>
@@ -184,8 +215,9 @@ export function ChapterRevision({ jobDetail, children, refresh, generation, acti
   {active && (preview && suggestion && draft && jobDetail ? <ProposalReview key={jobDetail.job.id}
     edit={suggestion} draft={draft} close={() => setDismissed(jobDetail.job.id)}
     applied={(start, end) => {
-      setDismissed(jobDetail.job.id); setCursor({ start, end }); setAuthoring(true);
-    }}/> : authoring && draft && !readOnly ? <DraftEditor key={cursor ? cursor.start + ':' + cursor.end : 'draft'} active={active} draft={draft}
+      const next = draft.snapshot().current.body;
+      setDismissed(jobDetail.job.id); setCursor({ start: fieldPosition(next, start), end: fieldPosition(next, end) }); setAuthoring(true);
+    }}/> : authoring && draft && !readOnly ? <DraftEditor editor={draftField} key={cursor ? cursor.start + ':' + cursor.end : 'draft'} active={active} draft={draft}
     source={chapter.candidateId} chapter={chapter.chapter} reload={reload} initial={cursor} submit={reviewDraft} canSubmit={!busy && !hasOpenJob}/> : children)}
   </>;
 }

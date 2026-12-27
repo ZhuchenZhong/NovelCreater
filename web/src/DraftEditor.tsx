@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import type { RefObject } from 'react';
+import { fieldText, sourceRange } from './text-position';
 import { createPortal } from 'react-dom';
-import { ArrowDown, ArrowUp, Check, CloudOff, Download, Eye, PencilLine, Redo2, RotateCcw, Search, Send, Undo2, X } from 'lucide-react';
+import { Bookmark, MessageSquareText, ArrowDown, ArrowUp, Check, CloudOff, Download, Eye, PencilLine, Redo2, RotateCcw, Search, Send, Undo2, X } from 'lucide-react';
 import { ApiError, messageOf } from './api';
 import { downloadText, useDesk } from './author-desk';
 import { DraftBuffer, findInText, replaceText } from './draft-buffer';
@@ -24,15 +26,15 @@ export function DraftButton({ draft, active, change }: { draft: DraftBuffer; act
   </button>;
 }
 
-export function DraftEditor({ draft, source, chapter, reload, submit, canSubmit, initial, active }: {
-  source: string;
+export function DraftEditor({ editor, draft, source, chapter, reload, submit, canSubmit, initial, active }: {
+  editor: RefObject<HTMLTextAreaElement | null>; source: string;
   draft: DraftBuffer; chapter: number; reload: () => void; submit: (body: string) => void; canSubmit: boolean;
   initial: Range | null; active: boolean;
 }) {
   const desk = useDesk();
   const state = useSyncExternalStore(draft.subscribe, draft.snapshot);
-  const { current, saving, error } = state, body = current.body;
-  const editor = useRef<HTMLTextAreaElement>(null);
+  const { current, saving, error } = state;
+  const body = useMemo(() => fieldText(current.body), [current.body]);
   const composing = useRef(false);
   const prior = useRef<Range>({ start: 0, end: 0 });
   const [selection, setSelection] = useState<Range>(prior.current);
@@ -85,18 +87,25 @@ export function DraftEditor({ draft, source, chapter, reload, submit, canSubmit,
     if (!active) return;
     const field = editor.current!;
     function grow() {
+      // Temporarily shrinking a long textarea can reset the outer scroll.
+      const pane = field.closest('.document-scroll');
+      const top = pane?.scrollTop;
       field.style.height = '0px';
       field.style.height = field.scrollHeight + 2 + 'px';
+      if (pane && top !== undefined && pane.scrollTop !== top) pane.scrollTop = top;
     }
     grow();
     let width = field.clientWidth;
     const observer = new ResizeObserver(() => { if (width !== field.clientWidth && field.clientWidth) { width = field.clientWidth; grow(); } });
     observer.observe(field);
+    const typography = new MutationObserver(grow);
+    const pane = field.closest('.document-scroll');
+    if (pane) typography.observe(pane, { attributes: true, attributeFilter: ['style'] });
     if (restore.current) { showRange(restore.current); restore.current = null; }
     else if (!opened.current) { field.focus({ preventScroll: true }); }
     opened.current = true;
-    return () => observer.disconnect();
-  }, [active, body, showRange]);
+    return () => { observer.disconnect(); typography.disconnect(); };
+  }, [editor, active, body, showRange]);
   function write(next: Entry | null) {
     if (!next) { setNotice('替换后的草稿过长，请缩短到 10 万字符以内。'); return; }
     if (next.body === body) { showRange(next); return; }
@@ -142,7 +151,11 @@ export function DraftEditor({ draft, source, chapter, reload, submit, canSubmit,
     write({ body: next, start: hits[0], end: hits[0] + replace.length });
   }
   const status = document.getElementById('writer-status');
-  const exportDraft = () => downloadText(desk.title + '-第' + chapter + '章-草稿', body);
+  const exportDraft = () => downloadText(desk.title + '-第' + chapter + '章-草稿', current.body);
+  function annotate(bookmark = false) {
+    const copy = current.body === draft.original ? undefined : { draft, body: current.body };
+    desk.annotate({ source, chapter, ...sourceRange(current.body, selection), copy }, bookmark);
+  }
   const conflict = error instanceof ApiError && ['DESK_CHANGED','DESK_CONFLICT'].includes(error.code);
   return <section className="editor-sheet" aria-label={'第 ' + chapter + ' 章草稿'}>
     <div className="draft-tools">
@@ -151,17 +164,19 @@ export function DraftEditor({ draft, source, chapter, reload, submit, canSubmit,
         <button aria-label="重做" title="重做 (Ctrl+Y)" disabled={!draft.canRedo} onClick={() => undo(false)}><Redo2 size={15}/></button>
         <button aria-label="查找和替换" title="查找和替换 (Ctrl+H)" aria-expanded={finding} onClick={() => finding ? setFinding(false) : openFind()}><Search size={15}/></button>
         <button aria-label="下载草稿" title="下载草稿" onClick={exportDraft}><Download size={15}/></button>
-        <button aria-label="还原为正式稿" title="还原为正式稿（可撤销）" disabled={body === draft.original} onClick={() => write({ body: draft.original, start: 0, end: 0 })}><RotateCcw size={15}/></button>
+        <button aria-label="还原为正式稿" title="还原为正式稿（可撤销）" disabled={current.body === draft.original} onClick={() => write({ body: draft.original, start: 0, end: 0 })}><RotateCcw size={15}/></button>
         <SaveStatus draft={draft}/>
-        <button className="submit-copy" disabled={!canSubmit || !!error || saving || !body.trim() || body === draft.original}
-          title={canSubmit ? '在右栏确认修订要求与预算' : '等当前任务结束后再送审'} onClick={() => submit(body)}><Send size={14}/>送审</button>
+        <button className="submit-copy" disabled={!canSubmit || !!error || saving || !body.trim() || current.body === draft.original}
+          title={canSubmit ? '在右栏确认修订要求与预算' : '等当前任务结束后再送审'} onClick={() => submit(current.body)}><Send size={14}/>送审</button>
       </div>
-      {!finding && focused && desk.canSuggest && !!range.trim() && range.length <= 3000 &&
-        <div className="selection-strip" onMouseDown={e => e.preventDefault()}>
-          <EditActions open={mode => {
-            const start = [...body.slice(0, selection.start)].length;
-            desk.suggest({ chapter, source, mode, body, start, end: start + selectedCount, draft });
-          }}/>
+      {!finding && focused && !!range.trim() && range.length <= 3000 && sourceRange(current.body, selection).quote.length <= 3000 &&
+        <div className="selection-strip" role="group" aria-label="草稿选段操作" onMouseDown={e => e.preventDefault()}>
+          {desk.canSuggest && <EditActions open={mode => {
+            const { start, end } = sourceRange(current.body, selection);
+            desk.suggest({ chapter, source, mode, body: current.body, start, end, draft });
+          }}/>}
+          <button type="button" aria-label="加书签" title="加书签" onClick={() => annotate(true)}><Bookmark size={15}/></button>
+          <button type="button" aria-label="添加批注" title="添加批注" onClick={() => annotate()}><MessageSquareText size={15}/></button>
         </div>}
       {finding && <div className="draft-find">
         <input type="text" ref={find} aria-label="查找文字" placeholder="查找" maxLength={200} value={query} onChange={e => setQuery(e.target.value)}

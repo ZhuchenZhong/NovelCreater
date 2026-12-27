@@ -19,11 +19,15 @@
 .source-passage mark, .desk-list mark { background:#f9edc4; color:#362c10; }
 .source-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; padding-top:16px; gap:7px; }
 .source-actions button:first-child { margin-right:auto; }
+.event-list .text-button { padding:0; min-height:unset; font:inherit; border:0; text-align:left; }
+.event-manuscript > summary { margin-top:14px; padding:6px 0; cursor:pointer; font-size:13px; color:var(--muted); }
 .studio-shell button.evidence-link,.modal button.evidence-link { background:none; color:#376557; border:0; padding:2px 6px; min-height:25px; font-size:12px; font-weight:500; text-decoration:underline; text-decoration-color:#a9beb4; text-underline-offset:3px; }
 button.evidence-link:hover { text-decoration-color:currentColor; }
 .return-document { display:flex; align-items:center; padding:3px 16px; background:var(--paper); border-bottom:1px solid var(--line); }
 .return-document button { font:13px/1.6 var(--serif); background:none; border:0; color:var(--muted); padding:4px 0; min-height:28px; }
-.draft-tools { position:sticky; top:0; z-index:4; background:var(--paper,#fff); border-bottom:1px solid var(--line); }
+.studio-project .manuscript-toolbar { position:sticky; top:0; z-index:5; background:var(--paper,#fff); }
+.studio-project .manuscript .proposal-head { top:var(--toolbar-height,0px); }
+.draft-tools { position:sticky; top:var(--toolbar-height,0px); z-index:4; background:var(--paper,#fff); border-bottom:1px solid var(--line); }
 .draft-tools-line { display:flex; align-items:center; gap:5px; margin:0 auto; max-width:var(--reader-width); padding:6px 18px; flex-wrap:wrap; }
 .draft-tools .submit-copy { color:white; background:#282927; padding-inline:12px; }
 .draft-tools .submit-copy:enabled:hover { background:#494a46; color:white; }

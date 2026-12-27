@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent, RefObject } from 'react';
-import { Check, FileText, FolderOpen, Minus, Plus, RotateCcw, Type, X } from 'lucide-react';
+import { Check, FileText, FolderOpen, Contact, Minus, Plus, RotateCcw, Type, X } from 'lucide-react';
 import { ChoiceStrip, isDismissKey, useViewSetting } from './StudioControls';
 import type { ChapterSummary } from './types';
 
@@ -34,7 +34,7 @@ export function ChapterTabs({ projectId, generation, chapters, current: activeCh
   const serialized = JSON.stringify(open);
   useLayoutEffect(() => {
     if (JSON.stringify(saved) !== serialized) save(open);
-    try { sessionStorage.setItem(key, serialized); } catch { /* In-memory tabs still work. */ }
+    try { sessionStorage.setItem(key, JSON.stringify(open.filter(id => typeof id !== 'string' || !id.startsWith('sheet:')))); } catch { /* In-memory tabs still work. */ }
     const active = ref.current?.querySelector<HTMLButtonElement>('[aria-selected=true]');
     if (!active) return;
     if (moveFocus.current) { moveFocus.current = false; active.focus({ preventScroll: true }); }
@@ -79,7 +79,7 @@ export function ChapterTabs({ projectId, generation, chapters, current: activeCh
         <button className="tab-link" type="button" role="tab" tabIndex={active ? 0 : -1} aria-selected={active}
           id={active ? 'active-document-tab' : undefined} aria-controls="current-document" title={label}
           onClick={() => { if (!active) go(n); }} onKeyDown={event => keydown(event, n, i)}>
-          {typeof n === 'string' ? <FolderOpen size={14}/> : <FileText size={14}/>}<span className={active ? 'document-tab' : undefined}>{label}</span>
+          {typeof n === 'string' ? n.startsWith('sheet:') ? <Contact size={14}/> : <FolderOpen size={14}/> : <FileText size={14}/>}<span className={active ? 'document-tab' : undefined}>{label}</span>
         </button>
         {n && (n !== 'overview' || ids.length > 1) ? <button type="button" aria-label={'关闭' + label + '标签'} className="close-tab"
           onClick={() => close(n)} tabIndex={active ? 0 : -1}><X size={13}/></button> : null}

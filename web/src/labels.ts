@@ -3,12 +3,14 @@ export const statuses: Record<PublicJob['status'], string> = { queued: '准备�
 export const phases: Record<PublicJob['phase'], string> = { draft: '撰写候选', check: '检查与审稿', revise: '修订候选', commit: '接受稿件', done: '批次完成', intent: '判断续写或整书审读' };
 export const creationStages = { direction: '构思与方向', foundation: '人物与世界', architecture: '全书与当前篇章', review: '设计评审' };
 export function activityLabel(job: PublicJob): string {
+  if (job.revision?.selection) return job.reason === 'selection-ready' ? '改稿建议已就绪' : '选段改稿';
   if (job.activity === 'creation-intake') return '整理创作材料';
   return job.activity?.startsWith('creation-') ? creationStages[job.activity.slice(9) as keyof typeof creationStages] : job.phase === 'draft' && !job.candidateId ? '起稿准备与写作' : phases[job.phase];
 }
 export const checkLabels = { continuity: '情节连续性', state: '正史与状态', style: '文风检查' };
 export const layerLabels = { fact: '既定事实', knowledge: '人物所知', belief: '人物信念', reader: '读者所知', plan: '后续计划', rule: '世界规则', promise: '叙事承诺' };
 const reasonLabels: Record<string, string> = {
+  'design-checkpoint': '开书设计已通过。继续后将规划章节并起稿。',
   'chapter-checkpoint': '本章已保存。继续任务后再写下一章。',
   'local-account-changed': '本机账号已变更或原模型已下架，请切回原账号并检查模型。',
   'local-login-unavailable': '无法使用原来的本机登录，请检查客户端登录和网络后继续。',

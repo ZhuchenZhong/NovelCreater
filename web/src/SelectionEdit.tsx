@@ -17,7 +17,7 @@ import './selection-edit.css';
 
 const titles: Record<SelectionMode, string> = { polish: '润色', expand: '扩写', shorten: '缩写', rewrite: '改写' };
 
-async function hash(body: string) {
+export async function manuscriptHash(body: string) {
   const buffer = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body));
   return Array.from(new Uint8Array(buffer), n => n.toString(16).padStart(2, '0')).join('');
 }
@@ -48,7 +48,7 @@ export function SelectionDialog({ edit, connections, allowFixture, close, starte
         await draft.flush();
         if (draft.dirty || draft.snapshot().current.body !== body) { setError('草稿有变化，请保存后重新选段。'); return; }
       }
-      const bodyHash = await hash(body);
+      const bodyHash = await manuscriptHash(body);
       if (model.selected.id !== 'fixture') {
         const latest = await api<{ connections: Connection[] }>('/connections');
         if (!model.matches(latest.connections)) { setError('连接已变更，请重新选择模型。'); return; }
@@ -96,7 +96,7 @@ export function ProposalReview({ edit, draft, close, applied }: {
   const blocked = !!error || saving || !live;
   useEffect(() => {
     let active = true;
-    void hash(body).then(digest => { if (active) validate(digest === edit.bodyHash ? body : ''); });
+    void manuscriptHash(body).then(digest => { if (active) validate(digest === edit.bodyHash ? body : ''); });
     return () => { active = false; };
   }, [body, edit.bodyHash]);
   useLayoutEffect(() => {

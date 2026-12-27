@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import { AuthorTools, DeskButtons } from './AuthorTools';
 import { ReaderText } from './ReaderText';
@@ -25,9 +25,11 @@ import { downloadAttachment } from './backup-api';
 import { ReadingReview } from './ReadingReview';
 import { CreationDesign, creationStatus } from './CreationDesign';
 import './reading-export.css';
-import { WorkspacePanel, useWorkspacePanel } from './WorkspacePanels';
+import { AgentWorkspace, WorkspacePanel, useWorkspacePanel, entryRef, type WritingEntryRef } from './WorkspacePanels';
 
+import type { NetworkSheet } from './StoryNetwork';
 const StoryNetwork = lazy(() => import('./StoryNetwork'));
+const NetworkSheetView = lazy(() => import('./StoryNetwork').then(module => ({ default: module.NetworkSheetView })));
 const CreationMaterials = lazy(() => import('./CreationMaterials'));
 const MaterialUpdates = lazy(() => import('./MaterialUpdates'));
 const StructureRevisions = lazy(() => import('./StructureRevisions'));
@@ -36,8 +38,8 @@ const ImageStudio = lazy(() => import('./ImageStudio'));
 const ChapterArtwork = lazy(() => import('./ChapterArtwork'));
 const BookReview = lazy(() => import('./BookReview'));
 
-type Tab = 'images' | 'network' | 'overview' | 'manuscript' | 'sources' | 'materials' | 'plan' | 'canon' | 'jobs' | 'extensions' | 'book-review';
-const sectionIcons = { overview: BookText, images: Images, plan: Waypoints, manuscript: FileText, jobs: History,
+type Tab = 'record' | 'images' | 'network' | 'overview' | 'manuscript' | 'sources' | 'materials' | 'plan' | 'canon' | 'jobs' | 'extensions' | 'book-review';
+const sectionIcons = { record: Network, overview: BookText, images: Images, plan: Waypoints, manuscript: FileText, jobs: History,
   sources: FolderOpen, materials: NotebookPen, canon: GitBranch, network: Network, 'book-review': FileSearch, extensions: Layers };
 
 export function ProjectWorkspace({ focusMode, toggleFocus, draftCache, detail, jobDetail, selectJob, connections, allowFixture, allowExtensions = false, allowImages = false, imageSettings = () => {}, imageBilling = () => {}, reviewBilling = () => {}, completionBilling = () => {}, structureBilling = () => {}, materialBilling = () => {}, materialUpdate = () => {}, materialFocus, structureFocus, jobBilling = () => {}, refresh, backups }: { focusMode: boolean; toggleFocus: () => void; draftCache: RefObject<Map<string, RevisionDraft>>; detail: ProjectDetail; jobDetail: JobDetail | null; selectJob: (id: string) => void; connections: Connection[]; allowFixture: boolean; allowExtensions?: boolean; allowImages?: boolean; imageSettings?: () => void; imageBilling?: (taskId?: string) => void; reviewBilling?: (taskId: string) => void; completionBilling?: (taskId: string) => void; structureBilling?: (taskId: string) => void; materialBilling?: (taskId: string) => void; materialUpdate?: (taskId: string) => void; materialFocus?: { taskId?: string; nonce: number }; structureFocus?: { taskId: string; nonce: number }; jobBilling?: (jobId: string) => void; refresh: () => void; backups: () => void }) {
@@ -57,13 +59,27 @@ export function ProjectWorkspace({ focusMode, toggleFocus, draftCache, detail, j
   const reading = useReadingStyle();
   const scroll = useRef<HTMLDivElement>(null);
   const [returnPoint, setReturnPoint] = useState<{ tab: Tab; top: number } | null>(null);
+  const [sheets, setSheets] = useState<NetworkSheet[]>([]);
+  const [sheetId, setSheetId] = useState('');
+  const sheetKey = (sheet: NetworkSheet) => 'sheet:' + sheet.fixed.scopeKey + ':' + sheet.kind + ':' + sheet.id;
+  const sheet = sheets.find(item => sheetKey(item) === sheetId);
+  function openSheet(item: NetworkSheet) {
+    if (item.fixed.projectId !== detail.project.id) return;
+    const id = sheetKey(item);
+    setSheets(rows => rows.some(row => sheetKey(row) === id) ? rows : [...rows, item].slice(-8));
+    setSheetId(id); setNavGroup('resources'); navigate('record');
+  }
+  const sheetTitles = sheets.map((item, index): [string, string] => {
+    const previous = sheets.slice(0, index).filter(other => other.label === item.label).length;
+    return [sheetKey(item), previous ? item.label + ' · ' + (previous + 1) : item.label];
+  });
   const displayed = tab === 'manuscript' ? returnPoint?.tab ?? tab : tab;
   const restoreTop = useRef(0);
   useEffect(() => {
     if (scroll.current && (tab !== 'manuscript' || !continuous)) scroll.current.scrollTop = restoreTop.current;
     restoreTop.current = 0;
     if (tab !== 'manuscript') setReturnPoint(null);
-  }, [tab, chapterNumber, continuous]);
+  }, [tab, chapterNumber, continuous, sheetId]);
   const [search, setSearch] = useState('');
   const [chapterVisit, setChapterVisit] = useState(0);
   useEffect(() => {
@@ -111,7 +127,44 @@ export function ProjectWorkspace({ focusMode, toggleFocus, draftCache, detail, j
   function switchMode() {
     setContinuous(previous => !previous); setNavGroup('chapters'); navigate('manuscript');
   }
-  return <AuthorTools detail={detail} current={currentChapter} jump={jump} switchMode={switchMode} spaced={reading.spacing !== '0'}
+  const { destination } = useContext(AgentWorkspace);
+  const [entry, inspect] = useState<WritingEntryRef | null>(null);
+  const [candidateVisit, visitCandidate] = useState(-1);
+  const [locateDesign, requestDesign] = useState(0);
+  useEffect(() => {
+    const pane = scroll.current;
+    if (!pane || tab !== 'plan' || !locateDesign) return;
+    const focus = () => {
+      const title = pane.querySelector<HTMLElement>('.planning-page .creation-design:not([aria-busy="true"]) h2');
+      if (!title) return;
+      observer.disconnect();
+      title.tabIndex = -1;
+      title.focus({ preventScroll: true });
+      title.scrollIntoView({ block: 'start' });
+      requestDesign(0);
+    };
+    const observer = new MutationObserver(focus);
+    observer.observe(pane, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-busy'] });
+    focus();
+    return () => observer.disconnect();
+  }, [tab, locateDesign]);
+  useLayoutEffect(() => {
+    if (!destination) return;
+    destination.current = target => {
+      if (typeof target === 'object') { inspect(target); return; }
+      if (typeof target === 'number' && detail.chapters.some(row => row.chapter === target)) { jump(target); return; }
+      if (target === 'candidate' && jobDetail?.candidate) {
+        visitCandidate(chapterVisit + 1);
+        jump(jobDetail.candidate.chapter);
+        return;
+      }
+      setNavGroup('resources');
+      if (target === 'design') { requestDesign(value => value + 1); navigate('plan'); return; }
+      navigate(target === 'candidate' || typeof target === 'number' ? 'jobs' : target);
+    };
+    return () => { destination.current = null; };
+  });
+  return <AuthorTools detail={detail} jobDetail={jobDetail} entry={entry} closeEntry={() => inspect(null)} current={currentChapter} jump={jump} switchMode={switchMode} spaced={reading.spacing !== '0'}
     connections={connections} allowFixture={allowFixture} started={id => { selectJob(id); refresh(); }}
     sections={sections.map(([value, name]) => ({ name, run: () => { setNavGroup('resources'); navigate(value); } }))}>
     <div className={`project-workspace studio-project ${focusMode && tab === 'manuscript' ? 'focus-mode' : ''} ${navOpen ? '' : 'navigator-collapsed'}`}>
@@ -141,8 +194,12 @@ export function ProjectWorkspace({ focusMode, toggleFocus, draftCache, detail, j
     <section className="document-workspace" aria-label="当前文档"><div className="document-tabbar" ref={toolbar}><button className="icon-button" aria-label={navOpen ? '收起章节目录' : '展开章节目录'} title={compact ? "章节目录" : "章节目录 (Ctrl+B)"} aria-keyshortcuts="Control+B" aria-expanded={navOpen} aria-controls="project-navigator" onClick={() => setNavOpen(value => !value)}><PanelLeft size={17}/></button>
       <ChapterTabs projectId={detail.project.id} generation={detail.restoration?.generation ?? 0} chapters={detail.chapters}
         current={tab === 'manuscript' && currentChapter ? currentChapter : null}
-        section={tab} resources={sections}
-        resource={id => { const found = sections.find(([key]) => key === id); if (found) { setNavGroup('resources'); navigate(found[0]); } }}
+        section={tab === 'record' ? sheetId : tab} resources={[...sections, ...sheetTitles]}
+        resource={id => {
+          const sheet = sheets.find(item => sheetKey(item) === id);
+          if (sheet) { openSheet(sheet); return; }
+          const found = sections.find(([key]) => key === id); if (found) { setNavGroup('resources'); navigate(found[0]); }
+        }}
         select={chapter => {
           if (chapter == null) { navigate('overview'); return; }
           setChapterNumber(chapter); setNavGroup('chapters'); navigate('manuscript');
@@ -164,11 +221,11 @@ export function ProjectWorkspace({ focusMode, toggleFocus, draftCache, detail, j
       <button type="button" onClick={() => {
         restoreTop.current = returnPoint.top;
         setNavGroup('resources'); navigate(returnPoint.tab);
-      }}>← 返回{sections.find(([id]) => id === returnPoint.tab)?.[1]}</button>
+      }}>← 返回{returnPoint.tab === 'record' ? sheet?.label : sections.find(([id]) => id === returnPoint.tab)?.[1]}</button>
     </div>}
     <div className="document-scroll" id="current-document" role="tabpanel" aria-labelledby="active-document-tab" tabIndex={0} ref={scroll} style={reading.style} data-page={tab === 'manuscript' ? reading.theme : undefined}>{archived ? <p className="backup-state-banner">已归档 · 稿件可阅读与导出</p> : detail.restoration?.restoredAt ? <p className="backup-state-banner">已从备份恢复 · 继续任务前请确认模型连接</p> : null}{error ? <p className="error-text" role="alert">{error}</p> : null}
     <div className="manuscript-view" hidden={tab !== 'manuscript'}>{continuous && currentChapter ? (tab === 'manuscript' && <ContinuousReader key={chapterVisit} pane={scroll} detail={detail}
-      initial={currentChapter} activeChapter={setChapterNumber} typography={reading.style}/>) : <Manuscript drafts={draftCache} refresh={refresh} generation={detail.restoration?.generation ?? 0} active={tab === 'manuscript'} chapterVisit={chapterVisit} chapterNumber={chapterNumber} artwork={allowImages} image={allowImages ? chapterImage : undefined} readOnly={archived} projectId={detail.project.id} chapters={detail.chapters} jobDetail={jobDetail} connections={connections} allowFixture={allowFixture} hasOpenJob={detail.jobs.some(job => !['completed', 'cancelled'].includes(job.status))} started={id => { selectJob(id); refresh(); }}/> }</div>
+      initial={currentChapter} activeChapter={setChapterNumber} typography={reading.style}/>) : <Manuscript openCandidate={candidateVisit === chapterVisit} drafts={draftCache} refresh={refresh} generation={detail.restoration?.generation ?? 0} active={tab === 'manuscript'} chapterVisit={chapterVisit} chapterNumber={chapterNumber} artwork={allowImages} image={allowImages ? chapterImage : undefined} readOnly={archived} projectId={detail.project.id} chapters={detail.chapters} jobDetail={jobDetail} connections={connections} allowFixture={allowFixture} hasOpenJob={detail.jobs.some(job => !['completed', 'cancelled'].includes(job.status))} started={id => { selectJob(id); refresh(); }}/> }</div>
     <div className="resource-view" hidden={tab === 'manuscript'}>
       {displayed === 'book-review' ? <Suspense fallback={<div className="loading-state">正在打开整本审读…</div>}><BookReview key={reviewFocus?.nonce ?? detail.project.id} focusTaskId={reviewFocus?.taskId} projectId={detail.project.id} chapters={detail.chapters} jobs={detail.jobs} connections={fullConnections} readOnly={archived} settings={imageSettings} billing={reviewBilling} completionBilling={completionBilling} materialUpdate={materialUpdate} refresh={refresh} writing={id => { selectJob(id); setTab('jobs'); }}/></Suspense>
         : displayed === 'images' ? <Suspense fallback={<div className="loading-state">正在打开封面与插图…</div>}><ImageStudio key={imageFocus?.nonce ?? detail.project.id} detail={detail} jobDetail={jobDetail} connections={fullConnections} readOnly={archived} initialCandidateId={imageFocus?.candidateId} settings={imageSettings} billing={imageBilling} changed={refresh}/></Suspense>
@@ -178,7 +235,10 @@ export function ProjectWorkspace({ focusMode, toggleFocus, draftCache, detail, j
         : displayed === 'materials' ? <Suspense fallback={<div className="loading-state">正在打开创作材料…</div>}><CreationMaterials key={detail.project.id + ':' + (detail.restoration?.generation ?? 0)} projectId={detail.project.id} readOnly={archived} changed={refresh}/><div id="material-updates" className="page-padding"><MaterialUpdates key={`${detail.project.id}:${detail.restoration?.generation ?? 0}:${materialFocus?.nonce ?? 0}`} detail={detail} connections={fullConnections} readOnly={archived} changed={refresh} billing={materialBilling} settings={imageSettings} focusTaskId={materialFocus?.taskId} openChild={openMaterialChild}/></div></Suspense>
         : displayed === 'plan' ? <><Planning detail={detail}/><div className="page-padding"><Suspense fallback={<p className="muted">正在打开结构改稿…</p>}><StructureRevisions focusTaskId={structureFocus?.taskId} key={`${detail.project.id}:${detail.restoration?.generation ?? 0}:${structureFocus?.nonce ?? 0}`} detail={detail} connections={fullConnections} readOnly={archived} changed={refresh} billing={structureBilling} writing={id => { selectJob(id); setTab('jobs'); }}/></Suspense></div></>
         : displayed === 'canon' ? <Canon detail={detail}/>
-        : displayed === 'network' ? <Suspense fallback={<div className="loading-state">正在打开故事网络…</div>}><StoryNetwork detail={detail} connections={connections} allowFixture={allowFixture} readOnly={archived} started={id => { selectJob(id); setTab('jobs'); refresh(); }}/></Suspense>
+        : displayed === 'record' && sheet ? <Suspense fallback={<div className="loading-state">正在打开资料…</div>}>
+          <NetworkSheetView key={sheetId} sheet={sheet} open={openSheet} back={() => navigate('network')}/>
+        </Suspense>
+        : displayed === 'network' ? <Suspense fallback={<div className="loading-state">正在打开故事网络…</div>}><StoryNetwork pin={openSheet} detail={detail} connections={connections} allowFixture={allowFixture} readOnly={archived} started={id => { selectJob(id); setTab('jobs'); refresh(); }}/></Suspense>
         : displayed === 'extensions' ? <ProjectExtensions readOnly={archived} key={detail.project.id} projectId={detail.project.id}/> : <><Jobs detail={detail} jobDetail={jobDetail} selectJob={selectJob} network={() => setTab('network')} billing={jobBilling}/><div className="page-padding"><Suspense fallback={<p className="muted">正在打开已接收结果…</p>}><ReceivedResults key={detail.project.id} projectId={detail.project.id} jobs={detail.jobs}/></Suspense></div>{jobDetail ? <div className="page-padding"><CanonReadHistory key={jobDetail.job.id} projectId={detail.project.id} jobId={jobDetail.job.id}/></div> : null}{allowExtensions && jobDetail ? <div className="page-padding"><JobExtensionHistory key={jobDetail.job.id} projectId={detail.project.id} jobId={jobDetail.job.id}/></div> : null}</>}
     </div>
     </div></section>
@@ -217,9 +277,9 @@ function Overview({ detail, jobDetail, viewManuscript, viewJobs, viewPlan, viewM
     </details>
   </div>;
 }
-function Manuscript({ refresh, drafts, generation, active, chapterVisit, chapterNumber, projectId, chapters, jobDetail, connections, allowFixture, hasOpenJob, started, readOnly, image, artwork }: { refresh: () => void; drafts: RefObject<Map<string, RevisionDraft>>; generation: number; active: boolean; chapterVisit: number; chapterNumber: number; image?: (candidateId: string) => void; artwork: boolean; readOnly: boolean; projectId: string; chapters: ProjectDetail['chapters']; jobDetail: JobDetail | null; connections: Connection[]; allowFixture: boolean; hasOpenJob: boolean; started: (id: string) => void }) {
+function Manuscript({ openCandidate, refresh, drafts, generation, active, chapterVisit, chapterNumber, projectId, chapters, jobDetail, connections, allowFixture, hasOpenJob, started, readOnly, image, artwork }: { openCandidate: boolean; refresh: () => void; drafts: RefObject<Map<string, RevisionDraft>>; generation: number; active: boolean; chapterVisit: number; chapterNumber: number; image?: (candidateId: string) => void; artwork: boolean; readOnly: boolean; projectId: string; chapters: ProjectDetail['chapters']; jobDetail: JobDetail | null; connections: Connection[]; allowFixture: boolean; hasOpenJob: boolean; started: (id: string) => void }) {
   const [mode, setMode] = useState<'accepted' | 'candidate'>('accepted');
-  useEffect(() => { setMode('accepted'); }, [chapterNumber, chapterVisit]);
+  useEffect(() => { setMode(openCandidate ? 'candidate' : 'accepted'); }, [chapterNumber, chapterVisit, openCandidate]);
   const selected = chapters.find(chapter => chapter.chapter === chapterNumber) ?? chapters.at(-1);
   const [chapter, setChapter] = useState<AcceptedChapter | null>(null); const [chapterChecks, setChapterChecks] = useState<CheckReport[]>([]); const [error, setError] = useState('');
   useEffect(() => {
@@ -230,12 +290,21 @@ function Manuscript({ refresh, drafts, generation, active, chapterVisit, chapter
   }, [projectId, selected?.chapter, selected?.candidateId, active]);
   const textRef = useRef<HTMLDivElement>(null);
   const [actionsHost, setActionsHost] = useState<HTMLDivElement | null>(null);
+  const tools = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const row = tools.current;
+    if (!row) return;
+    const fit = () => row.parentElement?.style.setProperty('--toolbar-height', row.offsetHeight + 'px');
+    const observer = new ResizeObserver(fit);
+    observer.observe(row); fit();
+    return () => observer.disconnect();
+  }, []);
   const candidate = jobDetail?.candidate;
   // Retain the exact text node for quote offsets. When the document already
   // starts with its own chapter number, typeset that line as the heading.
   const firstNumber = chapter?.text.match(/^[ \t]*第[ \t]*(\d+)[ \t]*章[ \t]*\r?\n/u);
   const numbered = firstNumber && Number(firstNumber[1]) === chapter?.chapter;
-  return <div className="manuscript"><div className="manuscript-toolbar">
+  return <div className="manuscript"><div ref={tools} className="manuscript-toolbar">
     <ChoiceStrip className="edition-choice" label="查看稿件" value={mode} onChoose={setMode}
       choices={[{ id: 'accepted', label: '正式稿件' }, { id: 'candidate', label: '当前候选' }]}/>
     <div className="manuscript-actions" ref={setActionsHost}/>{image && !readOnly && (mode === 'accepted' ? selected : jobDetail?.candidateStatus === 'staged') ? <button className="chapter-image-action" onClick={() => image(mode === 'accepted' ? selected!.candidateId : candidate!.id)}>为本章配图</button> : null}</div>{error ? <p className="error-text" role="alert">{error}</p> : null}
@@ -254,5 +323,16 @@ function Canon({ detail }: { detail: ProjectDetail }) {
 const eventLabels: Record<string, string> = { 'material.image-read': '读取参考图片', 'creation.restarted': '保存新一轮开书要求', 'job.reopened-for-creation': '按新要求重新打开原开书任务', 'creation.attempted': '开始开书设计步骤', 'creation.submitted': '保存开书设计或评审', 'job.restored': '从备份恢复任务', 'job.archived': '归档并暂停任务', 'job.restoration-configured': '保存恢复后的本机连接', 'network.revision-requested': '从故事网络发起修订', 'extension.started': '开始读取方法或资料', 'extension.finished': '保存读取结果', 'revision.created': '创建修订工作区', 'chapter.staged': '完成一章复核', 'revision.published': '发布整批修订', 'revision.discarded': '取消修订，保留原正式版', 'plan.chapter-replanned': '调整本章规划', 'plan.staged': '保存修订规划', 'plan.revision-published': '发布修订规划', 'plan.created': '制定近期规划', 'plan.activated': '扩展或更新规划', 'context.compiled': '整理本章写作资料', 'job.created': '创建任务', 'job.claimed': '开始执行', 'job.recovered': '恢复中断的任务', 'job.paused': '暂停任务', 'job.resumed': '继续任务', 'job.cancelled': '取消任务', 'job.blocked': '任务需要处理', 'candidate.saved': '保存正文候选', 'check.recorded': '保存审稿报告', 'chapter.committed': '接受正式章节', 'job.completed': '批次完成', 'model.budget-changed': '更新任务预算', 'model.request-started': '发送模型请求', 'model.request-settled': '模型请求已结算' };
 Object.assign(eventLabels, { 'planning.coverage-recorded': '保存规划覆盖评估', 'plan.amendment-started': '开始调整未来剧情', 'plan.amendment-applied': '保存未来剧情调整', 'plan.amendment-unavailable': '保存尚未解决的改纲原因' });
 function Jobs({ detail, jobDetail, selectJob, network, billing }: { detail: ProjectDetail; jobDetail: JobDetail | null; selectJob: (id: string) => void; network: () => void; billing: (jobId: string) => void }) {
-  return <div className="page-padding jobs-page"><div className="section-line"><h2>写作任务</h2><span className="muted">{detail.jobs.length} 个批次</span></div>{!detail.jobs.length ? <Empty title="还没有写作任务">在右侧设置本次章节数与预算，开始第一批写作。</Empty> : <><div className="jobs-list">{detail.jobs.map(job => <button key={job.id} data-job-id={job.id} className={`job-row ${job.id === jobDetail?.job.id ? 'selected' : ''}`} onClick={() => selectJob(job.id)}><div><strong>{job.kind === 'import' ? '导入审查 · ' : job.kind === 'revision' ? '修订 · ' : ''}第 {job.startChapter}–{job.startChapter + job.targetChapters - 1} 章</strong><small>{activityLabel(job)} · {job.completedChapters}/{job.targetChapters} 章{job.kind === 'revision' ? '已复核' : '已接受'}</small></div><Status job={job}/></button>)}</div>{jobDetail ? <section className="job-inspection">{jobDetail.networkRevisionSourceHash ? <NetworkRevisionHistory key={jobDetail.job.id + jobDetail.networkRevisionSourceHash} projectId={detail.project.id} sourceHash={jobDetail.networkRevisionSourceHash} jobDetail={jobDetail} back={network} billing={() => billing(jobDetail.job.id)}/> : null}<CreationDesign key={`${detail.project.id}:${jobDetail.job.id}`} projectId={detail.project.id} jobId={jobDetail.job.id} summary={jobDetail.creation?.state} designRef={jobDetail.creation?.design} restorationGeneration={detail.restoration?.generation} readOnly={!!(detail.archive?.archived ?? detail.project.archive?.archived) || jobDetail.job.status === 'cancelled' || jobDetail.creation?.state?.hash !== detail.creationSummary?.hash}/><h2>本次正文审稿</h2><Checks checks={jobDetail.checks}/><h2>执行记录</h2><ol className="event-list">{[...jobDetail.events].reverse().map(event => <li key={event.sequence}><i/><span>{eventLabels[event.type] ?? event.type}</span><time>{time(event.createdAt)}</time></li>)}</ol>{!jobDetail.events.length ? <p className="muted">暂无执行记录。</p> : null}</section> : null}</>}</div>;
+  const { visit } = useContext(AgentWorkspace);
+  const drafts = new Map(jobDetail?.events.filter(event => event.type === 'candidate.saved').map(({ data }) => [data.candidateId, data]));
+  return <div className="page-padding jobs-page"><div className="section-line"><h2>写作任务</h2><span className="muted">{detail.jobs.length} 个批次</span></div>{!detail.jobs.length ? <Empty title="还没有写作任务">在右侧设置本次章节数与预算，开始第一批写作。</Empty> : <><div className="jobs-list">{detail.jobs.map(job => <button key={job.id} data-job-id={job.id} className={`job-row ${job.id === jobDetail?.job.id ? 'selected' : ''}`} onClick={() => selectJob(job.id)}><div><strong>{job.revision?.selection ? '选段改稿 · ' : job.kind === 'import' ? '导入审查 · ' : job.kind === 'revision' ? '修订 · ' : ''}第 {job.startChapter}–{job.startChapter + job.targetChapters - 1} 章</strong><small>{activityLabel(job)}{!job.revision?.selection && <> · {job.completedChapters}/{job.targetChapters} 章{job.kind === 'revision' ? '已复核' : '已接受'}</>}</small></div><Status job={job}/></button>)}</div>{jobDetail ? <section className="job-inspection">{jobDetail.networkRevisionSourceHash ? <NetworkRevisionHistory key={jobDetail.job.id + jobDetail.networkRevisionSourceHash} projectId={detail.project.id} sourceHash={jobDetail.networkRevisionSourceHash} jobDetail={jobDetail} back={network} billing={() => billing(jobDetail.job.id)}/> : null}<CreationDesign key={`${detail.project.id}:${jobDetail.job.id}`} projectId={detail.project.id} jobId={jobDetail.job.id} summary={jobDetail.creation?.state} designRef={jobDetail.creation?.design} restorationGeneration={detail.restoration?.generation} readOnly={!!(detail.archive?.archived ?? detail.project.archive?.archived) || jobDetail.job.status === 'cancelled' || jobDetail.creation?.state?.hash !== detail.creationSummary?.hash}/><h2>本次正文审稿</h2><Checks checks={jobDetail.checks}/><h2>执行记录</h2><ol className="event-list">{[...jobDetail.events].reverse().map(event => {
+    const entry = entryRef(event), draft = drafts.get(event.data.candidateId), kind = event.data.kind;
+    const label = event.type === 'check.recorded' && (kind === 'state' || kind === 'continuity' || kind === 'style')
+      ? checkLabels[kind] + (event.data.status === 'fail' ? ' · 未通过' : event.data.status === 'pass' ? ' · 通过' : ' · 暂无结果')
+      : eventLabels[event.type] ?? event.type;
+    const chapter = event.data.chapter ?? draft?.chapter;
+    return <li key={event.sequence}><i/><span>{entry
+      ? <button className="text-button" onClick={() => visit(entry)}>{typeof chapter === 'number' ? '第 ' + chapter + ' 章 · ' : ''}{typeof draft?.attempt === 'number' ? '第 ' + (draft.attempt + 1) + ' 稿 · ' : ''}{label} ↗</button>
+      : label}</span><time>{time(event.createdAt)}</time></li>;
+  })}</ol>{!jobDetail.events.length ? <p className="muted">暂无执行记录。</p> : null}</section> : null}</>}</div>;
 }

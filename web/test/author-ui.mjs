@@ -11,11 +11,13 @@ import { openProject, chooseChapter } from './workspace-navigation.mjs';
 
 const store = new NovelStore(':memory:'), connections = new ConnectionStore(':memory:');
 const project = store.createProject({ title: '南岸的渡船', genres: ['悬疑'], brief: '末班渡船从南岸驶来，林青在码头等一个人。' });
-const count = 15;
+const count = process.env.NOVEL_UI_LONG === '1' ? 200 : 15;
 class River extends FixtureProvider {
   async draft(ctx) {
     const opening = '第' + ctx.chapter + '章\n\n最后一班渡船离岸时，林青才走到趸船边。🌧️她把湿伞合上，轻轻敲了两下船舷。\n他一直没有来。\n分针走过了六格。\n他一直没有来。\n';
-    return opening + Array.from({ length: 50 }, (_, i) => '第' + (i + 1) + '盏灯亮起来。水面荡开一圈细纹，向桥墩漂去。码头西边，报亭的铁皮卷帘门拉下了一半，一只橘猫从里面钻了出来。林青把手伸进口袋，摸到那枚旧船票。\n').join('');
+    const body = opening + Array.from({ length: 50 }, (_, i) => '第' + (i + 1) + '盏灯亮起来。水面荡开一圈细纹，向桥墩漂去。码头西边，报亭的铁皮卷帘门拉下了一半，一只橘猫从里面钻了出来。林青把手伸进口袋，摸到那枚旧船票。\n').join('');
+    if (ctx.chapter === count) return body + '渡船的最后一盏灯熄灭了。';
+    return ctx.chapter === 8 ? body.replaceAll('\n', '\r\n') : body;
   }
 }
 const job = store.createJob(project.id, count, { connectionId: 'fixture', inceptionMode: 'legacy', planningMode: 'legacy' });
@@ -60,6 +62,47 @@ async function reopen() {
 try {
   await page.goto(app.url);
   await openProject(page, project.title, count);
+  await chooseChapter(page, 8);
+  await expect(prose).toBeVisible();
+  await key('Control+Shift+f');
+  const search = field('全文搜索'), hits = page.locator('.desk-list .passage-link');
+  await search.fill('渡船的最后一盏灯');
+  await expect(hits).toHaveCount(1, { timeout: 15000 });
+  await expect(hits).toContainText('第 ' + count + ' 章');
+  await hits.click(); await expect(page.locator('.source-passage mark')).toHaveText('渡船的最后一盏灯');
+  await button('返回原处').click();
+  await search.fill('旧船票');
+  await expect(hits).toHaveCount(40);
+  await button('加载更多').click();
+  await expect(hits).toHaveCount(80);
+  await search.fill('第38盏灯亮起来。');
+  await page.locator('.desk-list .passage-link').filter({ hasText: '第 8 章' }).click();
+  await button('编辑本段').click();
+  const selectedText = () => editor.evaluate(el => el.value.slice(el.selectionStart, el.selectionEnd));
+  await expect.poll(selectedText).toBe('第38盏灯亮起来。');
+  const deep = await scroll.evaluate(el => el.scrollTop);
+  assert.ok(deep > 900, 'long chapter opens near the selected quote');
+  await page.keyboard.insertText('第38盏灯灭了。');
+  await expect(page.locator('.draft-tools .save-status')).toHaveText('草稿已保存');
+  assert.ok(Math.abs(await scroll.evaluate(el => el.scrollTop) - deep) < 80, 'typing never jumps back to the start');
+  await editor.evaluate(el => {
+    const at = el.value.indexOf('第38盏灯灭了。'); el.setSelectionRange(at, at + '第38盏灯灭了。'.length);
+  });
+  await button('添加批注').click();
+  await field('批注内容').fill('灯为什么灭了'); await button('保存批注').click();
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+  await button('书签与批注').click(); await page.locator('.desk-item .passage-link').click();
+  await expect(page.locator('.source-passage mark')).toHaveText('第38盏灯灭了。');
+  await button('返回原处').click(); await key('Escape');
+  await button('看正式稿').click(); await expect(prose).toBeVisible();
+  await expect.poll(() => scroll.evaluate(el => el.scrollTop)).toBeGreaterThan(900);
+  await button('继续编辑').click(); await expect(editor).toBeFocused();
+  assert.ok(await editor.evaluate(el => el.selectionStart > 1500));
+  await editor.press('End'); await page.keyboard.insertText(' ');
+  await expect(page.locator('.draft-tools .save-status')).toHaveText('草稿已保存');
+  await button('书签与批注').click(); await page.locator('.desk-item .passage-link').click();
+  await expect(page.getByRole('alert')).toContainText('草稿有改动');
+  await key('Escape'); await key('Escape');
   await chooseChapter(page, 7);
   await expect(prose).toHaveText(original.text);
   await select('🌧️她把湿伞合上，轻轻敲了两下船舷。\n他一直没有来。');
@@ -68,9 +111,9 @@ try {
   await button('添加批注').click();
   await field('批注内容').fill('是谁在等他？'); await button('保存批注').click();
   await expect(page.locator('dialog[open]')).toHaveCount(0);
-  await button('书签与批注').click(); await page.locator('.desk-item .passage-link').click();
+  await button('书签与批注').click(); await page.locator('.desk-item .passage-link').filter({ hasText: '第 7 章' }).click();
   await expect(page.locator('.source-passage mark')).toHaveText('🌧️她把湿伞合上，轻轻敲了两下船舷。\n他一直没有来。');
-  await button('返回原处').click(); await expect(page.locator('.desk-item')).toContainText('是谁在等他？');
+  await button('返回原处').click(); await expect(page.locator('.desk-item').filter({ hasText: '第 7 章' })).toContainText('是谁在等他？');
   await key('Escape');
   await key('Control+Shift+f'); await field('全文搜索').fill('他一直没有来。');
   const seventh = page.locator('.desk-list .passage-link').filter({ hasText: '第 7 章' });
@@ -173,7 +216,7 @@ try {
   await expect(button('写入草稿 (2)')).toBeDisabled();
   await button('关闭修改建议').click();
   assert.deepEqual(external, []); assert.deepEqual(errors, []);
-  console.log('OK editor, repeated text, annotations, reload, 7-chapter window, reverse scroll, paper, position and mobile layout', { loads: requests.length });
+  console.log('OK editor, repeated text, annotations, reload, 7-chapter window, reverse scroll, paper, position and mobile layout', { chapters: count, characters: store.listAccepted(project.id).reduce((sum, item) => sum + [...item.text].length, 0), loads: requests.length });
 } catch (error) {
   await shot('failure'); console.error({ errors, external }); throw error;
 } finally {
