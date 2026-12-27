@@ -3,6 +3,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { DomainError, hashText } from '../core/domain.js';
 import { assertSelection, type SelectionEdit } from '../core/selection.js';
 import { validateModelBudget, type ModelBudget } from '../core/model-usage.js';
+import { AUTHOR_DESK_FORMAT } from './local-data.js';
 import type { NovelStoreApi } from '../core/store-api.js';
 
 const fail = (code = 'INVALID_INPUT'): never => { throw new DomainError(code, 'Cannot apply this manuscript operation.'); };
@@ -54,16 +55,20 @@ export class AuthorDesk {
     try {
       const id = db.prepare('PRAGMA application_id').get()!.application_id;
       const version = db.prepare('PRAGMA user_version').get()!.user_version;
-      if (id === 0x4e434144 && version === 1) return;
+      if (id === AUTHOR_DESK_FORMAT.applicationId && version === AUTHOR_DESK_FORMAT.version) return;
+      if (id === AUTHOR_DESK_FORMAT.applicationId && version === 1) {
+        db.exec('BEGIN IMMEDIATE; ALTER TABLE marks ADD COLUMN draftHash TEXT; PRAGMA user_version=2; COMMIT');
+        return;
+      }
       check(id === 0 && version === 0 && !db.prepare('SELECT 1 FROM sqlite_schema LIMIT 1').get(), 'INVALID_DATA_PATH');
       db.exec([
         'BEGIN',
         'CREATE TABLE drafts (project TEXT, generation INTEGER, chapter INTEGER NOT NULL, source TEXT, version INTEGER NOT NULL, body TEXT, modified INTEGER NOT NULL, PRIMARY KEY(project,generation,source)) STRICT',
-        'CREATE TABLE marks (id TEXT PRIMARY KEY, project TEXT NOT NULL, generation INTEGER NOT NULL, chapter INTEGER NOT NULL, source TEXT NOT NULL, start INTEGER NOT NULL, end INTEGER NOT NULL, quote TEXT NOT NULL, note TEXT NOT NULL, created INTEGER NOT NULL) STRICT',
+        'CREATE TABLE marks (id TEXT PRIMARY KEY, project TEXT NOT NULL, generation INTEGER NOT NULL, chapter INTEGER NOT NULL, source TEXT NOT NULL, start INTEGER NOT NULL, end INTEGER NOT NULL, quote TEXT NOT NULL, note TEXT NOT NULL, created INTEGER NOT NULL, draftHash TEXT) STRICT',
         'CREATE INDEX marks_shelf ON marks(project,generation,chapter,start)',
         'CREATE TABLE writing_profiles (project TEXT, generation INTEGER, settings TEXT NOT NULL, PRIMARY KEY(project,generation)) STRICT',
         'CREATE TABLE writing_routes (project TEXT, generation INTEGER, job TEXT, settings TEXT NOT NULL, PRIMARY KEY(project,generation,job)) STRICT',
-        'PRAGMA application_id=0x4e434144', 'PRAGMA user_version=1', 'COMMIT',
+        `PRAGMA application_id=${AUTHOR_DESK_FORMAT.applicationId}`, `PRAGMA user_version=${AUTHOR_DESK_FORMAT.version}`, 'COMMIT',
       ].join(';'));
     } catch (error) { db.close(); throw error; }
   }
@@ -94,7 +99,7 @@ export class AuthorDesk {
   index(store: NovelStoreApi, projectId: string) {
     const { generation } = shelf(store, projectId);
     const drafts = this.#db.prepare('SELECT chapter,source,version,modified,length(body) AS characters FROM drafts WHERE project=? AND generation=? AND body IS NOT NULL ORDER BY modified DESC').all(projectId, generation);
-    const marks = this.#db.prepare('SELECT id,chapter,source,start,end,quote,note,created FROM marks WHERE project=? AND generation=? ORDER BY chapter,start,created').all(projectId, generation);
+    const marks = this.#db.prepare('SELECT id,chapter,source,start,end,quote,note,created,draftHash FROM marks WHERE project=? AND generation=? ORDER BY chapter,start,created').all(projectId, generation);
     return { generation, drafts, marks };
   }
   draft(store: NovelStoreApi, projectId: string, source: string) {
@@ -140,16 +145,24 @@ export class AuthorDesk {
     return selection;
   }
   mark(store: NovelStoreApi, projectId: string, input: unknown) {
-    exact(input, 'generation chapter source start end quote note');
+    const fromDraft = !!input && typeof input === 'object' && Object.hasOwn(input, 'draftHash');
+    exact(input, 'generation chapter source start end quote note' + (fromDraft ? ' draftHash' : ''));
     const { generation } = shelf(store, projectId, input.generation);
     const { source, chapter, start, end, quote, note } = input;
     text(source, 200); number(chapter, 1); number(start); number(end, start + 1); text(quote, 3000); text(note, 1000, true);
     const original = store.getAcceptedChapter(projectId, chapter);
-    check(source === original.candidateId && [...original.text].slice(start, end).join('') === quote && [...quote].length === end - start, 'DESK_CHANGED');
+    check(source === original.candidateId, 'DESK_CHANGED');
+    let body = original.text;
+    if (fromDraft) {
+      const copy = this.draft(store, projectId, source);
+      check(typeof copy.body === 'string' && input.draftHash === hashText(copy.body), 'DESK_CONFLICT');
+      body = copy.body;
+    }
+    check([...body].slice(start, end).join('') === quote && [...quote].length === end - start, 'DESK_CHANGED');
     const count = this.#db.prepare('SELECT count(*) n FROM marks WHERE project=? AND generation=?').get(projectId, generation);
     check(Number(count?.n) < 2000, 'DESK_MARK_LIMIT');
     const id = randomUUID();
-    this.#db.prepare('INSERT INTO marks VALUES(?,?,?,?,?,?,?,?,?,?)').run(id, projectId, generation, chapter, source, start, end, quote, note.trim(), Date.now());
+    this.#db.prepare('INSERT INTO marks VALUES(?,?,?,?,?,?,?,?,?,?,?)').run(id, projectId, generation, chapter, source, start, end, quote, note.trim(), Date.now(), fromDraft ? hashText(body) : null);
     return { id };
   }
   removeMark(store: NovelStoreApi, projectId: string, input: unknown) {

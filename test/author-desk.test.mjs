@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { hashText } from '../dist/core/domain.js';
 import { NovelStore } from '../dist/core/store.js';
 import { AuthorDesk, findPassages, publishedSource } from '../dist/app/author-desk.js';
 import { ChapterWorker } from '../dist/agent/chapter-worker.js';
@@ -19,6 +20,22 @@ async function setup(t) {
   const source = store.getAcceptedChapter(id, 1).candidateId;
   return { store, id, source, basis: { source, chapter: 1, generation: store.getRestorationState(id).generation } };
 }
+
+test('notes on a draft bind the saved copy, independently of the matching official text', async t => {
+  const { store, id, basis } = await setup(t);
+  const desk = new AuthorDesk(); t.after(() => desk.close());
+  const quote = '又是一夜雨𠮷。', body = '⛴️\r\n' + quote;
+  const saved = desk.save(store, id, { ...basis, version: 0, body });
+  const mark = { ...basis, start: 4, end: [...body].length, quote, note: '查时间' };
+  assert.throws(() => desk.mark(store, id, mark), { code: 'DESK_CHANGED' });
+  desk.mark(store, id, { ...mark, draftHash: hashText(body) });
+  const current = desk.index(store, id).marks[0];
+  assert.equal(current.quote, quote);
+  assert.equal(current.draftHash, hashText(body));
+  desk.save(store, id, { ...basis, version: saved.version, body: body + '。' });
+  assert.throws(() => desk.mark(store, id, { ...mark, draftHash: hashText(body) }), { code: 'DESK_CONFLICT' });
+  assert.equal(desk.index(store, id).marks.length, 1);
+});
 
 test('personal draft survives reopening, rejects stale writes, and cannot cross a restore or remove its tombstone', async t => {
   const { store, id, source, basis } = await setup(t);
