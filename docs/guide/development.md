@@ -45,6 +45,30 @@ node --test --test-concurrency=2 --test-timeout=60000 test/portable-launcher.tes
 node --test --test-timeout=20000 test/project-backups-http.test.mjs
 ```
 
+### 验证编辑、连读和分阶段写作
+
+在 v0.2.0 源码根目录构建前后端。以下测试使用临时书库、离线样稿和本机 Microsoft Edge，不需要登录写作账号。
+
+```powershell
+npm run build
+npm run build:web
+node --test test/author-desk.test.mjs test/writing-route.test.mjs web/test/chapter-diff.test.mjs
+npm --prefix web run test:author-ui
+npm --prefix web run test:stages-ui
+```
+
+`test:author-ui` 默认建 15 章，还会把作品和草稿迁到另一座空书库。要单独检查长篇滚动、回读和重新打开的位置，可以改用 200 章的样稿。
+
+```powershell
+$previous = $env:NOVEL_UI_LONG
+try {
+    $env:NOVEL_UI_LONG = '1'
+    npm --prefix web run test:author-ui
+} finally {
+    $env:NOVEL_UI_LONG = $previous
+}
+```
+
 ### 单独运行材料更新测试
 
 刚克隆的仓库会跳过 7 项。两项 HTTP 测试耗时较长，另外 5 项需要旧版留下的记录。两组都用模拟回复，不需要模型账号。先构建后端，在仓库根目录新开 PowerShell。测完关闭窗口，这些设置就不会影响下次运行。
