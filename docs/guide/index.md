@@ -1,6 +1,6 @@
 # 从空书架到第一章
 
-[下载 v0.1.0（Windows 10 / 11 x64）](https://github.com/ZhuchenZhong/NovelCreater/releases/download/v0.1.0/NovelCreater-0.1.0-win-x64.zip) · [校验文件](https://github.com/ZhuchenZhong/NovelCreater/releases/tag/v0.1.0)
+[下载 v0.2.0（Windows 10 / 11 x64）](https://github.com/ZhuchenZhong/NovelCreater/releases/download/v0.2.0/NovelCreater-0.2.0-win-x64.zip) · [校验文件](https://github.com/ZhuchenZhong/NovelCreater/releases/download/v0.2.0/SHA256SUMS) · [从旧版升级](updates.md#upgrade)
 
 ## 1. 打开书架
 
@@ -44,11 +44,11 @@
 
 写一章往往要调用好几次模型。写作和审稿所需的内容会发给服务商，消耗订阅额度或产生 API 费用。先展开「预算设置」，[设好用量上限](models.md#budget)。
 
-如果用的是 v0.2.0，想先看人物和故事走向，可以在开始前勾选「开书设计完成后暂停」。[看过设计再继续](models.md#stages)，用量会接着算。
+想先看人物和故事走向，可以在开始前勾选「开书设计完成后暂停」。[看过设计再继续](models.md#stages)，用量会接着算。
 
 点「开始写作」。等右栏显示「本批完成」，在左侧「稿件」里点第 1 章，打开「正式稿件」。
 
-想存一份纯文本，点「导出」，选 TXT，再点「导出正文」。有哪句话不满意，可以[选中它发起修订](writing.md#revise)。
+有哪句话不满意，可以[自己改](writing.md#draft)，也可以[选中它让模型试改](writing.md#selection)。想存一份正式稿，点「导出」，选 TXT，再点「导出正文」。
 
 如果任务中途停了，先看右栏的原因和「用量明细」，再[接着写](writing.md#resume)。
 
@@ -60,4 +60,4 @@
 
 [![书架上的「继续写作」可以回到《山海邮局》，下方列出其他作品](images/shelf.png)](images/shelf.png)
 
-换电脑前，记得[下载完整备份](backup.md)。
+换电脑前，先[下载完整备份](backup.md)。还在改的草稿、书签和批注，记得[另存一份](backup.md#personal)。

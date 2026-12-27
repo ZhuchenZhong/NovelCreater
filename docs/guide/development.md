@@ -11,7 +11,7 @@ git clone https://github.com/ZhuchenZhong/NovelCreater.git
 Set-Location NovelCreater
 ```
 
-默认检出 `main`。复现本指南的正式版时，在安装依赖之前执行 `git switch --detach v0.1.0`。准备贡献时，请按[贡献指南](https://github.com/ZhuchenZhong/NovelCreater/blob/main/CONTRIBUTING.md)在自己的 Fork 中从 `develop` 建分支。
+默认检出 `main`。复现本指南的正式版时，在安装依赖之前执行 `git switch --detach v0.2.0`。准备贡献时，请按[贡献指南](https://github.com/ZhuchenZhong/NovelCreater/blob/main/CONTRIBUTING.md)在自己的 Fork 中从 `develop` 建分支。
 
 ```powershell
 npm ci --ignore-scripts --no-audit --no-fund
@@ -57,7 +57,7 @@ npm --prefix web run test:author-ui
 npm --prefix web run test:stages-ui
 ```
 
-`test:author-ui` 默认建 15 章，还会把作品和草稿迁到另一座空书库。要单独检查长篇滚动、回读和重新打开的位置，可以改用 200 章的样稿。
+`test:author-ui` 默认建 15 章，还会把作品和草稿迁到另一个空书库。要单独检查长篇滚动、回读和重新打开的位置，可以改用 200 章的样稿。
 
 ```powershell
 $previous = $env:NOVEL_UI_LONG
