@@ -8,6 +8,7 @@ import type { Project, ProjectDetail } from './types';
 import { api, messageOf, projectPath } from './api';
 import { downloadBackup, inspectBackup } from './backup-api';
 import { number, time } from './labels';
+import { PersonalFiles } from './PersonalFiles';
 
 
 interface Inspection { inspectionId: string; preview: BackupPreview }
@@ -37,7 +38,7 @@ export function BackupImport({ projects, close, restored }: { projects: Project[
   const preview = inspection?.preview;
   const existing = projects.find(project => project.id === preview?.project.id);
   return <Modal variant="backup" title="导入小说备份" close={close} locked={saving}>
-    <p className="muted">恢复正文、历史版本、设定、规划与任务记录。备份不含模型账号和凭据。</p>
+    <p className="muted">恢复正文、历史版本、设定、规划与任务记录。草稿、书签和批注可在恢复后单独导入。模型账号和凭据留在原机。</p>
     <FilePicker label="选择小说备份" hint="压缩备份或 JSON · 上限 256 MiB"
       accept=".novelbackup,.novelbackup.json,.json,.gz,application/json,application/gzip" disabled={saving}
       selection={file ? file.name + ' · ' + number(file.size) + ' 字节' : undefined}
@@ -54,7 +55,7 @@ export function BackupImport({ projects, close, restored }: { projects: Project[
 interface PointList { points: RestorePoint[]; restoration: ProjectRestoration }
 export function ProjectBackups({ detail, close, restored, changed }: { detail: ProjectDetail; close: () => void; restored: (result: RestoreResult) => void; changed: (projectId: string) => void }) {
   const [data, setData] = useState<PointList>(); const [epoch, setEpoch] = useState(0), [error, setError] = useState(''), [notice, setNotice] = useState('');
-  const [busy, setBusy] = useState<'export' | 'restore' | 'archive' | ''>(''), [selected, setSelected] = useState<string>();
+  const [busy, setBusy] = useState<'export' | 'restore' | 'archive' | 'personal' | ''>(''), [selected, setSelected] = useState<string>();
   const exportAbort = useRef<AbortController | null>(null);
   const alive = useRef(true), base = projectPath(detail.project.id), archived = detail.archive?.archived ?? detail.project.archive?.archived ?? false;
   useEffect(() => { alive.current = true; return () => { alive.current = false; exportAbort.current?.abort(); }; }, []);
@@ -66,7 +67,9 @@ export function ProjectBackups({ detail, close, restored, changed }: { detail: P
     catch (err) { if (alive.current) setError(messageOf(err)); } finally { if (alive.current) setBusy(''); }
   }
   async function archive() { setBusy('archive'); setError(''); try { await api(`${base}/archive`, { method: 'POST', body: { archived: !archived } }); if (alive.current) changed(detail.project.id); } catch (err) { if (alive.current) setError(messageOf(err)); } finally { if (alive.current) setBusy(''); } }
-  return <Modal variant="backup" title="备份与归档" close={close} locked={busy === 'restore' || busy === 'archive'}><h3>{detail.project.title}</h3><section className="backup-section"><h3>完整备份</h3><p className="muted">保留正文、版本关系、设定、规划、规则与任务记录。账号凭据和资料工具执行权限不随备份迁移。</p><p className="form-hint">备份包含私人正文及方法文本，请保存到你控制的位置。</p><button disabled={!!busy} onClick={() => void exportFile()}><Download size={15}/>{busy === 'export' ? '正在准备备份…' : '下载完整备份'}</button>{busy === 'export' ? <button onClick={() => exportAbort.current?.abort()}>取消准备备份</button> : null}</section>
+  return <Modal variant="backup" title="备份与归档" close={close} locked={busy === 'restore' || busy === 'archive' || busy === 'personal'}><h3>{detail.project.title}</h3><section className="backup-section"><h3>完整备份</h3><p className="muted">保留正文、版本关系、设定、规划、规则与任务记录。账号凭据和资料工具执行权限不随备份迁移。</p><p className="form-hint">包含正文和任务里的原文片段。草稿、书签和批注请另存一份。</p><button disabled={!!busy} onClick={() => void exportFile()}><Download size={15}/>{busy === 'export' ? '正在准备备份…' : '下载完整备份'}</button>{busy === 'export' ? <button onClick={() => exportAbort.current?.abort()}>取消准备备份</button> : null}</section>
+    <PersonalFiles detail={detail} archived={archived} busy={!!busy} lock={value => setBusy(value ? 'personal' : '')}
+      imported={() => changed(detail.project.id)}/>
     <section className="backup-section"><div className="section-line"><h3>可撤回的版本</h3><button disabled={!!busy} onClick={() => { setError(''); setSelected(undefined); setEpoch(value => value + 1); }}>刷新版本</button></div><p className="form-hint">替换前会自动保留旧版。恢复旧版时也会保留当前版本；已有任务不会自动继续。</p>{!data ? <p className="muted">正在读取…</p> : !data.points.length ? <p className="quiet-empty">还没有替换前保留的版本。</p> : <div className="restore-points">{data.points.map(point => <article key={point.id} data-restore-point={point.id}><div><strong>{point.title}</strong><small>{time(point.createdAt)} · {point.chapters} 章 · {number(point.bytes)} 字节</small></div><button disabled={!!busy} onClick={() => setSelected(point.id)}>选择此版本</button>{selected === point.id ? <div className="backup-replace"><p>恢复这份完整小说，并为当前内容保留另一个可撤回版本。若仍在写作，请先暂停。</p><button disabled={!!busy} onClick={() => setSelected(undefined)}>保留当前内容</button><button className="primary" disabled={!!busy} onClick={() => void restore(point.id)}><RotateCcw size={14}/>{busy === 'restore' ? '正在恢复…' : '恢复此版本并保留当前内容'}</button></div> : null}</article>)}</div>}</section>
     <section className="backup-section"><h3>{archived ? '已归档' : '归档小说'}</h3><p className="muted">{archived ? '稿件和历史仍可阅读。取消归档后可重新安排写作，任务不会自动继续。' : '归档会暂停后台写作，并将小说移到“已归档”。稿件和历史都会保留，随时可以取消归档。'}</p><button disabled={!!busy} onClick={() => void archive()}><Archive size={15}/>{busy === 'archive' ? '正在更新…' : archived ? '取消归档' : '暂停并归档'}</button></section>
     {notice ? <p role="status" className="notice">{notice}</p> : null}{error ? <p role="alert" className="error-text">{error}</p> : null}

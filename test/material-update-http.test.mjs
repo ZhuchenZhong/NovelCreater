@@ -154,7 +154,7 @@ test('HTTP material update drives five candidate calls and the empty-book planne
 
 test('HTTP existing manuscript material update restores its original UUID and publishes only the revised suffix', {
   timeout: 1800000,
-  skip: process.env.NOVEL_MATERIAL_REWRITE_HTTP !== '1' && 'Opt in with NOVEL_MATERIAL_REWRITE_HTTP=1: this preserves a full paid local HTTP history and may take many minutes.',
+  skip: process.env.NOVEL_MATERIAL_REWRITE_HTTP !== '1' && 'Set NOVEL_MATERIAL_REWRITE_HTTP=1 for the long loopback HTTP test with simulated model replies.',
 }, async t => {
   const directory = mkdtempSync(join(tmpdir(), 'NovelCreater-material-rewrite-http-')), cleanup = [], startedAt = Date.now();
   const actual = [], failures = [], planning = plannerResponder(), impact = impactResponder(), fixture = new FixtureProvider();

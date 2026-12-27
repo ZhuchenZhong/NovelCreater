@@ -39,6 +39,28 @@ export interface ModelUsageSummary {
   knownInputTokens: number; knownOutputTokens: number;
 }
 
+export type WritingStage = 'creation' | 'planning' | 'writing' | 'review' | 'other';
+export type StageUsage = Partial<Record<WritingStage, ModelUsageSummary>>;
+export function writingStage(operation: unknown): WritingStage {
+  switch (operation) {
+    case 'organize': case 'design': return 'creation';
+    case 'book-intent': case 'plan': case 'replan': return 'planning';
+    case 'draft': case 'revise': return 'writing';
+    case 'review': return 'review';
+    default: return 'other';
+  }
+}
+export const emptyUsage = (): ModelUsageSummary => ({
+  totalRequests: 0, pendingRequests: 0, unknownRequests: 0, knownInputTokens: 0, knownOutputTokens: 0,
+});
+export function totalStageUsage(stages: StageUsage): ModelUsageSummary {
+  const total = emptyUsage();
+  for (const usage of Object.values(stages)) {
+    for (const key of Object.keys(total) as (keyof ModelUsageSummary)[]) total[key] += usage[key];
+  }
+  return total;
+}
+
 function object(value: unknown, required: string[], optional: string[] = []): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value) &&
     required.every(key => Object.hasOwn(value, key)) && Object.keys(value).every(key => [...required, ...optional].includes(key));

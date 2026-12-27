@@ -1,0 +1,6 @@
+.personal-files details { width:100%; }
+.personal-files summary { font-size:13px; color:var(--muted); cursor:pointer; }
+.personal-files summary:hover { color:var(--ink); }
+.personal-files details .section-line, .personal-files .file-picker { margin-top:12px; }
+.personal-preview { display:grid; gap:8px; justify-items:start; margin-top:16px; font-size:13px; }
+.personal-preview p { margin:0; }

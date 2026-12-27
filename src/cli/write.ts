@@ -82,6 +82,7 @@ async function main(): Promise<void> {
       projectId = project.id; jobId = job.id;
       store.setModelBudget(projectId, jobId, config.budget);
     } else if (options.resume) {
+      if (store.hasWritingRoute(projectId, jobId)) throw new Error('RESUME_IN_WORKBENCH');
       const job = store.getJob(projectId, jobId);
       if (['paused', 'blocked', 'queued'].includes(job.status)) store.setModelBudget(projectId, jobId, config.budget);
       if (['paused', 'blocked'].includes(job.status)) store.resumeJob(projectId, jobId);

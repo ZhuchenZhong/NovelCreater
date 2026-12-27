@@ -3,7 +3,7 @@
   <h1>NovelCreater</h1>
   <p>写长篇小说的本地工作台。书稿存在自己的电脑上，写作和审稿用自己选的模型。</p>
   <p>
-    <a href="https://github.com/ZhuchenZhong/NovelCreater/releases/download/v0.1.0/NovelCreater-0.1.0-win-x64.zip"><strong>下载 Windows x64 版 v0.1.0</strong></a> ·
+    <a href="https://github.com/ZhuchenZhong/NovelCreater/releases/download/v0.2.0/NovelCreater-0.2.0-win-x64.zip"><strong>下载 Windows x64 版 v0.2.0</strong></a> ·
     <a href="https://zhuchenzhong.github.io/NovelCreater/">跟着示例写第一章</a> ·
     <a href="https://github.com/ZhuchenZhong/NovelCreater/issues/new/choose">反馈问题</a>
   </p>
@@ -13,7 +13,7 @@
   </p>
 </div>
 
-![《山海邮局》示例稿。选中第 2 章后，右栏显示修订会复核第 2 至 3 章](docs/guide/images/writing.png)
+![《山海邮局》第 2 章。正文标出了钥匙藏在哪里，右侧可以对照原句和修改建议](docs/guide/images/suggestion.png)
 
 <details>
   <summary>目录</summary>
@@ -36,7 +36,9 @@
 
 第二章里，陆青把钥匙放进上衣口袋。如果改成放进挎包，第三章里她又该从哪儿掏出钥匙？
 
-在 NovelCreater 里，选中原句，写下修改要求。工作台会从这一章开始复核后文。整批修订通过后，再打开「版本记录」，就能把新旧两稿放在一起读。
+可以先在[草稿](docs/guide/writing.md#draft)里改那句话，或者选中它让模型试改。点「写入草稿」后，读者看到的正式稿还没变。
+
+等你决定用挎包，再[送审并复核后文](docs/guide/writing.md#revise)。整批通过后，第二章和第三章一起更新。「版本记录」里还能找到原稿。
 
 上图是虚构的《山海邮局》。写自己的书，可以从一段构思开始，也可以接着写已有的 TXT 或 Markdown 稿件。
 
@@ -52,7 +54,9 @@ Windows 10 或 11 x64 和浏览器。首次启动需要联网。程序包自带 
 
 ### 安装
 
-[下载 Windows 版](https://github.com/ZhuchenZhong/NovelCreater/releases/latest)时，选 **Assets** 里的 `NovelCreater-版本号-win-x64.zip`。解压后双击 `Start.cmd`，浏览器会自动打开书架。写作时请保留启动窗口，可以最小化。
+[下载 Windows 版](https://github.com/ZhuchenZhong/NovelCreater/releases/download/v0.2.0/NovelCreater-0.2.0-win-x64.zip)，完整解压后双击 `Start.cmd`。浏览器会自动打开书架。写作时请保留启动窗口，可以最小化。
+
+已在用 v0.1.0 的 Windows 版，可以从侧栏打开「软件更新」，点「检查更新」和「下载更新」。等到「已准备好」，再[从原来的入口重启](https://zhuchenzhong.github.io/NovelCreater/updates/#upgrade)。
 
 [书架没打开](docs/guide/updates.md#startup) · [找不到以前的书](docs/guide/backup.md#library) · [校验下载文件](docs/guide/updates.md#install)
 
@@ -83,7 +87,9 @@ npm run app
 3. 「本次章节数」填 1。展开「预算设置」，[设好请求上限](docs/guide/models.md#budget)，再点「开始写作」。
 4. 等到「本批完成」，在「稿件」里打开第 1 章。接下来可以[改稿或导出正文](docs/guide/writing.md)。
 
-书稿、设定和历史版本保存在本机。建书、阅读和备份都不用模型。写作和审稿会把所需内容发给所选服务，可能消耗订阅额度或产生 API 费用。一章往往要请求多次。
+建书、阅读、手改草稿和备份都在本机完成。请求模型写作、改稿或审稿时，所需的内容会发给对应服务商，可能消耗订阅额度或产生 API 费用。一章往往要请求多次。
+
+想[先看开书设计再写正文](docs/guide/models.md#stages)，开始前勾选「开书设计完成后暂停」。换电脑时，除了作品备份，记得带上[草稿、书签和批注](docs/guide/backup.md#personal)。
 
 退出前请先暂停正在运行的任务，再回启动窗口按 Enter。只关网页，任务还会继续。
 
@@ -91,7 +97,7 @@ npm run app
 
 ## 路线图
 
-接下来会用更长的稿件检查人物和时间线能否前后吻合，改进写作中断后的恢复流程。已发布的改动见 [CHANGELOG](CHANGELOG)。
+v0.2.0 加入了正文编辑、跨章连读、选段改稿和分阶段用量。接下来会继续测试长篇作品的阅读和修订，再评估如何在同一本书里试写不同的剧情。各版本进展见 [CHANGELOG](CHANGELOG)。
 
 ## 参与贡献
 

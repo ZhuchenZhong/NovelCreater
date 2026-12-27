@@ -20,7 +20,8 @@
 .md-typeset code { overflow-wrap: anywhere; }
 
 .md-typeset p > a[id]:only-child { display: block; scroll-margin-top: 3.45rem; }
-.md-typeset p > img { display: block; margin: 1em auto; max-width: 100%; height: auto; }
+.md-typeset p > a:has(> img:only-child) { display: block; margin: 1em auto; cursor: zoom-in; }
+.md-typeset p > img, .md-typeset p > a > img { display: block; margin-inline: auto; max-width: 100%; height: auto; }
 .md-typeset img[src$="/budget.png"] { max-height: 32rem; width: auto; }
 @media (max-width: 38rem) {
   .md-typeset table:not([class]) :is(td, th) { padding: .6em .68em; min-width: 0; line-height: 1.65; }

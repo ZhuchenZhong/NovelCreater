@@ -1,7 +1,7 @@
 {
   "name": "novelcreater-workbench",
   "license": "MIT",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -21,6 +21,8 @@
     "test:received-results-ui": "node test/received-results-ui.mjs",
     "test:copilot-ui": "node test/copilot-ui.mjs",
     "test:revision-ui": "node test/revision-ui.mjs",
+    "test:author-ui": "node test/author-ui.mjs",
+    "test:stages-ui": "node test/stages-ui.mjs",
     "test:extensions-ui": "node test/extensions-ui.mjs",
     "test:backup-ui": "node test/backup-ui.mjs",
     "test:manuscript-ui": "node test/manuscript-ui.mjs",

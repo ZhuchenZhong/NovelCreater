@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { chapterDiff } from '../src/chapter-diff.ts';
+import { changeExcerpt, chapterDiff, selectionDiff } from '../src/chapter-diff.ts';
 
 const graphemes = new Intl.Segmenter('zh', { granularity: 'grapheme' });
 
@@ -58,4 +58,31 @@ test('500 reproducible comparisons keep supplementary characters, combining mark
     for (let j = 0; j < 5; j++) after.splice(next(after.length + 1), next(4), token());
     compare(before.join(''), after.join(''));
   }
+});
+
+test('selection review keeps a short Chinese phrase together but leaves punctuation and separate actions alone', () => {
+  const quote = '她把钥匙放进上衣口袋，沿石阶上山。';
+  const suggestion = '她把钥匙收进挎包内袋，踩石阶上山。';
+  const diff = selectionDiff(quote, suggestion);
+  assert.equal(diff.count, 2);
+  assert.deepEqual(changeExcerpt(diff.runs, 1, '潮水刚退。', '下一句。'), {
+    change: 1, left: '放进上衣口', right: '收进挎包内', prefix: '她把钥匙', suffix: '袋，沿石阶上山。',
+  });
+  const second = changeExcerpt(diff.runs, 2, '', '她停了。');
+  assert.equal(second.suffix, '石阶上山。');
+  assert.equal(changeExcerpt(diff.runs, 2, '', '', { 1: 'use' }).prefix, '她把钥匙收进挎包内袋，');
+  assert.equal(diff.runs.map(item => item.left).join(''), quote);
+  assert.equal(diff.runs.map(item => item.right).join(''), suggestion);
+  assert.equal(selectionDiff('甲，乙', '丙，丁').count, 2);
+  assert.equal(selectionDiff('甲', '前甲后').count, 2);
+  assert.equal(changeExcerpt([], 1, '', ''), null);
+});
+
+test('selection excerpts stop at the sentence boundary and retain complete graphemes', () => {
+  const { runs } = selectionDiff('灯', '船');
+  const from = '👩‍💻'.repeat(16), to = '𠮷'.repeat(16);
+  const part = changeExcerpt(runs, 1, '旧句。那' + from, to + '。下一句');
+  assert.equal(part.prefix, '…' + from);
+  assert.equal(part.suffix, to + '…');
+  assert.equal(changeExcerpt(runs, 1, '海上\r\n有一盏', '亮着！我看见了').suffix, '亮着！');
 });

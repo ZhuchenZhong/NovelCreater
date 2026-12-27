@@ -1,4 +1,6 @@
 import { isLocalConnection, type LocalModelConnections } from './local-models.js';
+import { AuthorDesk, publishedSource, findPassages } from './author-desk.js';
+import { personalFileLimit } from './desk-transfer.js';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { createReadStream } from 'node:fs';
@@ -8,7 +10,8 @@ import { extname, isAbsolute, relative, resolve } from 'node:path';
 import type { NovelStoreApi } from '../core/store-api.js';
 import type { NovelJob } from '../core/types.js';
 import { DomainError } from '../core/domain.js';
-import { validateModelBudget, type ModelBudget } from '../core/model-usage.js';
+import { selectionPrefix } from '../core/selection.js';
+import { totalStageUsage, validateModelBudget, type ModelBudget } from '../core/model-usage.js';
 import { JobRunner, type WritingSession } from './job-runner.js';
 import type { ConnectionStore } from './connection-store.js';
 import type { ChatGptHost } from './chatgpt-host.js';
@@ -55,6 +58,13 @@ import { bookCompletionConnectionRecovery } from './book-completion-connection-r
 import { Updates } from '../updates/service.js';
 
 const messages: Record<string, string> = {
+  DESK_CHANGED: '正式稿已变化，请刷新后核对版本。当前草稿仍可下载。',
+  DESK_CONFLICT: '另一个窗口保存了新版本。请先下载当前草稿，再读取新版本。',
+  DESK_MARK_LIMIT: '本书已有 2000 条书签和批注，请先整理旧记录。',
+  DESK_PREVIEW_CHANGED: '检查后书库有改动，请重新选择文件。',
+  DESK_WRONG_BOOK: '这个文件属于另一本书。请先用作品备份恢复原书。',
+  DESK_FORMAT: '文件格式或原文引用有误。请使用从“草稿与标记”下载的 JSON。',
+  DESK_TOO_LARGE: '一份文件最多 32 MiB、1 万份草稿和 2000 条标记。可在草稿列表逐章下载。',
   LOCAL_CODEX_MISSING: '找不到 Codex。请安装 Codex CLI，或用 NOVEL_CODEX_EXE 指定 codex.exe 后重启。',
   LOCAL_CODEX_SIGNIN: '请先在本机 Codex 登录 ChatGPT，再重新连接。',
   LOCAL_COPILOT_SIGNIN: '请先在本机 Copilot CLI 登录 GitHub，再重新连接。',
@@ -232,7 +242,7 @@ const messages: Record<string, string> = {
   'cleanup-unconfirmed': '资料程序未能确认停止，请检查本机进程。', EXTENSION_DRAIN_FAILED: '资料调用未能确认完成记录或清理，任务已停止。',
 };
 const notFound = new Set(['BOOK_REPAIR_TARGET_NOT_FOUND', 'MODEL_SUBMISSION_NOT_FOUND', 'MATERIAL_NOT_FOUND', 'MATERIAL_SCOPE_NOT_FOUND', 'BILLING_REQUEST_NOT_FOUND', 'CANON_SCOPE_NOT_FOUND', 'PROJECT_NOT_FOUND', 'JOB_NOT_FOUND', 'CHAPTER_NOT_FOUND', 'CONNECTION_NOT_FOUND', 'NOT_FOUND', 'EXTENSION_NOT_FOUND', 'EXTENSION_ARTIFACT_NOT_FOUND', 'RESTORE_POINT_NOT_FOUND', 'MANUSCRIPT_NOT_FOUND', 'IMPORT_NOT_FOUND']);
-const conflict = new Set(['CREATION_CONFLICT', 'MATERIAL_RESOLUTION_BUSY', 'MATERIAL_VERSION_CONFLICT', 'MATERIAL_INSPECTION_CHANGED', 'BILLING_RECONCILIATION_BUSY', 'BILLING_RECONCILIATION_UNAVAILABLE', 'BILLING_REQUEST_CONFLICT', 'BILLING_OBSERVATION_CONFLICT', 'BILLING_GENERATION_CONFLICT', 'BILLING_GENERATION_MISMATCH', 'BILLING_SOURCE_MISMATCH', 'JOB_EXISTS', 'JOB_BUSY', 'JOB_TERMINAL', 'JOB_NOT_RESUMABLE', 'CONNECTION_IN_USE', 'MODEL_BUDGET_LOCKED', 'CONNECTION_CONFLICT', 'REVISION_CONFLICT', 'REVISION_BASIS_CHANGED', 'EXTENSION_VERSION_CONFLICT', 'BACKUP_CONFLICT', 'BACKUP_PROJECT_EXISTS', 'BACKUP_PROJECT_CONFLICT', 'BACKUP_ID_CONFLICT', 'PROJECT_ARCHIVED', 'RECOVERY_CONFLICT']);
+const conflict = new Set(['DESK_CHANGED', 'DESK_CONFLICT', 'CREATION_CONFLICT', 'MATERIAL_RESOLUTION_BUSY', 'MATERIAL_VERSION_CONFLICT', 'MATERIAL_INSPECTION_CHANGED', 'BILLING_RECONCILIATION_BUSY', 'BILLING_RECONCILIATION_UNAVAILABLE', 'BILLING_REQUEST_CONFLICT', 'BILLING_OBSERVATION_CONFLICT', 'BILLING_GENERATION_CONFLICT', 'BILLING_GENERATION_MISMATCH', 'BILLING_SOURCE_MISMATCH', 'JOB_EXISTS', 'JOB_BUSY', 'JOB_TERMINAL', 'JOB_NOT_RESUMABLE', 'CONNECTION_IN_USE', 'MODEL_BUDGET_LOCKED', 'CONNECTION_CONFLICT', 'REVISION_CONFLICT', 'REVISION_BASIS_CHANGED', 'EXTENSION_VERSION_CONFLICT', 'BACKUP_CONFLICT', 'BACKUP_PROJECT_EXISTS', 'BACKUP_PROJECT_CONFLICT', 'BACKUP_ID_CONFLICT', 'PROJECT_ARCHIVED', 'RECOVERY_CONFLICT']);
 for (const code of ['CREATION_RESTART_CONFLICT', 'CREATION_RESTART_UNAVAILABLE', 'CREATION_RESTART_REQUIRED', 'CREATION_RESTART_OWNER']) conflict.add(code);
 Object.assign(messages, {
   INVALID_CREATION_RESTART: '请填写完整的新要求，并确认本次采用的材料版本。',
@@ -315,6 +325,7 @@ function pageQuery(request: IncomingMessage) {
   return { offset: integer('offset', 0), limit: integer('limit', 40_000) };
 }
 export interface WorkbenchOptions {
+  desk?: AuthorDesk;
   updates?: Updates;
   store: NovelStoreApi; connections: ConnectionStore; webRoot?: string; port?: number; allowFixture?: boolean;
   imageConnections?: ImageConnectionStore;
@@ -334,6 +345,7 @@ export interface WorkbenchOptions {
 /** Local process access guard, not a user/account system. Credentials never enter GET responses. */
 export async function startWorkbench(options: WorkbenchOptions) {
   const { store, connections } = options;
+  const desk = options.desk ?? new AuthorDesk();
   const updates = options.updates ?? new Updates();
   const cancellableRead = async <T>(response: ServerResponse, operation: (signal: AbortSignal) => Promise<T>): Promise<T> => {
     const stop = new AbortController(), disconnected = () => stop.abort(); response.once('close', disconnected);
@@ -383,7 +395,7 @@ export async function startWorkbench(options: WorkbenchOptions) {
     get: id => chatgpt.host.connections.get(id), createSession: (id, signal) => chatgpt.createSession(id, signal),
   } : undefined, copilot ? {
     get: id => copilot.host.connections.get(id), createSession: (id, signal) => copilot.createSession(id, signal),
-  } : undefined, options.extensions?.factory, options.localModels);
+  } : undefined, options.extensions?.factory, options.localModels, desk);
   const imageRunner = options.imageConnections ? new ImageRunner(store, connections, options.imageConnections,
     chatgpt?.createImageDirector ? { get: id => chatgpt.host.connections.get(id), createDirector: (connection, hooks, signal) => chatgpt.createImageDirector!(connection, hooks, signal) } : undefined,
     copilot?.createImageDirector ? { get: id => copilot.host.connections.get(id), createDirector: (connection, hooks, signal) => copilot.createImageDirector!(connection, hooks, signal) } : undefined) : undefined;
@@ -682,7 +694,30 @@ export async function startWorkbench(options: WorkbenchOptions) {
     const match = /^\/api\/projects\/([^/]+)(?:\/(.*))?$/u.exec(path);
     if (!match) throw new DomainError('NOT_FOUND', 'Unknown route.');
     const projectId = match[1]!, rest = match[2] ?? '';
-    if (method === 'POST' && (/^(jobs|revisions|network\/revisions|book-reviews|book-completions|manuscripts\/import)$/u.test(rest)
+    if (rest === 'desk' && method === 'GET') { json(response, 200, desk.index(store, projectId)); return; }
+    if (rest === 'desk/collections' && method === 'GET') { json(response, 200, desk.collections(store, projectId)); return; }
+    if (rest === 'desk/import' && method === 'POST') {
+      json(response, 200, desk.import(store, projectId, await body(request, personalFileLimit + 1024))); return;
+    }
+    const history = /^desk\/history\/([^/]+)\/([1-9]\d*)$/u.exec(rest);
+    if (history && method === 'GET') {
+      json(response, 200, store.getWritingEntry(projectId, history[1]!, Number(history[2]))); return;
+    }
+    const documentMatch = /^desk\/(draft|source)\/([^/]+)$/u.exec(rest);
+    if (documentMatch && method === 'GET') {
+      const source = documentMatch[2]!;
+      json(response, 200, documentMatch[1] === 'draft' ? desk.draft(store, projectId, source) : publishedSource(store, projectId, source)); return;
+    }
+    if (method === 'POST' && rest.startsWith('desk/')) {
+      const input = await body(request, 650_000);
+      if (rest === 'desk/download') { json(response, 200, desk.download(store, projectId, input)); return; }
+      if (rest === 'desk/draft') { json(response, 200, desk.save(store, projectId, input)); return; }
+      if (rest === 'desk/mark') { json(response, 201, desk.mark(store, projectId, input)); return; }
+      if (rest === 'desk/unmark') { json(response, 200, desk.removeMark(store, projectId, input)); return; }
+      if (rest === 'desk/search') { json(response, 200, findPassages(store, projectId, input)); return; }
+      throw new DomainError('NOT_FOUND', 'Unknown workspace operation.');
+    }
+    if (method === 'POST' && (/^(jobs|revisions|selections|network\/revisions|book-reviews|book-completions|manuscripts\/import)$/u.test(rest)
       || /^(jobs|book-reviews|book-completions)\/[^/]+\/(resume|retry-repair-verification)$/u.test(rest))) {
       structurePlanRunner.assertProjectIdle(projectId); materialApplicationRunner.assertProjectIdle(projectId); materialUpdateRunner.assertProjectIdle(projectId);
     }
@@ -813,13 +848,17 @@ export async function startWorkbench(options: WorkbenchOptions) {
       if (response.destroyed) throw new DomainError('CANCELLED', 'Reading import cancelled.');
       json(response, 201, { package: readings.import(projectId, input, request.headers['x-novel-reading'] as string | undefined) }); return;
     }
-    const reading = /^reading\/packages\/([^/]+)(?:\/(reader|moderator|reviews))?$/u.exec(rest);
+    const reading = /^reading\/packages\/([^/]+)(?:\/(reader|moderator|reviews|sample))?$/u.exec(rest);
     if (reading && method === 'DELETE' && !reading[2]) { readings.release(projectId, reading[1]!); json(response, 200, { released: true }); return; }
     if (reading && method === 'GET' && (reading[2] === 'reader' || reading[2] === 'moderator')) {
       const result = readings.download(projectId, reading[1]!, reading[2]);
       response.writeHead(200, { 'Content-Type': result.type, 'Content-Disposition': attachment(result.filename),
         'Content-Length': Buffer.byteLength(result.text), 'Cache-Control': 'no-store' });
       response.end(result.text); return;
+    }
+    if (reading && method === 'POST' && reading[2] === 'sample') {
+      const input = await body(request, 4096); shape(input, ['sampleId', 'source']);
+      json(response, 200, readings.sample(projectId, reading[1]!, input.sampleId, input.source)); return;
     }
     if (reading && method === 'POST' && reading[2] === 'reviews') {
       const input = await body(request, 8 * 1024 * 1024 + 1024); shape(input, ['reviews']);
@@ -984,6 +1023,7 @@ export async function startWorkbench(options: WorkbenchOptions) {
     if (!rest && method === 'GET') {
       const plan = store.getActivePlan(projectId);
       json(response, 200, { project: projectSummary(store.getProject(projectId)), archive: store.getProjectArchiveState(projectId), restoration: store.getRestorationState(projectId), canon: store.getCanon(projectId),
+        writingPreferences: desk.writing(store, projectId),
         creationSummary: creationSummary(store.getProjectCreation(projectId)),
         activeDesignRef: store.getCurrentCreationDesignRef(projectId),
         planningCoverage: store.getPlanningCoverageView(projectId),
@@ -1054,17 +1094,32 @@ export async function startWorkbench(options: WorkbenchOptions) {
       json(response, 200, { filename: `${safeTitle}.txt`, text: `${project.title}\n\n${chapters.map(c => `第 ${c.chapter} 章\n\n${c.text}`).join('\n\n')}\n` }); return;
     }
     if (rest === 'jobs' && method === 'POST') {
-      const input = await body(request); shape(input, ['connectionId', 'targetChapters', 'budget'], ['pauseAfterChapter']);
+      const input = await body(request); shape(input, ['connectionId', 'targetChapters', 'budget'], ['pauseAfterChapter', 'planningId', 'reviewId', 'pauseAfterDesign']);
+      if (input.pauseAfterDesign !== undefined && typeof input.pauseAfterDesign !== 'boolean') throw new DomainError('INVALID_INPUT', 'Invalid design checkpoint.');
+      for (const id of [input.planningId, input.reviewId]) if (id !== undefined && (typeof id !== 'string' || !id.trim() || id.length > 200))
+        throw new DomainError('INVALID_CONNECTION', 'Invalid stage model.');
       if (input.pauseAfterChapter !== undefined && typeof input.pauseAfterChapter !== 'boolean') throw new DomainError('INVALID_INPUT', 'Invalid chapter checkpoint.');
       if (typeof input.connectionId !== 'string') throw new DomainError('INVALID_CONNECTION', 'Missing connection.');
       validateModelBudget(input.budget);
-      json(response, 201, { job: publicJob(runner.start(projectId, input.connectionId, input.targetChapters as number, input.budget, input.pauseAfterChapter)) }); return;
+      json(response, 201, { job: publicJob(runner.start(projectId, input.connectionId, input.targetChapters as number, input.budget, input.pauseAfterChapter, {
+        planningId: input.planningId as string | undefined, reviewId: input.reviewId as string | undefined, pauseAfterDesign: input.pauseAfterDesign,
+      })) }); return;
+    }
+    if (rest === 'selections' && method === 'POST') {
+      const input = await body(request, 48_000);
+      shape(input, ['connectionId', 'budget', 'selection']);
+      if (typeof input.connectionId !== 'string') throw new DomainError('INVALID_CONNECTION', 'Missing connection.');
+      validateModelBudget(input.budget);
+      const selection = desk.selection(store, projectId, input.selection);
+      const job = runner.revise(projectId, { chapter: selection.chapter, expectedCandidateId: selection.source,
+        instruction: selectionPrefix + JSON.stringify(selection), connectionId: input.connectionId, budget: input.budget });
+      json(response, 201, { job: publicJob(job) }); return;
     }
     if (rest === 'revisions' && method === 'POST') {
       const input = await body(request);
       shape(input, ['chapter', 'expectedCandidateId', 'instruction', 'connectionId', 'budget'], ['replacementText']);
       if (typeof input.connectionId !== 'string') throw new DomainError('INVALID_CONNECTION', 'Missing connection.');
-      if (typeof input.expectedCandidateId !== 'string' || typeof input.instruction !== 'string' ||
+      if (typeof input.expectedCandidateId !== 'string' || typeof input.instruction !== 'string' || input.instruction.startsWith(selectionPrefix) ||
         (input.replacementText !== undefined && typeof input.replacementText !== 'string')) throw new DomainError('INVALID_REVISION', 'Invalid revision request.');
       validateModelBudget(input.budget);
       json(response, 201, { job: publicJob(runner.revise(projectId, input as unknown as Parameters<JobRunner['revise']>[1])) }); return;
@@ -1093,10 +1148,14 @@ export async function startWorkbench(options: WorkbenchOptions) {
         sequence: amendmentEvent.sequence, originReceiptId: amendmentEvent.data.originReceiptId, attempt: amendmentEvent.data.attempt,
         ...(typeof amendmentEvent.data.receiptId === 'string' ? { receiptId: amendmentEvent.data.receiptId } : {}),
       } : null;
+      const usageByStage = store.getStageUsage(projectId, jobId), usage = totalStageUsage(usageByStage);
       json(response, 200, { job: { ...publicJob(job), activity: publicActivity(job, creation) },
         creation: { mode: creation.mode, state: creationSummary(creation.state), design: creation.design ?? null },
-        connectionId: store.getJobConnectionId(projectId, jobId), recovery: recoverySummary(projectId, jobId), import: store.getJobImport(projectId, jobId), importExpectedFence: job.fence, usage: store.getModelUsage(projectId, jobId), budget: store.getModelBudget(projectId, jobId),
+        writingRoute: desk.writing(store, projectId, jobId), usageByStage, usage,
+        ...(usage.pendingRequests && runner.isActive(jobId) ? { activeModel: store.activeModel(projectId, jobId) } : {}),
+        connectionId: store.getJobConnectionId(projectId, jobId), recovery: recoverySummary(projectId, jobId), import: store.getJobImport(projectId, jobId), importExpectedFence: job.fence, budget: store.getModelBudget(projectId, jobId),
         events, planningAmendment, networkRevisionSourceHash: store.getNetworkRevisionSourceHash(projectId, jobId), candidate: candidateId ? store.getCandidate(projectId, candidateId) : null, candidateAccepted, candidateStatus,
+        ...(job.revision?.selection ? { selection: store.selectionProposal(projectId, jobId) } : {}),
         checks: candidateId ? store.getChecks(projectId, candidateId) : [], active: runner.isActive(jobId),
         recoverable: creation.state?.status !== 'blocked' && job.reason !== 'planning-amendment-attempt-limit' && !store.getProjectArchiveState(projectId).archived && !runner.isActive(jobId) && (['queued', 'paused', 'blocked'].includes(job.status) || (job.status === 'running' && job.leaseUntil !== null && job.leaseUntil <= Date.now())) }); return;
     }
@@ -1202,6 +1261,7 @@ export async function startWorkbench(options: WorkbenchOptions) {
     await Promise.all([run(() => runner.close()), run(() => imageRunner?.close()), run(() => bookReviewRunner.close())]);
     await Promise.allSettled([...controls]);
     while (requests.size) await Promise.allSettled([...requests]);
+    if (!options.desk) desk.close();
     await run(() => copilot?.host.drain()); await run(() => manuscripts.close());
     await backupsStopped; await materialsStopped; await coversStopped; await extensionsStopped; await updatesStopped;
     if (failures.length) throw failures[0];

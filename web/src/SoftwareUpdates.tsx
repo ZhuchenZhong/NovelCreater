@@ -71,6 +71,11 @@ export default function SoftwareUpdates({ close }: { close: () => void }) {
       </div>
       {status?.state === 'downloading' && <progress value={status.received} max={status.bytes} aria-label="下载进度"/>}
       {status?.state === 'ready' && <p>在启动窗口按 Enter 退出，重新打开后启用新版。</p>}
+      {status?.current === '0.2.0' && <section className="update-changes" aria-label="这一版的变化">
+        <p><strong>编辑正文</strong>　选中几句话就能改稿。修改先存进草稿，送审通过后才替换正式稿。</p>
+        <p><strong>跨章阅读</strong>　打开“连读”接着往下看。按 Ctrl + Shift + F 搜索全书，点审稿引文回到原句。</p>
+        <p><strong>开书与用量</strong>　设计通过后可以先停一停。规划、正文和审稿可以各选模型，共用本批预算。</p>
+      </section>}
       <footer>
         <a href={status?.latest ? releases + '/tag/v' + status.latest : releases} target="_blank" rel="noopener noreferrer">
           {status?.state === 'available' && !status.portable ? '到 GitHub 下载' : '更新日志'} <ArrowUpRight size={14}/>

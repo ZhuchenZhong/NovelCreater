@@ -1,4 +1,5 @@
 import { LocalModelConnections, localAccountFactory } from './local-models.js';
+import { AuthorDesk } from './author-desk.js';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { NovelStore } from '../core/store.js';
@@ -16,7 +17,7 @@ import { CopilotConnectionStore } from './copilot-connections.js';
 import { createCopilotWorkbench } from './copilot-workbench.js';
 import { ExtensionHost } from './extension-host.js';
 import { ExtensionSecretStore } from './extension-secrets.js';
-import { inspectLocalData, prepareDataDirectory } from './local-data.js';
+import { AUTHOR_DESK_FORMAT, inspectLocalData, prepareDataDirectory } from './local-data.js';
 import { acquireDataDirectoryLease } from './data-directory-lease.js';
 import { createMigrationCheckpoint } from './local-checkpoint.js';
 
@@ -60,7 +61,8 @@ export async function startLocalWorkbench(options: LocalWorkbenchOptions) {
       copilot = createCopilotWorkbench(store, copilotAuth, copilotConnections, extensions.factory);
       const host = copilot.host; cleanup.push(async () => { host.close(); await host.drain(); });
     }
-    const app = await startWorkbench({ store, connections, localModels, imageConnections, webRoot: options.webRoot, port: options.port, extensions, chatgpt, ...(copilot ? { copilot } : {}) });
+    const desk = new AuthorDesk(resolve(dataDir, AUTHOR_DESK_FORMAT.filename)); cleanup.push(() => desk.close());
+    const app = await startWorkbench({ store, connections, desk, localModels, imageConnections, webRoot: options.webRoot, port: options.port, extensions, chatgpt, ...(copilot ? { copilot } : {}) });
     cleanup.push(() => app.close());
     return { url: app.url, dataDir, inspection, checkpoint, close };
   } catch (error) {

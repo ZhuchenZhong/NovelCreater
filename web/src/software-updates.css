@@ -10,6 +10,8 @@
 .software-updates a { color: var(--muted); text-decoration: none; font-size: 13px; gap: 2px; min-height: 36px; }
 .software-updates a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .software-updates footer button { min-height: 36px; }
+.software-updates .update-changes { border-top: 1px solid var(--line); padding-top: 15px; display: grid; gap: 10px; font-size: 13px; }
+.software-updates .update-changes strong { color: var(--ink); font-weight: 550; }
 @media (max-width: 360px) {
   .software-updates footer button { padding-inline: 10px; }
 }

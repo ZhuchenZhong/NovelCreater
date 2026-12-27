@@ -11,7 +11,7 @@ git clone https://github.com/ZhuchenZhong/NovelCreater.git
 Set-Location NovelCreater
 ```
 
-默认检出 `main`。复现本指南的正式版时，在安装依赖之前执行 `git switch --detach v0.1.0`。准备贡献时，请按[贡献指南](https://github.com/ZhuchenZhong/NovelCreater/blob/main/CONTRIBUTING.md)在自己的 Fork 中从 `develop` 建分支。
+默认检出 `main`。复现本指南的正式版时，在安装依赖之前执行 `git switch --detach v0.2.0`。准备贡献时，请按[贡献指南](https://github.com/ZhuchenZhong/NovelCreater/blob/main/CONTRIBUTING.md)在自己的 Fork 中从 `develop` 建分支。
 
 ```powershell
 npm ci --ignore-scripts --no-audit --no-fund
@@ -39,11 +39,68 @@ npm run build
 node --test --test-concurrency=2 --test-timeout=60000 test/portable-launcher.test.mjs test/github-updates.test.mjs
 ```
 
-`npm test` 重新构建后端并运行 `test/*.test.mjs`，默认单项超时为 20000 毫秒。部分完整审读和恢复用例耗时较长，有些用例需要特定平台或另行准备的历史样本。遇到超时，先查看报告里的用例名，区分超时、断言失败和跳过。例如，用下面的命令单独复查备份恢复。
+`npm test` 会重新构建后端，最多同时跑 3 个测试文件。单项默认限时 20 秒，长流程另有限时。想单独复查备份导入、同书替换和撤回，构建后运行下面的命令。
 
 ```powershell
-node --test --test-concurrency=1 --test-timeout=60000 test/project-backups-http.test.mjs
+node --test --test-timeout=20000 test/project-backups-http.test.mjs
 ```
+
+### 验证编辑、连读和分阶段写作
+
+在 v0.2.0 源码根目录构建前后端。以下测试使用临时书库、离线样稿和本机 Microsoft Edge，不需要登录写作账号。
+
+```powershell
+npm run build
+npm run build:web
+node --test test/author-desk.test.mjs test/writing-route.test.mjs web/test/chapter-diff.test.mjs
+npm --prefix web run test:author-ui
+npm --prefix web run test:stages-ui
+```
+
+`test:author-ui` 默认建 15 章，还会把作品和草稿迁到另一个空书库。要单独检查长篇滚动、回读和重新打开的位置，可以改用 200 章的样稿。
+
+```powershell
+$previous = $env:NOVEL_UI_LONG
+try {
+    $env:NOVEL_UI_LONG = '1'
+    npm --prefix web run test:author-ui
+} finally {
+    $env:NOVEL_UI_LONG = $previous
+}
+```
+
+### 单独运行材料更新测试
+
+刚克隆的仓库会跳过 7 项。两项 HTTP 测试耗时较长，另外 5 项需要旧版留下的记录。两组都用模拟回复，不需要模型账号。先构建后端，在仓库根目录新开 PowerShell。测完关闭窗口，这些设置就不会影响下次运行。
+
+**改写和合章**可以直接跑。测试会启动本机 HTTP 服务，改写限时 30 分钟，合章限时 40 分钟。
+
+```powershell
+$env:NOVEL_MATERIAL_REWRITE_HTTP = '1'
+$env:NOVEL_MATERIAL_STRUCTURE_HTTP = '1'
+$files = @('test/material-update-http.test.mjs', 'test/material-application-structure.test.mjs')
+$cases = 'HTTP existing manuscript material update|material v2 merges chapters'
+node --test --test-concurrency=1 --test-timeout=20000 --test-name-pattern=$cases @files
+```
+
+**回放旧版记录**需要下面 4 个文件，两项改写测试共用一份。原始样本不随仓库分发。把文件放在同一个文件夹里，将示例中的 `.local\material-recordings` 换成这个文件夹的路径。
+
+- `material-application-plan-empty-complete45.json`
+- `material-application-plan-rewrite-complete44.json`
+- `sealed-schema43.json`
+- `pending-verification45.json`
+
+```powershell
+$env:NOVEL_MATERIAL_ARCHIVE_DIR = (Resolve-Path -LiteralPath '.local\material-recordings' -ErrorAction Stop).Path
+$files = @(
+    'test/material-application-adoption-empty.test.mjs'
+    'test/material-application-adoption.test.mjs'
+    'test/material-application-verify-retry.test.mjs'
+)
+node --test --test-concurrency=1 --test-timeout=20000 --test-name-pattern='recorded|material verification retries' @files
+```
+
+指定目录后，缺文件或 SHA-256 校验不符都会报错，自己的书稿或备份不能代替样本。`v0.1.0` 标签还没有统一的样本目录选项，复查该版本时以用例里的路径和开关为准。
 
 <a id="docs"></a>
 

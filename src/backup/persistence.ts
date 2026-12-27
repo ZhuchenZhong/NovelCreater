@@ -39,6 +39,7 @@ import { validateBookCompletionArchive, restoreBookCompletions, pauseBookComplet
 import { BOOK_REVIEW_TABLES } from '../book-closure/task-schema.js';
 import { requireCoverFileApi, verifyArchivedCovers } from './validate-covers.js';
 import { migrateLegacyCreationJobs } from '../creation/persistence.js';
+import { withHistoryReplay } from '../core/history-replay.js';
 import { MATERIAL_UPDATE_PORTABLE_TABLES, MATERIAL_UPDATE_RETAINED_TABLES } from '../creation/material-update-task-schema.js';
 import { MATERIAL_APPLICATION_TABLES, MATERIAL_APPLICATION_RETAINED_TABLES } from '../creation/material-application-schema.js';
 import { MATERIAL_APPLICATION_PLAN_PORTABLE_TABLES, MATERIAL_APPLICATION_PLAN_RETAINED_TABLES } from '../creation/material-application-plan-schema.js';
@@ -55,7 +56,7 @@ import { STRUCTURE_WRITING_TABLES } from '../narrative/structure-writing-schema.
 import { STRUCTURE_PLAN_PORTABLE_TABLES, STRUCTURE_PLAN_RETAINED_TABLES } from '../narrative/structure-plan-schema.js';
 import { validateStructurePlanArchive, restoreStructurePlans, pauseStructurePlansForArchive } from '../narrative/structure-plan-persistence.js';
 import { createStructurePlanReadHost } from '../narrative/structure-plan-store-host.js';
-import { loadStructureRevisionWriter, validateStructureRevisionArchive, withStructureRevisionReplay } from '../narrative/structure-revision-persistence.js';
+import { loadStructureRevisionWriter, validateStructureRevisionArchive } from '../narrative/structure-revision-persistence.js';
 import { validateStructureWritingArchive } from '../narrative/structure-writing-persistence.js';
 import { createStructureWritingArchiveHost } from './validate-structure-writing.js';
 import { loadCreativeDesign } from '../creation/design-storage.js';
@@ -447,7 +448,7 @@ export class BackupPersistence {
       const images = await verifyArchivedImageOutputs(stage, archive.projectId, options, deadline);
       const covers = await verifyArchivedCovers(stage, archive.projectId, options, deadline);
       const validationDb = stage;
-      withStructureRevisionReplay(validationDb, () => {
+      withHistoryReplay(validationDb, () => {
         this.validateContent(validationDb, archive, materials, images, covers);
         validateCanonArchive(validationDb, archive.projectId); validatePlanningCoverageArchive(validationDb, archive.projectId, archive.schema);
       });
@@ -621,7 +622,7 @@ export class BackupPersistence {
       validateMaterialArchiveSchema(stage, archive.projectId, archive.schema);
       requireMaterialFileApi(stage, archive.projectId);
       requireImageTaskFileApi(stage, archive.projectId); requireCoverFileApi(stage, archive.projectId);
-      withStructureRevisionReplay(stage, () => {
+      withHistoryReplay(stage, () => {
         this.validateContent(stage, archive);
         validateCanonArchive(stage, archive.projectId);
         validatePlanningCoverageArchive(stage, archive.projectId, archive.schema);

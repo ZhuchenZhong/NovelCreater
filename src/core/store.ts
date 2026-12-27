@@ -57,6 +57,7 @@ import type { BookReviewLease, BookReviewPageQuery, BookReviewStoreApi, CreateBo
 import type { BookReviewEvidenceRange, BookReviewEvidenceQuery } from '../book-closure/evidence-types.js';
 import type { ClosureInventoryPageRequest } from '../book-closure/inventory-types.js';
 import { DomainError, evaluateGate, hashPolicy, hashText, validateCandidateText, validateDelta, validateDeltaTargets, validatePolicy } from './domain.js';
+import { readSelection, selectionPrefix, validSelectionText, type SelectionProposal } from './selection.js';
 import { TEMPORAL_SCHEMA, TemporalPersistence } from '../temporal/persistence.js';
 import { applyTemporalDelta, applyTemporalEffect, isTemporalDelta } from '../temporal/domain.js';
 import type { StateDelta } from '../temporal/types.js';
@@ -71,7 +72,8 @@ import { DEFAULT_POLICY } from './types.js';
 import type { AcceptedChapter, Candidate, CanonSnapshot, ChapterSummary, CheckReport, CommitResult, JobEvent, Lease, NovelJob, Project, QualityPolicy, RevisionScope, RunSnapshot, SourceSpan } from './types.js';
 import type { NewCandidate, NewCheck, NewRevisionJob, NovelStoreApi } from './store-api.js';
 import { DEFAULT_MODEL_BUDGET, normalizeModelOutcome, validateModelBudget, validateModelMetadata } from './model-usage.js';
-import type { ModelBudget, ModelRequest, ModelRequestMetadata, ModelRequestOutcome, ModelUsageSummary, ModelRequestPreparation } from './model-usage.js';
+import { emptyUsage, writingStage } from './model-usage.js';
+import type { ModelBudget, ModelRequest, ModelRequestMetadata, ModelRequestOutcome, ModelUsageSummary, StageUsage, ModelRequestPreparation } from './model-usage.js';
 import { BILLING_SCHEMA, BillingPersistence } from '../billing/persistence.js';
 import type { BillingFilters, BillingObservationInput, BillingPage, BillingRequest } from '../billing/types.js';
 import { readMaterialConnectionRecoveryEvidence, readBookCompletionConnectionRecoveryEvidence,
@@ -80,7 +82,8 @@ import { NARRATIVE_SCHEMA, NarrativePersistence } from '../narrative/persistence
 import { PLANNING_COVERAGE_SCHEMA, PlanningCoveragePersistence } from '../narrative/planning-coverage-persistence.js';
 import type { SavePlanningCoverageInput, SavedPlanningCoverage } from '../narrative/planning-coverage-types.js';
 import { FuturePlanningPersistence } from '../narrative/future-planning-persistence.js';
-import { StructureRevisionPersistence, readStructureRevisionWriterBinding, withStructureRevisionReplay, assertBookCompletionStructureExecution } from '../narrative/structure-revision-persistence.js';
+import { StructureRevisionPersistence, readStructureRevisionWriterBinding, assertBookCompletionStructureExecution } from '../narrative/structure-revision-persistence.js';
+import { withHistoryReplay } from './history-replay.js';
 import { StructureWritingPersistence } from '../narrative/structure-writing-persistence.js';
 import { STRUCTURE_WRITING_SCHEMA } from '../narrative/structure-writing-schema.js';
 import { validateStructureWritingScopeBasis, resolveStructureWritingSource } from '../narrative/structure-writing-basis.js';
@@ -741,7 +744,7 @@ export class NovelStore implements NovelStoreApi {
     this.#materialWritingSources = new Map();
     this.#repairReplay = null;
     try {
-      const result = withStructureRevisionReplay(this.#db, operation);
+      const result = withHistoryReplay(this.#db, operation);
       if (mode === 'write' && this.#capacity) {
         this.#flushCapacity();
         this.#admission?.check([...this.#capacityProjects], strictCapacity);
@@ -776,6 +779,7 @@ export class NovelStore implements NovelStoreApi {
     const revisionRow = this.#db.prepare('SELECT * FROM revision_jobs WHERE job_id=?').get(row.id!);
     const writer = revisionRow ? readStructureRevisionWriterBinding(this.#db, String(row.project_id), String(row.id)) : null;
     const revision: RevisionScope | null = revisionRow ? {
+      ...(String(revisionRow.instruction).startsWith(selectionPrefix) ? { selection: true } : {}),
       targetChapter: Number(revisionRow.target_chapter), originalChapterCount: Number(revisionRow.original_chapter_count),
       expectedOfficialCanonRevision: Number(revisionRow.expected_canon_revision), expectedPolicyHash: String(revisionRow.expected_policy_hash),
       expectedPlanRevision: revisionRow.expected_plan_revision === null ? null : Number(revisionRow.expected_plan_revision),
@@ -1354,10 +1358,10 @@ export class NovelStore implements NovelStoreApi {
       (plan?.revision ?? null) !== scope.expectedPlanRevision) fail('REVISION_CONFLICT', 'The official manuscript, plan or policy changed during revision.');
     if (scope.structure) this.#structureRevision.assertWriterBasis(job.projectId, job.id);
   }
-  createJob(projectId: string, targetChapters: number, options: { connectionId?: string; budget?: ModelBudget; planningMode?: 'required' | 'legacy'; inceptionMode?: 'legacy' } = {}): NovelJob {
+  createJob(projectId: string, targetChapters: number, options: { connectionId?: string; budget?: ModelBudget; planningMode?: 'required' | 'legacy'; inceptionMode?: 'legacy'; stageModels?: boolean } = {}): NovelJob {
     return this.#transaction(() => this.#createJob(projectId, targetChapters, options));
   }
-  #createJob(projectId: string, targetChapters: number, options: { connectionId?: string; budget?: ModelBudget; planningMode?: 'required' | 'legacy'; inceptionMode?: 'legacy' } = {}): NovelJob {
+  #createJob(projectId: string, targetChapters: number, options: { connectionId?: string; budget?: ModelBudget; planningMode?: 'required' | 'legacy'; inceptionMode?: 'legacy'; stageModels?: boolean } = {}): NovelJob {
     if (!Number.isSafeInteger(targetChapters) || targetChapters < 1 || targetChapters > 10000) fail('INVALID_TARGET', 'Chapter target must be 1..10000.');
     if (options.connectionId !== undefined && !validText(options.connectionId, 200)) fail('INVALID_CONNECTION', 'Choose a model connection.');
     const planningMode = options.planningMode ?? 'required';
@@ -1380,7 +1384,7 @@ export class NovelStore implements NovelStoreApi {
       this.#extensions.capture(projectId, id);
       this.#db.prepare('INSERT INTO model_budgets(job_id,payload) VALUES (?,?)').run(id, json(budget));
       if (options.connectionId !== undefined) this.#db.prepare('INSERT INTO job_connections(job_id,connection_id) VALUES (?,?)').run(id, options.connectionId);
-      this.#event(projectId, id, 'job.created', { targetChapters, creationMode: this.#creation.job(projectId, id).mode });
+      this.#event(projectId, id, 'job.created', { targetChapters, creationMode: this.#creation.job(projectId, id).mode, ...(options.stageModels ? { stageModels: true } : {}) });
       return this.getJob(projectId, id);
   }
   createRevisionJob(projectId: string, input: NewRevisionJob): NovelJob {
@@ -1890,6 +1894,32 @@ export class NovelStore implements NovelStoreApi {
   cancelJob(projectId: string, jobId: string): NovelJob {
     return this.#transaction(() => this.#stop(projectId, jobId, 'cancelled', 'Cancelled by user'));
   }
+  selectionProposal(projectId: string, jobId: string): SelectionProposal {
+    const row = this.#db.prepare('SELECT instruction,target_chapter FROM revision_jobs WHERE project_id=? AND job_id=?').get(projectId, jobId);
+    if (!row) fail('INVALID_PHASE', 'Missing suggestion.');
+    const input = readSelection(String(row.instruction));
+    if (input.chapter !== row.target_chapter) fail('INVALID_INPUT', 'Wrong suggestion basis.');
+    const event = this.#db.prepare("SELECT data FROM events WHERE project_id=? AND job_id=? AND type='selection.ready' ORDER BY sequence DESC LIMIT 1").get(projectId, jobId);
+    if (!event) return input;
+    const { replacement } = parse<{ replacement: string }>(event.data);
+    if (!validSelectionText(replacement, 12000)) fail('INVALID_INPUT', 'Invalid suggestion output.');
+    return { ...input, replacement };
+  }
+  finishSelection(lease: Lease, replacement: string): NovelJob {
+    return this.#transaction(() => {
+      const job = this.#assertLease(lease);
+      if (!job.revision?.selection || job.candidateId || job.completedChapters || job.phase !== 'draft')
+        fail('INVALID_PHASE', 'Only a live preview can produce a suggestion.');
+      const input = this.selectionProposal(job.projectId, job.id);
+      if (input.replacement !== undefined || !validSelectionText(replacement, 12000))
+        fail('INVALID_INPUT', 'Invalid suggestion.');
+      // Release the whole private revision in the same transaction as its
+      // result. Neither recovery nor resume can turn it into an accepted edit.
+      const closed = this.#stop(job.projectId, job.id, 'cancelled', 'selection-ready');
+      this.#event(job.projectId, job.id, 'selection.ready', { chapter: input.chapter, replacement });
+      return closed;
+    });
+  }
   resumeJob(projectId: string, jobId: string): NovelJob {
     return this.#transaction(() => this.#resumeJob(projectId, jobId));
   }
@@ -1955,6 +1985,7 @@ export class NovelStore implements NovelStoreApi {
   #saveCandidate(lease: Lease, input: NewCandidate, recoveredReadScope?: CanonReadScope): Candidate {
     validateCandidateText(input.text);
       const job = this.#assertLease(lease), project = this.#runProject(job);
+      if (job.revision?.selection) fail('INVALID_PHASE', 'Suggestions cannot create candidates.');
       if (job.phase === 'intent' || job.completedChapters >= job.targetChapters) fail('INVALID_PHASE', 'The published batch cannot add another candidate.');
       this.#creation.assertReady(lease.projectId, lease.jobId);
       const readScope = recoveredReadScope ?? (input.readScopeId ? this.#canon.prepareBinding(lease, input.readScopeId, 'candidate') : undefined);
@@ -1985,6 +2016,27 @@ export class NovelStore implements NovelStoreApi {
     const row = this.#db.prepare('SELECT payload FROM candidates WHERE id=? AND project_id=?').get(candidateId, projectId);
     if (!row) fail('CANDIDATE_NOT_FOUND', 'The candidate does not belong to this project.');
     return parse<Candidate>(row.payload);
+  }
+  // A later retry can replace check_heads without replacing the original
+  // report. Resolve immutable event references within their own task.
+  getWritingEntry(projectId: string, jobId: string, sequence: number) {
+    const missing = (): never => fail('NOT_FOUND', 'Writing record unavailable.');
+    if (!Number.isSafeInteger(sequence) || sequence <= 0) return missing();
+    const event = this.#db.prepare('SELECT type,data FROM events WHERE project_id=? AND job_id=? AND sequence=?').get(projectId, jobId, sequence);
+    if (!event || !['check.recorded', 'chapter.staged', 'chapter.committed', 'candidate.saved'].includes(String(event.type))) return missing();
+    const data = parse<JobEvent['data']>(event.data);
+    if (typeof data.candidateId !== 'string') return missing();
+    const candidate = this.getCandidate(projectId, data.candidateId);
+    if (candidate.jobId !== jobId || candidate.projectId !== projectId || candidate.id !== data.candidateId) return missing();
+    let report: CheckReport | null = null;
+    if (event.type === 'check.recorded') {
+      if (typeof data.reportId !== 'string') return missing();
+      const row = this.#db.prepare('SELECT payload FROM reports WHERE id=? AND project_id=? AND candidate_id=?').get(data.reportId, projectId, candidate.id);
+      if (!row) return missing();
+      report = parse<CheckReport>(row.payload);
+      if (report.id !== data.reportId || report.candidateId !== candidate.id || report.projectId !== projectId || report.textHash !== candidate.textHash) return missing();
+    }
+    return { candidate, report, current: !!this.getAcceptedRevision(projectId, candidate.id) };
   }
   getChecks(projectId: string, candidateId: string): CheckReport[] {
     this.getCandidate(projectId, candidateId);
@@ -2094,6 +2146,7 @@ export class NovelStore implements NovelStoreApi {
       }
       const job = this.#assertLease(lease), project = this.#runProject(job);
       this.#creation.assertReady(lease.projectId, lease.jobId);
+      if (job.revision?.selection) fail('INVALID_PHASE', 'Suggestions cannot be published.');
       if (job.candidateId !== input.candidateId) fail('WRONG_CANDIDATE', 'Only the active candidate can be committed.');
       const candidate = this.getCandidate(lease.projectId, input.candidateId);
       if (candidate.jobId !== lease.jobId || candidate.chapter !== project.acceptedChapterCount + 1) fail('CHAPTER_ORDER', 'Candidate does not match the next chapter.');
@@ -2928,31 +2981,50 @@ export class NovelStore implements NovelStoreApi {
     this.getJob(projectId, jobId);
     return this.#db.prepare('SELECT * FROM model_requests WHERE project_id=? AND job_id=? ORDER BY rowid').all(projectId, jobId).map(row => this.#modelRequest(row));
   }
+  hasWritingRoute(projectId: string, jobId: string): boolean {
+    const created = this.#db.prepare("SELECT json_extract(data,'$.stageModels') AS routed FROM events WHERE project_id=? AND job_id=? AND type='job.created' ORDER BY sequence LIMIT 1").get(projectId, jobId);
+    return created?.routed === 1;
+  }
+  activeModel(projectId: string, jobId: string) {
+    const active = this.#db.prepare("SELECT json_extract(metadata,'$.modelId') AS model, json_extract(metadata,'$.billing.activity.operation') AS operation FROM model_requests WHERE project_id=? AND job_id=? AND outcome IS NULL ORDER BY rowid DESC LIMIT 1").get(projectId, jobId);
+    return active ? { modelId: String(active.model), stage: writingStage(active.operation) } : null;
+  }
+  getStageUsage(projectId: string, jobId: string): StageUsage {
+    return this.#modelUsage(projectId, jobId, true);
+  }
   getModelUsage(projectId: string, jobId: string): ModelUsageSummary {
+    return this.#modelUsage(projectId, jobId, false).other ?? emptyUsage();
+  }
+  #modelUsage(projectId: string, jobId: string, byStage: boolean): StageUsage {
+    const stages: StageUsage = {};
+    const bucket = (operation?: unknown) => stages[byStage ? writingStage(operation) : 'other'] ??= emptyUsage();
     const structural = this.getJob(projectId, jobId).revision?.structure !== undefined;
-    const row = this.#db.prepare(`SELECT COUNT(*) AS total,
+    const rows = this.#db.prepare(`SELECT ${byStage ? "json_extract(metadata,'$.billing.activity.operation')" : 'NULL'} AS operation, COUNT(*) AS total,
       COALESCE(SUM(outcome IS NULL),0) AS pending,
       COALESCE(SUM(json_extract(outcome,'$.usage.status')='unknown'),0) AS unknown,
       COALESCE(SUM(CASE WHEN json_extract(outcome,'$.usage.status')='known' THEN json_extract(outcome,'$.usage.inputTokens') ELSE 0 END),0) AS input,
       COALESCE(SUM(CASE WHEN json_extract(outcome,'$.usage.status')='known' THEN json_extract(outcome,'$.usage.outputTokens') ELSE 0 END),0) AS output
       FROM model_requests m WHERE project_id=? AND job_id=? AND NOT EXISTS (
         SELECT 1 FROM billing_requests b WHERE b.request_id=m.id AND b.project_id=m.project_id
-          AND (?=1 OR json_extract(b.snapshot,'$.version') IN ('billing-request-v7','billing-request-v8')))`)
-      .get(projectId, jobId, structural ? 1 : 0)!;
-    const usage = { totalRequests: Number(row.total), pendingRequests: Number(row.pending), unknownRequests: Number(row.unknown),
-      knownInputTokens: Number(row.input), knownOutputTokens: Number(row.output) };
+          AND (?=1 OR json_extract(b.snapshot,'$.version') IN ('billing-request-v7','billing-request-v8'))) ${byStage ? 'GROUP BY operation' : ''}`)
+      .all(projectId, jobId, structural ? 1 : 0);
+    for (const row of rows) {
+      const usage = bucket(row.operation);
+      usage.totalRequests += Number(row.total); usage.pendingRequests += Number(row.pending); usage.unknownRequests += Number(row.unknown);
+      usage.knownInputTokens += Number(row.input); usage.knownOutputTokens += Number(row.output);
+    }
     // Restored work requests keep their interrupted model outcome. Their
     // independent ledger remains authoritative for late costs and usage,
     // including requests removed by an older backup. Count each bill once;
     // clearing an unknown charge never restores the old adoption authority.
     for (const request of this.#db.prepare(`SELECT request_id FROM billing_requests WHERE project_id=?
       AND (?=1 OR json_extract(snapshot,'$.version') IN ('billing-request-v7','billing-request-v8')) AND json_extract(snapshot,'$.jobId')=?`).iterate(projectId, structural ? 1 : 0, jobId)) {
-      const bill = this.#billing.get(String(request.request_id)); usage.totalRequests++;
+      const bill = this.#billing.get(String(request.request_id)), usage = bucket(bill.activity?.operation); usage.totalRequests++;
       if (bill.status === 'pending') usage.pendingRequests++;
       if (bill.usage.status === 'unknown') usage.unknownRequests++;
       else { usage.knownInputTokens += bill.usage.inputTokens; usage.knownOutputTokens += bill.usage.outputTokens; }
     }
-    return usage;
+    return stages;
   }
   recordModelBillingObservation(lease: Lease, requestId: string, input: BillingObservationInput): BillingRequest {
     return this.#transaction(() => {

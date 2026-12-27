@@ -28,9 +28,12 @@ export function prepareDataDirectory(input: string): string {
     return realpathSync.native(directory);
   } catch { throw new LocalDataError('INVALID_DATA_PATH'); }
 }
+export const AUTHOR_DESK_FORMAT = { filename: 'author-desk.sqlite', version: 2, applicationId: 0x4e434144,
+  requiredTables: ['drafts', 'marks', 'writing_profiles', 'writing_routes'], exact: true } as const;
 interface DataContract { filename: string; version: number; applicationId: number; requiredTables: readonly string[]; exact?: boolean; deleteJournal?: boolean }
 /** Header-only preflight: never decrypt or return credential contents. Include disabled providers. */
 export const LOCAL_DATA_CONTRACTS: readonly DataContract[] = [
+  AUTHOR_DESK_FORMAT,
   { filename: 'novels.sqlite', version: 50, applicationId: 0, requiredTables: ['projects', 'jobs', 'candidates', 'reports', 'accepted', 'snapshots', 'events'] },
   { filename: 'local-models.sqlite', version: 1, applicationId: 0x4e434c4d, requiredTables: ['local_models'], exact: true },
   { filename: 'connections.sqlite', version: 1, applicationId: 0, requiredTables: ['connections'], exact: true },

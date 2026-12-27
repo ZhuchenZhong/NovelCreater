@@ -1,3 +1,6 @@
+import { selectionPrefix } from '../dist/core/selection.js';
+import { ChapterWorker } from '../dist/agent/chapter-worker.js';
+import { AuthorDesk } from '../dist/app/author-desk.js';
 import { FixtureProvider } from '../dist/agent/fixture-provider.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -857,4 +860,53 @@ for (const protocol of ['openai-responses', 'openai-completions']) test(`${proto
   assert.deepEqual(networkFixture.records(f, 1).find(item => item.id === returnedCourier.id), returnedCourier);
   assert.deepEqual(networkFixture.records(f).find(item => item.id === history.doctor.id).content.aliases, []);
   f.store.inspectProjectBackup(f.store.exportProjectBackup(f.p.id));
+});
+
+test('a metered selection sends just the requested prose window; the result cannot become an accepted chapter', async t => {
+  const store = new NovelStore(':memory:'), desk = new AuthorDesk();
+  t.after(() => { desk.close(); store.close(); });
+  const { id } = store.createProject({ title: '局部改稿', brief: '全书大纲不应随局部请求发送', genres: ['悬疑'] });
+  const seed = store.createJob(id, 1, { inceptionMode: 'legacy' }), fixture = new FixtureProvider();
+  const quote = '𠮷宁转过身。', replacement = '𠮷宁停下脚步，转身看向桥头。';
+  fixture.draft = async () => '不要发送的开头' + '风'.repeat(700) + quote + '雨'.repeat(700) + '不要发送的结尾';
+  await new ChapterWorker(store, fixture).run(id, seed.id);
+  const original = store.getAcceptedChapter(id, 1), generation = store.getRestorationState(id).generation;
+  const start = [...original.text.split(quote)[0]].length;
+  const input = { source: original.candidateId, generation, chapter: 1, start, end: start + [...quote].length,
+    bodyHash: hashText(original.text), quote, instruction: '更具体', mode: 'expand' };
+  assert.throws(() => desk.selection(store, id, { ...input, start: start + 1 }), { code: 'DESK_CHANGED' });
+  assert.throws(() => desk.selection(store, id, { ...input, bodyHash: hashText('outdated') }), { code: 'DESK_CONFLICT' });
+  const edit = desk.selection(store, id, input);
+  const settings = { chapter: 1, expectedCandidateId: original.candidateId, connectionId: 'selection-loopback',
+    instruction: selectionPrefix + JSON.stringify(edit), budget: { maxRequests: 2, unknownUsagePolicy: 'stop' } };
+  const job = store.createRevisionJob(id, settings);
+  const server = await loopback(t, async (entry, response, index) => {
+    assert.ok(!/全书大纲不应|不要发送的|read_canon/.test(JSON.stringify(entry.body)));
+    if (!index) return responsesTool(response, 'read_context', {});
+    const payload = JSON.parse(entry.body.input.find(message => message.type === 'function_call_output').output);
+    assert.deepEqual(Object.keys(payload.context), ['selection']);
+    assert.equal(payload.context.selection.quote, quote);
+    assert.equal(payload.context.selection.before.length, 400);
+    assert.equal(payload.context.selection.after.length, 400);
+    return responsesTool(response, 'submit_text', { text: replacement });
+  });
+  const session = createApiWritingSession(store, { id: settings.connectionId, protocol: 'openai-responses', baseUrl: server.baseUrl, modelId: 'fixture-model' }, fakeApiKey);
+  const result = await session.worker.run(id, job.id);
+  await session.drain();
+  assert.equal(result.reason, 'selection-ready');
+  assert.equal(result.candidateId, null);
+  assert.equal(result.revision.status, 'discarded');
+  assert.deepEqual(store.selectionProposal(id, job.id), { ...edit, replacement });
+  assert.equal(store.listModelRequests(id, job.id).length, 2);
+  assert.equal(store.listModelRequests(id, job.id).every(row => row.status === 'settled'), true);
+  assert.throws(() => store.prepareJobResume(id, job.id), { code: 'JOB_NOT_RESUMABLE' });
+  const interrupted = store.createRevisionJob(id, settings), lease = store.claimJob(id, interrupted.id);
+  assert.throws(() => store.saveCandidate(lease, { text: replacement, baseCanonRevision: 0, policyHash: store.getProject(id).policyHash }), { code: 'INVALID_PHASE' });
+  store.cancelJob(id, interrupted.id);
+  assert.throws(() => store.finishSelection(lease, replacement));
+  assert.equal(store.selectionProposal(id, interrupted.id).replacement, undefined);
+  const restored = new NovelStore(':memory:'); t.after(() => restored.close());
+  restored.restoreProjectBackup(store.exportProjectBackup(id), { mode: 'import' });
+  assert.deepEqual(restored.getAcceptedChapter(id, 1), original);
+  assert.equal(restored.selectionProposal(id, job.id).replacement, replacement);
 });

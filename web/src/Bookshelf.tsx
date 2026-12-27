@@ -10,6 +10,7 @@ import { readingPlace, readingPlaces } from './reading-place';
 import type { AcceptedChapter, Project } from './types';
 
 interface ShelfProps {
+  version: string; changes: () => void;
   projects: Project[];
   archived: boolean;
   images: boolean;
@@ -77,7 +78,30 @@ function ContinueBook({ book, chapter, images, open }: { book: Project; chapter:
   </section>;
 }
 
-export function Bookshelf({ projects, archived, images, open, create, importBackup, viewArchive }: ShelfProps) {
+function VersionNotice({ version, changes, projects }: Pick<ShelfProps, 'version' | 'changes' | 'projects'>) {
+  const [show, setShow] = useState(false);
+  const seen = useRef('');
+  useEffect(() => {
+    if (!version || seen.current === version) return;
+    seen.current = version;
+    try {
+      const key = 'novelcreater:last-version', previous = localStorage.getItem(key);
+      // v0.1.0 predates this marker. Only recognize an old library when a
+      // reading place and this installation have a book in common.
+      const upgrade = previous ? /^0\.1\.\d+$/u.test(previous) : readingPlaces().some(place => projects.some(p => p.id === place.id));
+      localStorage.setItem(key, version);
+      setShow(version === '0.2.0' && upgrade);
+    } catch { /* Change notes remain available from Software Updates. */ }
+  }, [version, projects]);
+  return show ? <aside className="shelf-update" aria-label="本次更新">
+    <button className="text-button" onClick={() => { setShow(false); changes(); }}>
+      v{version} · 正文编辑、连续阅读和选段改稿 <ArrowRight size={14}/>
+    </button>
+    <button className="icon-button" aria-label="收起更新提示" onClick={() => setShow(false)}><X size={14}/></button>
+  </aside> : null;
+}
+
+export function Bookshelf({ version, changes, projects, archived, images, open, create, importBackup, viewArchive }: ShelfProps) {
   const [view, setView] = useViewSetting('bookshelf-view', ['grid', 'list'] as const, 'grid');
   const grid = view === 'grid';
   const [order, setOrder] = useViewSetting('bookshelf-order', ['recent', 'title', 'length'] as const, 'recent');
@@ -120,6 +144,7 @@ export function Bookshelf({ projects, archived, images, open, create, importBack
       </div> : null}
       {books.length || archived ? actions : null}
     </header>
+    {!archived && <VersionNotice version={version} changes={changes} projects={projects}/>}
     {!books.length ? <div className="empty-shelf">
       <img src="/books-and-pen.png" alt="" width="186" height="124"/>
       <h2>{archived ? '暂无归档小说' : archiveOnly ? '作品都已归档' : '书架还是空的'}</h2>

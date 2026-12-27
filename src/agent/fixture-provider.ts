@@ -63,6 +63,11 @@ export class FixtureProvider implements LiteraryProvider {
 
   async draft(context: LiteraryContext, signal: AbortSignal): Promise<string> {
     signal.throwIfAborted();
+    if (context.selection) {
+      const { quote, mode } = context.selection;
+      return mode === 'shorten' ? [...quote].slice(0, Math.max(1, Math.ceil([...quote].length / 2))).join('')
+        : '风声渐远。' + quote + '船尾又传来一声轻响。';
+    }
     if (isStructureRevision(context.revision)) return `第${context.chapter}章\n\n【离线结构演示】${context.revision.instruction}\n林青把账本留在书房，空着手走到码头。`;
     if (context.revision) return `${context.revision.original.text}\n【离线演示修订】${context.revision.instruction}`;
     return `第${context.chapter}章\n\n雨停了。林青把账本留在书房，空着手走到码头。\n【待修复】她随手翻开一直拿在手里的账本。`;

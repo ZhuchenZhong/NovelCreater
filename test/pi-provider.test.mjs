@@ -490,6 +490,28 @@ test('failed Pi submission blocks SQLite worker with no accepted text or canonic
   assert.deepEqual(store.getCanon(project.id), { revision: 0, entries: [] });
 });
 
+test('Pi returns a full bound snapshot only once per operation and omits unrelated repair contracts', async t => {
+  const input = literaryContext();
+  input.project.brief = '远处的雾散了。'.repeat(1200);
+  const stream = scriptedStream([
+    calls(call('first', 'read_context', {})),
+    transcript => {
+      assert.equal(readPayload(transcript).context.project.brief, input.project.brief);
+      return calls(call('second', 'read_context', {}));
+    },
+    transcript => {
+      const [first, second] = results(transcript).map(r => r.content[0].text);
+      t.diagnostic('Bound result characters ' + [...first].length + ', repeated read characters ' + [...second].length);
+      assert.ok([...first].length > 8000);
+      assert.ok([...second].length < 40);
+      assert.ok(!JSON.stringify(transcript.messages).includes('如有bookRepair'));
+      return calls(call('text', 'submit_text', { text: revisedText }));
+    },
+  ]);
+  assert.equal(await provider(stream).draft(input, signal()), revisedText);
+  stream.verify();
+});
+
 test('a noncooperative Pi stream cannot persist its late submission after the worker is aborted', async t => {
   const { store, project, job } = sqliteFixture(t);
   const entered = deferred(), release = deferred(), controller = new AbortController();

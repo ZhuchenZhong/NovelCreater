@@ -194,7 +194,9 @@ test('decryption failure remains sanitized and does not remove or expose the sto
   publicOnly(f.store.list()[0]);
 });
 
-test('the production vault explicitly rejects unsupported platforms without a plaintext fallback', { skip: process.platform === 'win32' }, async () => {
+test('the production vault explicitly rejects unsupported platforms without a plaintext fallback', async t => {
+  // On Windows exercise the guard too. The DPAPI roundtrips above run on the real host.
+  if (process.platform === 'win32') t.mock.property(process, 'platform', 'linux');
   const vault = new WindowsDpapiVault();
   await assert.rejects(vault.protect(keyA, 'test'), { code: 'VAULT_UNSUPPORTED' });
   await assert.rejects(vault.unprotect('unused', 'test'), { code: 'VAULT_UNSUPPORTED' });

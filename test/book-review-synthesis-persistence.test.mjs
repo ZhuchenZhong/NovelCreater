@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
-import { BookReviewSynthesisPersistence, validateBookReviewSynthesisArchive } from '../dist/book-closure/synthesis-persistence.js';
+import { BookReviewSynthesisPersistence, bookReviewSynthesisSources, validateBookReviewSynthesisArchive } from '../dist/book-closure/synthesis-persistence.js';
+import { withHistoryReplay } from '../dist/core/history-replay.js';
 import { BOOK_REVIEW_SYNTHESIS_TABLES, migrateBookReviewSynthesis } from '../dist/book-closure/synthesis-schema.js';
 import { BOOK_REVIEW_SYNTHESIS_PAGE_MAX_BYTES } from '../dist/book-closure/synthesis-persistence-types.js';
 import { hashNarrativeValue as hash } from '../dist/narrative/planning.js';
@@ -12,6 +13,25 @@ const begin = f => transaction(f, () => f.synthesis.begin(f.lease));
 const step = (f, run) => transaction(f, () => f.synthesis.importNext(f.lease, run.id));
 const all = (f, run) => { let result; do { result = step(f, run); } while (!result.done); return result.run; };
 const counts = f => BOOK_REVIEW_SYNTHESIS_TABLES.map(table => Number(f.db.prepare(`SELECT COUNT(*) n FROM ${table}`).get().n));
+
+test('repeated synthesis reads isolate callers, detect changed sources and discard the snapshot after rollback', t => {
+  const f = openSynthesis(t, synthesisFixture(t)), run = begin(f);
+  const load = () => bookReviewSynthesisSources(f.db, run);
+  const expected = transaction(f, load);
+  f.db.exec('BEGIN IMMEDIATE');
+  try {
+    withHistoryReplay(f.db, () => {
+      load().scopes.length = 0;
+      load().inventory.items.length = 0;
+      assert.deepEqual(load(), expected);
+      assert.throws(() => bookReviewSynthesisSources(f.db, { ...run, sourceManifestHash: 'changed' }), code('BOOK_REVIEW_SYNTHESIS_INVALID'));
+      const change = f.db.prepare('UPDATE book_review_sources SET hash=? WHERE task_id=?').run('0'.repeat(64), run.taskId);
+      assert(change.changes > 0);
+      assert.throws(load, code('BOOK_REVIEW_SYNTHESIS_INVALID'));
+    });
+  } finally { f.db.exec('ROLLBACK'); }
+  transaction(f, () => withHistoryReplay(f.db, () => assert.deepEqual(load(), expected)));
+});
 
 test('freezes every actual adopted leaf and both source layers; idempotent begin preserves the imported ledger', t => {
   const f = openSynthesis(t, synthesisFixture(t)), run = begin(f);

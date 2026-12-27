@@ -75,6 +75,22 @@ test('native Copilot designs all four stages with exact stage schema, prior mate
   }
 });
 
+test('native Copilot repeat reads preserve the first snapshot without appending another copy', async () => {
+  const ctx = context(); ctx.project.brief = '暮色里，远山渐隐。'.repeat(220);
+  const f = fixture(({ body }, index) => {
+    if (index < 2) return completion('read_context', {});
+    const results = body.messages.filter(message => message.role === 'tool');
+    assert.equal(results.length, 2);
+    assert.ok(JSON.stringify(results[0]).includes(ctx.project.brief));
+    assert.ok(!JSON.stringify(results[1]).includes(ctx.project.brief));
+    assert.ok(JSON.stringify(results[1]).includes('本轮资料已提供'));
+    return completion('submit_text', { text: manuscript });
+  });
+  assert.equal(await f.provider.draft(ctx, noSignal()), manuscript);
+  await f.provider.drain();
+  assert.equal(f.outcomes.length, 3);
+});
+
 test('native Copilot source review accepts only the exact distant canon span and carries source preservation instructions', async () => {
   const ctx = context(); ctx.chapter = 4; ctx.project.canonRevision = ctx.canon.revision = 3; ctx.project.acceptedChapterCount = 3;
   ctx.import = { sourceId: 'source-book', sourceOrder: 4, title: '第四章', allowRewrite: false };
