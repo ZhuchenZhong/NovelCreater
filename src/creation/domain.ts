@@ -292,6 +292,12 @@ export function creationSubmissionConflicts(context: CreationContext, submission
   return collectStageConflicts(stageBinding(context), submission);
 }
 export function validateCreationSubmission(value: unknown, context: CreationContext, extras?: { extensions: unknown }): CreationSubmission {
+  return prepareCreationSubmission(value, context, extras).submission;
+}
+
+/** Replay can use the very material whose successor and projections were
+ * checked here. Never accept a caller-supplied material or a skip-validation flag. */
+export function prepareCreationSubmission(value: unknown, context: CreationContext, extras?: { extensions: unknown }) {
   validateCreationContext(context);
   const binding = stageBinding(context), submission = validateCreationStageSubmission(value, binding);
   let successor = context;
@@ -308,6 +314,7 @@ export function validateCreationSubmission(value: unknown, context: CreationCont
         ...(cycle > 1 ? { previousReview: submission.content } : {}) } };
       bounded({ operation: 'design', context: next, ...extras }, CREATION_LIMITS.context);
     }
+    return { submission, material: null };
   } else {
     // Validate the next read before accepting this material. Stage-local limits
     // alone can otherwise persist a review packet that neither runtime can read.
@@ -319,8 +326,8 @@ export function validateCreationSubmission(value: unknown, context: CreationCont
     // All retained stages must leave a usable author/writer guide for later work.
     // Reject within submit_design so the current stage can be shortened and retried.
     creationRunProjections(next.creation.materials, context.creation.inputHash);
+    return { submission, material };
   }
-  return structuredClone(submission);
 }
 /** Only called after schema/content validation; separated to avoid recursive validation. */
 function uncheckedMaterial(submission: Exclude<CreationSubmission, { stage: 'review' }>, binding: CreationDesignStageBinding): CreationMaterial {
@@ -338,9 +345,9 @@ export function createCreationStageMaterial(value: CreationSubmission, binding: 
 }
 /** Hashes and upstream refs are supplied by the host, never trusted from model arguments. */
 export function createCreationMaterial(value: CreationSubmission, context: CreationContext): CreationMaterial {
-  const submission = validateCreationSubmission(value, context);
-  if (submission.stage === 'review') fail('CREATION_STAGE_MISMATCH');
-  return uncheckedMaterial(submission, stageBinding(context));
+  const { material } = prepareCreationSubmission(value, context);
+  if (!material) fail('CREATION_STAGE_MISMATCH');
+  return material;
 }
 /** A structural allowlist. Semantic secrecy inside an instruction still requires creative review. */
 export function writerProjection(value: CreationMaterial[], inputHash: string): CreationWriterProjection {

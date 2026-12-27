@@ -80,7 +80,8 @@ import { NARRATIVE_SCHEMA, NarrativePersistence } from '../narrative/persistence
 import { PLANNING_COVERAGE_SCHEMA, PlanningCoveragePersistence } from '../narrative/planning-coverage-persistence.js';
 import type { SavePlanningCoverageInput, SavedPlanningCoverage } from '../narrative/planning-coverage-types.js';
 import { FuturePlanningPersistence } from '../narrative/future-planning-persistence.js';
-import { StructureRevisionPersistence, readStructureRevisionWriterBinding, withStructureRevisionReplay, assertBookCompletionStructureExecution } from '../narrative/structure-revision-persistence.js';
+import { StructureRevisionPersistence, readStructureRevisionWriterBinding, assertBookCompletionStructureExecution } from '../narrative/structure-revision-persistence.js';
+import { withHistoryReplay } from './history-replay.js';
 import { StructureWritingPersistence } from '../narrative/structure-writing-persistence.js';
 import { STRUCTURE_WRITING_SCHEMA } from '../narrative/structure-writing-schema.js';
 import { validateStructureWritingScopeBasis, resolveStructureWritingSource } from '../narrative/structure-writing-basis.js';
@@ -741,7 +742,7 @@ export class NovelStore implements NovelStoreApi {
     this.#materialWritingSources = new Map();
     this.#repairReplay = null;
     try {
-      const result = withStructureRevisionReplay(this.#db, operation);
+      const result = withHistoryReplay(this.#db, operation);
       if (mode === 'write' && this.#capacity) {
         this.#flushCapacity();
         this.#admission?.check([...this.#capacityProjects], strictCapacity);

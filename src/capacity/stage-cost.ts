@@ -84,8 +84,8 @@ function runtime(db: DatabaseSync): Runtime {
   return { sqliteVersion: SQLITE_VERSION, sqliteSourceId: SQLITE_SOURCE_ID, compileOptionsHash, nodeVersion: process.version };
 }
 
-/** Creates only the fixed portable schema in an empty database. No live DDL is
- * executed. Caller owns its transaction, page cap and file lifecycle. */
+/** Commit the fixed schema before the caller starts its separate row transaction.
+ * The page cap and file lifecycle remain with the caller. */
 export function initializeCanonicalStageSchema(db: DatabaseSync): void {
   runtime(db);
   if (hash(STAGE_SCHEMA_STATEMENTS) !== SCHEMA_HASH || db.isTransaction
@@ -93,7 +93,15 @@ export function initializeCanonicalStageSchema(db: DatabaseSync): void {
     || Number(db.prepare('PRAGMA page_count').get()!.page_count) !== 0) fail();
   db.enableLoadExtension(false);
   db.exec("PRAGMA page_size=4096; PRAGMA encoding='UTF-8'; PRAGMA auto_vacuum=NONE;");
-  for (const sql of STAGE_SCHEMA_STATEMENTS) db.exec(sql);
+  // A file stage otherwise flushes a separate journal for every table and index.
+  db.exec('BEGIN');
+  try {
+    for (const sql of STAGE_SCHEMA_STATEMENTS) db.exec(sql);
+    db.exec('COMMIT');
+  } catch (error) {
+    if (db.isTransaction) db.exec('ROLLBACK');
+    throw error;
+  }
   if (Number(db.prepare('PRAGMA page_size').get()!.page_size) !== PAGE_SIZE
     || db.prepare('PRAGMA encoding').get()!.encoding !== 'UTF-8'
     || Number(db.prepare('PRAGMA auto_vacuum').get()!.auto_vacuum) !== 0
@@ -130,8 +138,12 @@ function reviewedInsertPaths(db: DatabaseSync): string {
   } finally { if (db.isTransaction) db.exec('ROLLBACK'); }
 }
 
-function tableShape(db: DatabaseSync, table: BackupTable): TableShape {
-  const found = db.prepare('PRAGMA table_list').all().find(row => row.schema === 'main' && row.name === table);
+function tableShapes(db: DatabaseSync): TableShape[] {
+  const tables = new Map(db.prepare('PRAGMA main.table_list').all().map(row => [row.name, row]));
+  return BACKUP_TABLES.map(table => tableShape(db, table, tables.get(table)));
+}
+
+function tableShape(db: DatabaseSync, table: BackupTable, found: ReturnType<StatementSync['get']>): TableShape {
   if (!found || found.type !== 'table' || found.strict !== 1 || found.wr !== 0) fail();
   const columns = db.prepare(`PRAGMA table_xinfo(${quote(table)})`).all().map(row => {
     if (!['TEXT', 'INTEGER'].includes(String(row.type)) || Number(row.hidden) !== 0) fail();
@@ -165,7 +177,7 @@ export function createStageCostModel(db: DatabaseSync): StageCostModel {
   const environment = runtime(db), canonical = new DatabaseSync(':memory:');
   try {
     initializeCanonicalStageSchema(canonical);
-    const expected = BACKUP_TABLES.map(table => tableShape(canonical, table));
+    const expected = tableShapes(canonical);
     const structureHash = hash(expected), shapes = new Map(expected.map(shape => [shape.name, shape]));
     const baselinePages = Number(canonical.prepare('PRAGMA page_count').get()!.page_count);
     const indexes = expected.reduce((sum, shape) => sum + shape.indexes.length, 0);
@@ -181,7 +193,7 @@ export function createStageCostModel(db: DatabaseSync): StageCostModel {
       if (closed) fail();
       const current = Number(version.get()!.schema_version);
       if (current === checkedVersion) return;
-      if (hash(BACKUP_TABLES.map(table => tableShape(db, table))) !== structureHash) fail();
+      if (hash(tableShapes(db)) !== structureHash) fail();
       checkedVersion = current;
     }
     assertCompatibleSchema();

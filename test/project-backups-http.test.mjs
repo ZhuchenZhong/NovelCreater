@@ -6,6 +6,8 @@ import { BackupTasks } from '../dist/app/backup-tasks.js';
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import { createServer, request as httpRequest } from 'node:http';
+import { ChapterWorker } from '../dist/agent/chapter-worker.js';
+import { FixtureProvider } from '../dist/agent/fixture-provider.js';
 import { NovelStore } from '../dist/core/store.js';
 import { ConnectionStore } from '../dist/app/connection-store.js';
 import { ExtensionSecretStore } from '../dist/app/extension-secrets.js';
@@ -285,21 +287,30 @@ test('HTTP import cannot overwrite an existing ID and stale preview cannot erase
 
 test('HTTP same-ID replacement creates an undo point and rollback never changes another project', async t => {
   const f = await setup(t), p = project(f), other = project(f, '第二本独立小说');
-  await append(f, p); await append(f, other);
+  // Prepare real accepted chapters without running opening design three times.
+  // The portable test above covers HTTP generation, plans and revision history.
+  async function seed(book) {
+    const job = f.store.createJob(book.id, 1, { connectionId: 'fixture', budget, inceptionMode: 'legacy', planningMode: 'legacy' });
+    const result = await new ChapterWorker(f.store, new FixtureProvider()).run(book.id, job.id);
+    assert.equal(result.status, 'completed', result.reason);
+  }
+  await seed(p); await seed(other);
   const first = f.store.listAccepted(p.id), oldBackup = (await f.download(p.id)).bytes;
-  await append(f, p); const second = f.store.listAccepted(p.id), otherBefore = f.store.getRestoration(other.id);
+  await seed(p); const second = f.store.listAccepted(p.id), otherBefore = f.store.getRestoration(other.id);
+  assert.equal(first.length, 1); assert.equal(second.length, 2); assert.equal(f.store.listAccepted(other.id).length, 1);
   const restored = await importBackup(f, oldBackup, 'replace');
   assert.equal(restored.projectId, p.id); assert.ok(restored.restorePointId);
   assert.deepEqual(f.store.listAccepted(p.id), first); assert.deepEqual(f.store.getRestoration(other.id), otherBefore);
   const points = await f.api(`/projects/${p.id}/restore-points`);
   assert.equal(points.status, 200); assert.ok(points.value.points.some(point => point.id === restored.restorePointId));
   const cross = await f.api(`/projects/${other.id}/restore-points/${restored.restorePointId}/restore`, 'POST', { expectedProjectFingerprint: otherBefore.fingerprint });
-  assert.ok(cross.status >= 400 && cross.status < 500);
+  assert.equal(cross.status, 404); assert.equal(cross.value.error.code, 'RESTORE_POINT_NOT_FOUND');
   const rolledBack = await f.api(`/projects/${p.id}/restore-points/${restored.restorePointId}/restore`, 'POST', { expectedProjectFingerprint: points.value.restoration.fingerprint });
   assert.equal(rolledBack.status, 200, JSON.stringify(rolledBack.value));
   assert.deepEqual(f.store.listAccepted(p.id), second); assert.deepEqual(f.store.getRestoration(other.id), otherBefore);
   const replay = await f.api(`/projects/${p.id}/restore-points/${restored.restorePointId}/restore`, 'POST', { expectedProjectFingerprint: points.value.restoration.fingerprint });
-  assert.equal(replay.status, 409); assert.deepEqual(f.store.listAccepted(p.id), second);
+  assert.equal(replay.status, 409); assert.equal(replay.value.error.code, 'BACKUP_CONFLICT');
+  assert.deepEqual(f.store.listAccepted(p.id), second); assert.deepEqual(f.store.getRestoration(other.id), otherBefore);
 });
 
 test('HTTP restore failure before commit rolls back project rows and the proposed recovery point together', async t => {

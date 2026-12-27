@@ -6,7 +6,7 @@ import { resolve, join, relative, isAbsolute } from 'node:path';
 import { NovelStore } from '../dist/core/store.js';
 import { ChapterWorker } from '../dist/agent/chapter-worker.js';
 import { FixtureProvider } from '../dist/agent/fixture-provider.js';
-import { creationContext } from '../dist/creation/persistence.js';
+import { creationContext, loadCreationState, withCreationReplay } from '../dist/creation/persistence.js';
 import { creationSubmission } from './helpers/creation-fixtures.mjs';
 import { saveFixturePlan } from './helpers/actor-preparation.mjs';
 const root = resolve('.test-runs'), code = expected => error => error.code === expected;
@@ -38,6 +38,26 @@ function accept(f, c) {
     textHash: c.textHash, baseCanonRevision: c.baseCanonRevision, policyHash: c.policyHash, ...(kind === 'state' ? { proposedDelta: { upsert: [], remove: [] } } : {}) });
   return f.store.commitCandidate(f.lease, { candidateId: c.id, operationId: c.id });
 }
+
+test('repeated design reads isolate caller edits and revalidate changed history at the same revision', t => {
+  const f = fixture(t); f.ready();
+  const db = new DatabaseSync(f.store.databasePath);
+  try {
+    db.exec('BEGIN');
+    withCreationReplay(db, () => {
+      const original = loadCreationState(db, f.project);
+      const copy = loadCreationState(db, f.project);
+      copy.materials.length = 0;
+      assert.equal(original.materials.length, 3);
+      assert.deepEqual(loadCreationState(db, f.project), original);
+      const row = db.prepare('SELECT payload FROM creation_versions WHERE project_id=? AND revision=?').get(f.project.id, original.revision);
+      const changed = { ...JSON.parse(row.payload), previousHash: '0'.repeat(64) };
+      db.prepare('UPDATE creation_versions SET payload=? WHERE project_id=? AND revision=?').run(JSON.stringify(changed), f.project.id, original.revision);
+      assert.throws(() => loadCreationState(db, f.project), code('CREATION_CORRUPT'));
+    });
+  } finally { if (db.isTransaction) db.exec('ROLLBACK'); db.close(); }
+  assert.equal(f.state().status, 'ready');
+});
 
 test('new empty required jobs are host-gated until review; approved plan/context pin only writer guidance', t => {
   const f = fixture(t); assert.equal(f.state().stage, 'direction');

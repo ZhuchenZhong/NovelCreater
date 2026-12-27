@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync, constants } from 'node:sqlite';
 import { createHash } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -298,6 +298,22 @@ test('same SQLite version and source with unknown compilation options cannot inh
   } };
   assert.throws(() => createStageCostModel(changedRuntime), code('STAGE_PROFILE_UNSUPPORTED'));
   assert.throws(() => initializeCanonicalStageSchema(changedRuntime), code('STAGE_PROFILE_UNSUPPORTED'));
+});
+
+test('a failed stage schema build rolls back all tables and permits a clean retry', () => {
+  const db = new DatabaseSync(':memory:');
+  try {
+    let created = 0;
+    db.setAuthorizer(action => action === constants.SQLITE_CREATE_TABLE && ++created === 2
+      ? constants.SQLITE_DENY : constants.SQLITE_OK);
+    assert.throws(() => initializeCanonicalStageSchema(db), code('ERR_SQLITE_ERROR'));
+    assert.equal(created, 2);
+    assert.equal(db.isTransaction, false);
+    db.setAuthorizer(null);
+    assert.equal(db.prepare('SELECT COUNT(*) n FROM sqlite_schema').get().n, 0);
+    initializeCanonicalStageSchema(db);
+    assert.equal(pages(db), 428);
+  } finally { db.close(); }
 });
 
 test('fresh file initialization fixes usable page size and rejects an already active transaction', async t => {
