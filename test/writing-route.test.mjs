@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { NovelStore } from '../dist/core/store.js';
 import { AuthorDesk } from '../dist/app/author-desk.js';
+import { totalStageUsage } from '../dist/core/model-usage.js';
 import { JobRunner } from '../dist/app/job-runner.js';
 import { ChapterWorker } from '../dist/agent/chapter-worker.js';
 import { FixtureProvider } from '../dist/agent/fixture-provider.js';
@@ -29,7 +30,7 @@ function setup(t) {
             fixture[operation] = async (...args) => {
               const request = store.beginModelRequest(lease, { connectionId: id, protocol: 'openai-responses', modelId: 'offline',
                 billing: { source: 'chatgpt', mode: 'subscription', displayName: '测试', revision: 1, activity: { operation } } });
-              taken.push({ id, operation });
+              taken.push({ id, operation, active: store.activeModel(project, lease.jobId) });
               store.finishModelRequest(lease, request.id, { status: 'succeeded', errorCode: null, usage: overrides.unknown === operation ? { status: 'unknown' } : known });
               return original(...args);
             };
@@ -73,6 +74,23 @@ test('stage choices survive checkpoints, each provider is opened lazily, and all
     assert.deepEqual(byStage[stage], { totalRequests: count, unknownRequests: 0, pendingRequests: 0, knownInputTokens: 13 * count, knownOutputTokens: 5 * count });
   }
   assert.equal(store.getModelUsage(project, job.id).totalRequests, f.taken.length);
+  assert.deepEqual(totalStageUsage(byStage), store.getModelUsage(project, job.id));
+  assert.equal(store.activeModel(project, job.id), null);
+  assert.ok(f.taken.every(({ operation, active }) => active?.modelId === 'offline' && active.stage === ({
+    plan: 'planning', design: 'creation', review: 'review', draft: 'writing', revise: 'writing',
+  })[operation]));
+  const events = store.getEvents(project, job.id);
+  const failed = events.find(row => row.type === 'check.recorded' && row.data.status === 'fail');
+  const first = store.getWritingEntry(project, job.id, failed.sequence);
+  assert.equal(first.candidate.id, failed.data.candidateId);
+  assert.equal(first.candidate.chapter, 1); assert.equal(first.current, false);
+  assert.equal(first.report.id, failed.data.reportId);
+  assert.equal(first.report.textHash, first.candidate.textHash);
+  const committed = events.findLast(row => row.type === 'chapter.committed');
+  const last = store.getWritingEntry(project, job.id, committed.sequence);
+  assert.equal(last.candidate.chapter, 2); assert.equal(last.current, true); assert.equal(last.report, null);
+  for (const args of [[project, id(), failed.sequence], [id(), job.id, failed.sequence], [project, job.id, events[0].sequence], [project, job.id, Infinity]])
+    assert.throws(() => store.getWritingEntry(...args), { code: 'NOT_FOUND' });
   assert.ok(!store.exportProjectBackup(project).includes('"planningId"'));
 });
 

@@ -10,7 +10,7 @@ import type { NovelStoreApi } from '../core/store-api.js';
 import type { NovelJob } from '../core/types.js';
 import { DomainError } from '../core/domain.js';
 import { selectionPrefix } from '../core/selection.js';
-import { validateModelBudget, type ModelBudget } from '../core/model-usage.js';
+import { totalStageUsage, validateModelBudget, type ModelBudget } from '../core/model-usage.js';
 import { JobRunner, type WritingSession } from './job-runner.js';
 import type { ConnectionStore } from './connection-store.js';
 import type { ChatGptHost } from './chatgpt-host.js';
@@ -690,6 +690,10 @@ export async function startWorkbench(options: WorkbenchOptions) {
     if (!match) throw new DomainError('NOT_FOUND', 'Unknown route.');
     const projectId = match[1]!, rest = match[2] ?? '';
     if (rest === 'desk' && method === 'GET') { json(response, 200, desk.index(store, projectId)); return; }
+    const history = /^desk\/history\/([^/]+)\/([1-9]\d*)$/u.exec(rest);
+    if (history && method === 'GET') {
+      json(response, 200, store.getWritingEntry(projectId, history[1]!, Number(history[2]))); return;
+    }
     const documentMatch = /^desk\/(draft|source)\/([^/]+)$/u.exec(rest);
     if (documentMatch && method === 'GET') {
       const source = documentMatch[2]!;
@@ -1134,10 +1138,12 @@ export async function startWorkbench(options: WorkbenchOptions) {
         sequence: amendmentEvent.sequence, originReceiptId: amendmentEvent.data.originReceiptId, attempt: amendmentEvent.data.attempt,
         ...(typeof amendmentEvent.data.receiptId === 'string' ? { receiptId: amendmentEvent.data.receiptId } : {}),
       } : null;
+      const usageByStage = store.getStageUsage(projectId, jobId), usage = totalStageUsage(usageByStage);
       json(response, 200, { job: { ...publicJob(job), activity: publicActivity(job, creation) },
         creation: { mode: creation.mode, state: creationSummary(creation.state), design: creation.design ?? null },
-        writingRoute: desk.writing(store, projectId, jobId), usageByStage: store.getStageUsage(projectId, jobId),
-        connectionId: store.getJobConnectionId(projectId, jobId), recovery: recoverySummary(projectId, jobId), import: store.getJobImport(projectId, jobId), importExpectedFence: job.fence, usage: store.getModelUsage(projectId, jobId), budget: store.getModelBudget(projectId, jobId),
+        writingRoute: desk.writing(store, projectId, jobId), usageByStage, usage,
+        ...(usage.pendingRequests && runner.isActive(jobId) ? { activeModel: store.activeModel(projectId, jobId) } : {}),
+        connectionId: store.getJobConnectionId(projectId, jobId), recovery: recoverySummary(projectId, jobId), import: store.getJobImport(projectId, jobId), importExpectedFence: job.fence, budget: store.getModelBudget(projectId, jobId),
         events, planningAmendment, networkRevisionSourceHash: store.getNetworkRevisionSourceHash(projectId, jobId), candidate: candidateId ? store.getCandidate(projectId, candidateId) : null, candidateAccepted, candidateStatus,
         ...(job.revision?.selection ? { selection: store.selectionProposal(projectId, jobId) } : {}),
         checks: candidateId ? store.getChecks(projectId, candidateId) : [], active: runner.isActive(jobId),

@@ -189,6 +189,7 @@ export interface NovelStoreApi extends ProjectBackupApi, ManuscriptStoreApi, Can
   saveCandidate(lease: Lease, input: NewCandidate): Candidate;
   getCandidate(projectId: string, candidateId: string): Candidate;
   getChecks(projectId: string, candidateId: string): CheckReport[];
+  getWritingEntry(projectId: string, jobId: string, sequence: number): { candidate: Candidate; report: CheckReport | null; current: boolean };
   recordCheck(lease: Lease, report: NewCheck, readScopeId?: string): CheckReport;
   /** Read-only target and provenance validation against this candidate's exact prefix. */
   validateStateProposal(lease: Lease, candidateId: string, delta: StateDelta): void;
@@ -214,6 +215,7 @@ export interface NovelStoreApi extends ProjectBackupApi, ManuscriptStoreApi, Can
   getReceivedModelSubmission(projectId: string, id: string): import('../submissions/types.js').ReceivedModelSubmission;
   listModelRequests(projectId: string, jobId: string): ModelRequest[];
   getStageUsage(projectId: string, jobId: string): StageUsage;
+  activeModel(projectId: string, jobId: string): { modelId: string; stage: import('./model-usage.js').WritingStage } | null;
   hasWritingRoute(projectId: string, jobId: string): boolean;
   getModelUsage(projectId: string, jobId: string): ModelUsageSummary;
   recordModelBillingObservation(lease: Lease, requestId: string, input: BillingObservationInput): BillingRequest;

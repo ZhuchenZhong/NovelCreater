@@ -2017,6 +2017,27 @@ export class NovelStore implements NovelStoreApi {
     if (!row) fail('CANDIDATE_NOT_FOUND', 'The candidate does not belong to this project.');
     return parse<Candidate>(row.payload);
   }
+  // A later retry can replace check_heads without replacing the original
+  // report. Resolve immutable event references within their own task.
+  getWritingEntry(projectId: string, jobId: string, sequence: number) {
+    const missing = (): never => fail('NOT_FOUND', 'Writing record unavailable.');
+    if (!Number.isSafeInteger(sequence) || sequence <= 0) return missing();
+    const event = this.#db.prepare('SELECT type,data FROM events WHERE project_id=? AND job_id=? AND sequence=?').get(projectId, jobId, sequence);
+    if (!event || !['check.recorded', 'chapter.staged', 'chapter.committed', 'candidate.saved'].includes(String(event.type))) return missing();
+    const data = parse<JobEvent['data']>(event.data);
+    if (typeof data.candidateId !== 'string') return missing();
+    const candidate = this.getCandidate(projectId, data.candidateId);
+    if (candidate.jobId !== jobId || candidate.projectId !== projectId || candidate.id !== data.candidateId) return missing();
+    let report: CheckReport | null = null;
+    if (event.type === 'check.recorded') {
+      if (typeof data.reportId !== 'string') return missing();
+      const row = this.#db.prepare('SELECT payload FROM reports WHERE id=? AND project_id=? AND candidate_id=?').get(data.reportId, projectId, candidate.id);
+      if (!row) return missing();
+      report = parse<CheckReport>(row.payload);
+      if (report.id !== data.reportId || report.candidateId !== candidate.id || report.projectId !== projectId || report.textHash !== candidate.textHash) return missing();
+    }
+    return { candidate, report, current: !!this.getAcceptedRevision(projectId, candidate.id) };
+  }
   getChecks(projectId: string, candidateId: string): CheckReport[] {
     this.getCandidate(projectId, candidateId);
     return this.#db.prepare('SELECT r.payload FROM check_heads h JOIN reports r ON r.id=h.report_id WHERE r.project_id=? AND h.candidate_id=? ORDER BY r.kind').all(projectId, candidateId).map(row => parse<CheckReport>(row.payload));
@@ -2963,6 +2984,10 @@ export class NovelStore implements NovelStoreApi {
   hasWritingRoute(projectId: string, jobId: string): boolean {
     const created = this.#db.prepare("SELECT json_extract(data,'$.stageModels') AS routed FROM events WHERE project_id=? AND job_id=? AND type='job.created' ORDER BY sequence LIMIT 1").get(projectId, jobId);
     return created?.routed === 1;
+  }
+  activeModel(projectId: string, jobId: string) {
+    const active = this.#db.prepare("SELECT json_extract(metadata,'$.modelId') AS model, json_extract(metadata,'$.billing.activity.operation') AS operation FROM model_requests WHERE project_id=? AND job_id=? AND outcome IS NULL ORDER BY rowid DESC LIMIT 1").get(projectId, jobId);
+    return active ? { modelId: String(active.model), stage: writingStage(active.operation) } : null;
   }
   getStageUsage(projectId: string, jobId: string): StageUsage {
     return this.#modelUsage(projectId, jobId, true);
