@@ -8,7 +8,7 @@ JSON 文件使用 UTF-8，无 BOM。正文和配置里的字符串长度按 UTF-
 
 ## 写作配置
 
-把 [api-writing.example.json](https://github.com/ZhuchenZhong/NovelCreater/blob/v0.1.0/examples/api-writing.example.json) 复制成 `.local/writing.json`。示例地址和模型 ID 是占位值。调用前换成服务商实际提供的地址和 ID，在启动进程的环境变量中设置密钥。请勿把密钥写入配置。
+把 [api-writing.example.json](https://github.com/ZhuchenZhong/NovelCreater/blob/v0.2.0/examples/api-writing.example.json) 复制成 `.local/writing.json`。示例地址和模型 ID 是占位值。调用前换成服务商实际提供的地址和 ID，在启动进程的环境变量中设置密钥。请勿把密钥写入配置。
 
 ```json
 {
@@ -137,7 +137,7 @@ JSON 文件使用 UTF-8，无 BOM。正文和配置里的字符串长度按 UTF-
 
 主持记录最多 64 MiB，包含 `packet`（读者包）、`packetHash`（包的 SHA-256 摘要字符串）、`mappings`（映射数组）和 `snapshot`（私有快照）。每条映射以 `sampleId` 和 `chapter` 对应样本。`firstLabel` 为 `A` 或 `B`，表示本次任务的首次候选。布尔值 `identical` 表示两版正文是否相同。
 
-`snapshot.version` 为 `reading-snapshot-v1`，`capturedAt` 是 Unix 毫秒时间戳。`project` 和 `projectContract` 含作品资料和简述，`range` 保存起止章和前文范围，`inventory` 保存已收录章数和任务概况。`pairs` 保留前文、首稿、接受稿及审查依据，`jobs` 保留任务预算、用量、请求和扩展信息。快照字段见[正式版类型定义](https://github.com/ZhuchenZhong/NovelCreater/blob/v0.1.0/src/evaluation/reading-snapshot.ts)。任务用量覆盖整项任务，不能把它分摊到某个 A/B 版本。请勿把主持记录或 `moderator/snapshot.json` 发给读者。
+`snapshot.version` 为 `reading-snapshot-v1`，`capturedAt` 是 Unix 毫秒时间戳。`project` 和 `projectContract` 含作品资料和简述，`range` 保存起止章和前文范围，`inventory` 保存已收录章数和任务概况。`pairs` 保留前文、首稿、接受稿及审查依据，`jobs` 保留任务预算、用量、请求和扩展信息。快照字段见[正式版类型定义](https://github.com/ZhuchenZhong/NovelCreater/blob/v0.2.0/src/evaluation/reading-snapshot.ts)。任务用量覆盖整项任务，不能把它分摊到某个 A/B 版本。请勿把主持记录或 `moderator/snapshot.json` 发给读者。
 
 ### 评审意见
 
@@ -188,7 +188,7 @@ v0.2.0 的[迁移文件](backup.md#personal)以 `.noveldesk.json` 结尾，最�
 
 ## Windows 更新清单
 
-[发布构建](development.md#package)为每个正式版生成 `windows-x64.json`。它是最大 8192 字节的 UTF-8 JSON 对象。可在 [v0.1.0 的实际清单](https://github.com/ZhuchenZhong/NovelCreater/releases/download/v0.1.0/windows-x64.json)中核对字段。
+[发布构建](development.md#package)为每个正式版生成 `windows-x64.json`。它是最大 8192 字节的 UTF-8 JSON 对象。可在 [v0.2.0 的实际清单](https://github.com/ZhuchenZhong/NovelCreater/releases/download/v0.2.0/windows-x64.json)中核对字段。
 
 | 必填字段 | 类型与含义 |
 | --- | --- |

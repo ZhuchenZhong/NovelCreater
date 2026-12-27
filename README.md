@@ -3,7 +3,7 @@
   <h1>NovelCreater</h1>
   <p>写长篇小说的本地工作台。书稿存在自己的电脑上，写作和审稿用自己选的模型。</p>
   <p>
-    <a href="https://github.com/ZhuchenZhong/NovelCreater/releases/download/v0.1.0/NovelCreater-0.1.0-win-x64.zip"><strong>下载 Windows x64 版 v0.1.0</strong></a> ·
+    <a href="https://github.com/ZhuchenZhong/NovelCreater/releases/download/v0.2.0/NovelCreater-0.2.0-win-x64.zip"><strong>下载 Windows x64 版 v0.2.0</strong></a> ·
     <a href="https://zhuchenzhong.github.io/NovelCreater/">跟着示例写第一章</a> ·
     <a href="https://github.com/ZhuchenZhong/NovelCreater/issues/new/choose">反馈问题</a>
   </p>
@@ -12,8 +12,6 @@
     <a href="https://github.com/ZhuchenZhong/NovelCreater/actions/workflows/checks.yml"><img alt="Windows 检查" src="https://github.com/ZhuchenZhong/NovelCreater/actions/workflows/checks.yml/badge.svg?branch=main"></a>
   </p>
 </div>
-
-[v0.2.0 试用指南](docs/guide/writing.md#draft) · 下面的截图来自 v0.2.0。GitHub 目前提供的正式版是 v0.1.0。
 
 ![《山海邮局》第 2 章。正文标出了钥匙藏在哪里，右侧可以对照原句和修改建议](docs/guide/images/suggestion.png)
 
@@ -56,7 +54,9 @@ Windows 10 或 11 x64 和浏览器。首次启动需要联网。程序包自带 
 
 ### 安装
 
-[下载 Windows 版](https://github.com/ZhuchenZhong/NovelCreater/releases/latest)时，选 **Assets** 里的 `NovelCreater-版本号-win-x64.zip`。解压后双击 `Start.cmd`，浏览器会自动打开书架。写作时请保留启动窗口，可以最小化。
+[下载 Windows 版](https://github.com/ZhuchenZhong/NovelCreater/releases/download/v0.2.0/NovelCreater-0.2.0-win-x64.zip)，完整解压后双击 `Start.cmd`。浏览器会自动打开书架。写作时请保留启动窗口，可以最小化。
+
+已在用 v0.1.0 的 Windows 版，可以从侧栏打开「软件更新」，点「检查更新」和「下载更新」。等到「已准备好」，再[从原来的入口重启](https://zhuchenzhong.github.io/NovelCreater/updates/#upgrade)。
 
 [书架没打开](docs/guide/updates.md#startup) · [找不到以前的书](docs/guide/backup.md#library) · [校验下载文件](docs/guide/updates.md#install)
 
@@ -89,7 +89,7 @@ npm run app
 
 建书、阅读、手改草稿和备份都在本机完成。请求模型写作、改稿或审稿时，所需的内容会发给对应服务商，可能消耗订阅额度或产生 API 费用。一章往往要请求多次。
 
-用 v0.2.0 可以[先看开书设计再写正文](docs/guide/models.md#stages)。换电脑时，除了作品备份，记得带上[草稿、书签和批注](docs/guide/backup.md#personal)。
+想[先看开书设计再写正文](docs/guide/models.md#stages)，开始前勾选「开书设计完成后暂停」。换电脑时，除了作品备份，记得带上[草稿、书签和批注](docs/guide/backup.md#personal)。
 
 退出前请先暂停正在运行的任务，再回启动窗口按 Enter。只关网页，任务还会继续。
 

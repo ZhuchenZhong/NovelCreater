@@ -1,6 +1,6 @@
 # 命令行参考
 
-以下示例使用 Windows PowerShell，适用于 v0.1.0 和 v0.2.0。只启动正式版，请在解压后的 `Start.cmd` 所在目录执行命令。开发、离线演示、API 写作和阅读评审的示例从[源码仓库根目录](development.md)运行。
+以下示例使用 v0.2.0 和 Windows PowerShell。启动 Windows 版时，在解压后的 `Start.cmd` 所在目录执行命令。开发、离线演示、API 写作和阅读评审的示例从[源码仓库根目录](development.md)运行。
 
 | 任务 | 入口 | 会调用写作模型吗 |
 | --- | --- | --- |
