@@ -144,8 +144,12 @@ try {
   await expect(page.locator('.canon-entry[open] .evidence')).toContainText('林青把账本留在书房');
   await page.screenshot({ path: resolve(output, 'desktop-canon.png') });
   await projectSection(page, '任务');
-  await expect(page.getByText('接受正式章节', { exact: true })).toBeVisible();
-  await expect(page.getByText('保存审稿报告', { exact: true }).first()).toBeVisible();
+  const log = page.locator('.event-list');
+  await expect(log.getByRole('button', { name: /第 1 章 · 第 2 稿 · 接受正式章节/u })).toBeVisible();
+  await expect(log.getByRole('button', { name: /第 1 章 · 第 2 稿 · 情节连续性 · 通过/u })).toBeVisible();
+  await log.getByRole('button', { name: /第 1 章 · 第 1 稿 · 情节连续性 · 未通过/u }).click();
+  await expect(page.getByRole('dialog', { name: '第 1 章 · 审稿记录' })).toContainText('人物在码头不能直接翻开');
+  await page.getByRole('button', { name: '返回记录', exact: true }).click();
   await page.screenshot({ path: resolve(output, 'desktop-jobs.png') });
   await globalPage(page, '模型连接');
   await expect(page.getByText('尚未接通', { exact: true })).toHaveCount(ownedLocal ? 1 : 2);
@@ -168,7 +172,7 @@ try {
   await showAgent(page, 'tasks');
   await page.locator('.next-batch > summary').click();
   await page.locator('.next-batch form').getByLabel('写作模型').selectOption({ label: '本地暂停验证（已编辑）' });
-  await page.locator('.next-batch .model-disclosure > summary').click();
+  await page.locator('.next-batch summary').filter({ hasText: '预算设置' }).click();
   await page.locator('.next-batch form').getByLabel('用量未知时').selectOption('allow-with-request-cap');
   await page.locator('.next-batch form').getByRole('button', { name: '开始写作', exact: true }).click();
   await expect.poll(() => modelRequests, { timeout: 15000 }).toBe(1);

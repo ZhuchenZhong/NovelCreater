@@ -74,6 +74,15 @@ export class ReadingManager {
       ? { text: renderReadingHtml(ticket.bundle.packet), filename: `阅读材料-${suffix}.html`, type: 'text/html; charset=utf-8' }
       : { text: JSON.stringify(ticket.bundle), filename: `主持记录-${suffix}.json`, type: 'application/json; charset=utf-8' };
   }
+  sample(projectId: string, id: string, sampleId: unknown, source: unknown) {
+    // A blind review only identifies an A/B sample or a context window.
+    // Use its frozen packet even if a newer chapter has since been accepted.
+    const item = this.#ticket(projectId, id).bundle.packet.samples.find(sample => sample.id === sampleId);
+    if (!item) return fail('READING_REVIEW_INVALID');
+    const text = source === 'A' || source === 'B' ? item[source] : item.context.find(part => part.id === source)?.text;
+    if (text === undefined) return fail('READING_REVIEW_INVALID');
+    return { text };
+  }
   summarize(projectId: string, id: string, values: unknown[]) {
     const ticket = this.#ticket(projectId, id);
     if (!Array.isArray(values) || values.length < 1 || values.length > 100) fail('READING_REVIEW_INVALID');

@@ -162,6 +162,10 @@ try {
   const person = dialog.locator('.reading-review-person').filter({ hasText: 'offline-ui-mechanism-reader' }); await person.locator('summary').click();
   await expect(person.getByText('自报人工评审 · 自报参与过写作', { exact: true })).toBeVisible();
   await expect(person.locator('.reading-review-quotes')).toContainText(bundle.packet.samples[0].A);
+  await person.getByRole('button', { name: '查看样本原文' }).first().click();
+  await expect(page.getByRole('dialog', { name: '评审样本 · A' }).locator('mark')).toHaveText(bundle.packet.samples[0].A);
+  await page.keyboard.press('Escape');
+  await expect(person.locator('.reading-review-quotes')).toBeVisible();
   const missingPerson = dialog.locator('.reading-review-person').filter({ hasText: 'offline-missing-model-fixture' }); await missingPerson.locator('summary').click();
   await expect(missingPerson.getByText('缺评', { exact: true })).toBeVisible();
   await expect(missingPerson.getByText('自报模型评审 · 自报未参与写作', { exact: true })).toBeVisible();

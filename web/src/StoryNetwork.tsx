@@ -1,5 +1,6 @@
+import { AuthorDesk } from './author-desk';
 import { createContext, useContext, useId, useState } from 'react';
-import { ArrowRight, ChevronLeft, ChevronRight, FileText, Layers3, Network, RefreshCw, Search } from 'lucide-react';
+import { ArrowRight, PanelTopOpen, ChevronLeft, ChevronRight, FileText, Layers3, Network, RefreshCw, Search } from 'lucide-react';
 import type { EntityType, NetworkActivity, NetworkEntity, StorylineType } from '../../src/network/types';
 import type { NetworkBrowseItem, NetworkBrowseQuery, NetworkBrowseScopeInput, NetworkEndpoint, NetworkEvidenceFilter, NetworkQueryPage, NetworkSourcePage, NetworkSourceRef, NetworkTimeView } from '../../src/network/query-types';
 import type { Connection, ProjectDetail } from './types';
@@ -36,7 +37,10 @@ function temporalLabel(time: NetworkTimeView): string {
 type PickObject = (endpoint: Pick<NetworkEndpoint, 'id' | 'label'>) => void;
 type ReadSource = (source: NetworkSourceRef) => void;
 interface FixedScope { projectId: string; input: NetworkBrowseScopeInput; scopeKey: string }
-interface RevisionActions { detail: ProjectDetail; connections: Connection[]; allowFixture: boolean; readOnly: boolean; started: (jobId: string) => void }
+export interface NetworkSheet {
+  id: string; label: string; kind: 'entity' | 'storyline'; fixed: FixedScope;
+}
+interface RevisionActions { pin?: (sheet: NetworkSheet) => void; detail: ProjectDetail; connections: Connection[]; allowFixture: boolean; readOnly: boolean; started: (jobId: string) => void }
 const RevisionActionContext = createContext<{ request: (item: NetworkBrowseItem) => void; disabled: boolean } | null>(null);
 const EvidenceFilterContext = createContext<NetworkEvidenceFilter>({});
 function filteredQuery(query: NetworkBrowseQuery, filter: NetworkEvidenceFilter): NetworkBrowseQuery {
@@ -47,7 +51,7 @@ function RevisionAction({ item }: { item: NetworkBrowseItem }) {
   return action ? <button className="network-revision-action" disabled={action.disabled} aria-label={`让 Agent 调整 · ${itemName(item)}`} onClick={() => action.request(item)}>让 Agent 调整</button> : null;
 }
 
-export default function StoryNetwork({ detail, connections, allowFixture, readOnly, started }: RevisionActions) {
+export default function StoryNetwork({ detail, pin, connections, allowFixture, readOnly, started }: RevisionActions) {
   const [draftBranch, setDraftBranch] = useState('official'), [draftChapter, setDraftChapter] = useState('');
   const [input, setInput] = useState<NetworkBrowseScopeInput>({ kind: 'official' });
   const [epoch, setEpoch] = useState(0), [formError, setFormError] = useState('');
@@ -70,9 +74,26 @@ export default function StoryNetwork({ detail, connections, allowFixture, readOn
       <button type="submit">应用阅读范围</button><button type="button" className="icon-button" aria-label="刷新故事网络" onClick={() => setEpoch(value => value + 1)}><RefreshCw size={17}/></button>
     </form>
     {formError ? <p className="error-text" role="alert">{formError}</p> : null}
-    <ScopeBoard key={scopeStamp} projectId={detail.project.id} input={input} refresh={() => setEpoch(value => value + 1)} actions={{ detail, connections, allowFixture, readOnly, started }}/>
+    <ScopeBoard key={scopeStamp} projectId={detail.project.id} input={input} refresh={() => setEpoch(value => value + 1)} actions={{ detail, pin, connections, allowFixture, readOnly, started }}/>
   </section>;
 }
+// A reference tab retains the exact version the author opened. The server
+// refuses stale scope keys instead of showing a different edition silently.
+export function NetworkSheetView({ sheet, open, back }: {
+  sheet: NetworkSheet; open: (sheet: NetworkSheet) => void; back: () => void;
+}) {
+  const [source, read] = useState<NetworkSourceRef | null>(null);
+  const pick: PickObject = item => open({ ...sheet, id: item.id, label: item.label, kind: 'entity' });
+  const pickLine: PickObject = item => open({ ...sheet, id: item.id, label: item.label, kind: 'storyline' });
+  return <section className="story-network page-padding network-sheet" aria-label={'资料 · ' + sheet.label}>
+    {sheet.kind === 'entity' ? <>
+      <button className="text-button" onClick={back}><ChevronLeft size={15}/>故事网络</button>
+      <FocusLoader fixed={sheet.fixed} selected={sheet} pick={pick} pickLine={pickLine} read={read}/>
+    </> : <SelectedStoryline fixed={sheet.fixed} selected={sheet} pick={pick} read={read} back={back}/>}
+    {source && <SourceWindow fixed={sheet.fixed} source={source} close={() => read(null)}/>}
+  </section>;
+}
+
 function ScopeBoard({ projectId, input, refresh, actions }: { projectId: string; input: NetworkBrowseScopeInput; refresh: () => void; actions: RevisionActions }) {
   const result = useNetworkRequest<NetworkQueryPage>(projectId, 'query', { scope: input, query: { kind: 'storylines', status: 'all' }, limit: 4 });
   if (result.error) return <RequestProblem message={result.error} retry={refresh}/>;
@@ -90,6 +111,7 @@ function NetworkBoard({ fixed, initial, actions }: { fixed: FixedScope; initial:
   const [revisionTarget, setRevisionTarget] = useState<NetworkBrowseItem | null>(null);
   const pick: PickObject = endpoint => { setSelected(endpoint); setView('objects'); };
   const pickLine: PickObject = endpoint => { setSelectedLine(endpoint); setView('lines'); };
+  const selection = view === 'objects' ? selected : selectedLine;
   const scope = initial.scope, coverage = initial.coverage;
   const currentOfficial = scope.kind === 'official' && scope.readingThroughChapter === scope.headChapter && scope.canonRevision === scope.headCanonRevision;
   const hasOpenJob = actions.detail.jobs.some(job => !['completed', 'cancelled'].includes(job.status));
@@ -100,6 +122,10 @@ function NetworkBoard({ fixed, initial, actions }: { fixed: FixedScope; initial:
     <p className="network-small network-action-note">{!currentOfficial ? '此范围只读。切回最新完整正式稿，可从故事线、对象或具体关系发起 Agent 修订。' : actions.readOnly ? '小说已归档，当前只读。取消归档后可发起修订。' : hasOpenJob ? '已有未结束任务，当前可查阅来源；完成或取消该任务后可发起修订。' : '从故事线、对象或具体关系发起修订，由 Agent 修改正文并复核后文；不会直接改动图上的记录。'}</p>
     <NetworkFilters projectId={fixed.projectId} scope={fixed.input} scopeKey={fixed.scopeKey} value={evidenceFilter} onChange={value => { setEvidenceFilter(value); setSource(null); setRevisionTarget(null); }}/>
     <div className="network-views" aria-label="故事网络视图"><button aria-pressed={view === 'lines'} className={view === 'lines' ? 'active' : ''} onClick={() => setView('lines')}><Layers3 size={17}/>故事线</button><button aria-pressed={view === 'objects'} className={view === 'objects' ? 'active' : ''} onClick={() => setView('objects')}><Network size={17}/>对象与关系</button></div>
+    {currentOfficial && actions.pin && selection && !Object.keys(evidenceFilter).length &&
+      <button className="text-button network-pin" onClick={() => actions.pin?.({ fixed, kind: view === 'objects' ? 'entity' : 'storyline', id: selection.id, label: selection.label })}>
+        <PanelTopOpen size={14}/>在新标签打开{shorten(selection.label, 28)}
+      </button>}
     <EvidenceFilterContext.Provider value={evidenceFilter}><div key={JSON.stringify(evidenceFilter)}>
     {view === 'lines' ? selectedLine ? <SelectedStoryline key={selectedLine.id} fixed={fixed} selected={selectedLine} pick={pick} read={setSource} back={() => setSelectedLine(null)}/> : <Storylines fixed={fixed} initial={initial} pick={pick} read={setSource}/> : <div className="network-object-layout"><EntityIndex fixed={fixed} selectedId={selected?.id} pick={setSelected}/><div className="network-neighborhood-area">{selected ? <FocusLoader key={selected.id} fixed={fixed} selected={selected} pick={setSelected} pickLine={pickLine} read={setSource}/> : <div className="network-empty"><Network size={28}/><h3>从一个对象开始</h3><p>选择人物、物品或事件，查看它的一跳关系和正文依据。</p></div>}</div></div>}
     </div></EvidenceFilterContext.Provider>
@@ -215,7 +241,13 @@ function EvidenceLinks({ sources, read, label = '打开记录原文' }: { source
   return <div className="network-evidence-links">{sources.map((source, index) => <button key={`${source.revisionId}:${source.start}:${index}`} onClick={() => read(source)} title={source.preview}><FileText size={13}/>{label} · 第 {source.chapter} 章{sources.length > 1 ? ` · ${index + 1}` : ''}</button>)}</div>;
 }
 function SourceWindow({ fixed, source, close }: { fixed: FixedScope; source: NetworkSourceRef; close: () => void }) {
+  const desk = useContext(AuthorDesk);
   const [offsets, setOffsets] = useState([0]), [index, setIndex] = useState(0);
   const result = useNetworkRequest<NetworkSourcePage>(fixed.projectId, 'source', { scope: fixed.input, scopeKey: fixed.scopeKey, source, offset: offsets[index], limit: 1200 });
-  return <Modal title={`原文依据 · 第 ${source.chapter} 章`} close={close}><div className="network-source-window"><p className="network-small">来自这条记录引用的确切正文版本。后来的修订不会替换这里的原句。</p><p className="network-source-preview">{source.preview}{source.previewTruncated ? '…' : ''}</p>{result.error ? <RequestProblem message={result.error}/> : !result.data ? <p role="status">正在读取原文…</p> : <><div className="network-source-text"><mark>{result.data.text}</mark></div><p className="network-small">原文第 {result.data.start + 1}–{result.data.end} 个字符 · {result.data.truncated ? '本次只显示部分引文' : '本段已显示完整'}</p><div className="network-page-controls"><button disabled={index === 0} onClick={() => setIndex(value => value - 1)}>上一段引文</button><button disabled={result.data.nextOffset === null} onClick={() => { const next = result.data?.nextOffset; if (next !== undefined && next !== null) { setOffsets(values => [...values.slice(0, index + 1), next]); setIndex(index + 1); } }}>下一段引文</button></div></>}<details className="network-source-identity"><summary>来源版本信息</summary><p>来源标识：{source.revisionId}</p><p>正文摘要：{source.textHash}</p><p>引用范围：{source.start}–{source.end}（按 Unicode 码点计数）</p></details></div></Modal>;
+  return <Modal title={`原文依据 · 第 ${source.chapter} 章`} close={close}><div className="network-source-window"><p className="network-small">来自这条记录引用的确切正文版本。后来的修订不会替换这里的原句。</p><p className="network-source-preview">{source.preview}{source.previewTruncated ? '…' : ''}</p>{result.error ? <RequestProblem message={result.error}/> : !result.data ? <p role="status">正在读取原文…</p> : <><div className="network-source-text"><mark>{result.data.text}</mark></div><p className="network-small">原文第 {result.data.start + 1}–{result.data.end} 个字符 · {result.data.truncated ? '本次只显示部分引文' : '本段已显示完整'}</p><div className="network-page-controls"><button disabled={index === 0} onClick={() => setIndex(value => value - 1)}>上一段引文</button><button disabled={result.data.nextOffset === null} onClick={() => { const next = result.data?.nextOffset; if (next !== undefined && next !== null) { setOffsets(values => [...values.slice(0, index + 1), next]); setIndex(index + 1); } }}>下一段引文</button>{desk && <button onClick={() => {
+      const page = result.data;
+      if (!page) return;
+      close();
+      desk.view({ source: source.revisionId, textHash: source.textHash, start: page.start, end: page.end, quote: page.text });
+    }}>在章节中查看</button>}</div></>}<details className="network-source-identity"><summary>来源版本信息</summary><p>来源标识：{source.revisionId}</p><p>正文摘要：{source.textHash}</p><p>引用范围：{source.start}–{source.end}（按 Unicode 码点计数）</p></details></div></Modal>;
 }

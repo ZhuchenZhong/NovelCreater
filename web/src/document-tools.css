@@ -21,6 +21,24 @@
   font: 450 12px/1.5 var(--serif); border-radius: 4px;
 }
 .tab-slot .tab-link { padding: 0 5px 0 10px; gap: 6px; height: 100%; min-height: 34px; }
+.tab-slot { min-width:0; max-width:min(174px, 100%); }
+.tab-slot .tab-link, .tab-slot .tab-link span { min-width:0; }
+.tab-slot .tab-link span { overflow:hidden; text-overflow:ellipsis; }
+.tab-slot .tab-link svg, .tab-slot .close-tab { flex-shrink:0; }
+.tab-index { display:none; }
+.document-tabs[data-overflow] + .tab-index { display:block; }
+.tab-index summary { list-style:none; cursor:pointer; display:grid; place-items:center; height:30px; width:24px; border-radius:4px; }
+.tab-index summary::-webkit-details-marker { display:none; }
+.tab-index summary:hover, .tab-index[open] > summary { background:#ececec; }
+.tab-index .open-documents {
+  position:absolute; z-index:8; left:8px; top:calc(100% + 4px); width:min(236px,100% - 16px);
+  padding:5px; background:var(--paper); border:1px solid #e3e3e3; box-shadow:0 8px 24px #14141410,0 1px 4px #14141408;
+  border-radius:8px; max-height:calc(100dvh - 168px); overflow:auto;
+}
+.open-documents button { width:100%; padding:7px 10px; min-height:33px; justify-content:space-between; text-align:start; font-size:13px; background:none; border:0; }
+.open-documents button:hover, .open-documents button[aria-current] { background:#f3f3f2; }
+.open-documents span { overflow-wrap:anywhere; }
+.open-documents svg { flex:none; }
 .tab-slot .tab-link:only-child { padding-inline-end: 10px; }
 .tab-slot .close-tab { width: 21px; height: 22px; color: var(--muted); }
 .tab-slot button:focus-visible { outline-offset: -2px; }
@@ -53,7 +71,7 @@
   line-height: var(--reader-height, 1.9);
 }
 .studio-project.focus-mode .reading-pane .prose { font-size: max(17px, var(--reader-size, 16px)); }
-.focus-mode :is(.document-tabs,.reader-menu) { display: none; }
+.focus-mode :is(.document-tabs,.reader-menu), .focus-mode .document-tabs + .tab-index { display:none; }
 .focus-mode .document-tabbar { background: none; }
 @media (hover: hover) and (pointer: fine) {
   .tab-slot:hover, .document-actions summary:hover { background: #f1f1f1; }
@@ -62,6 +80,10 @@
   .tab-slot .close-tab:hover:enabled { opacity: 1; background: #e5e5e5; color: #222; }
 }
 @container editor (max-width: 545px) {
+  .tab-slot[data-active=false] { display:none; }
+  .document-tabs + .tab-index { display:block; }
+  .document-tabs { scrollbar-width:none; }
+  .tab-slot[data-active=true] { flex:1; justify-content:space-between; }
   .studio-project .document-tabbar { flex-wrap: nowrap; gap: 3px; padding-inline: 4px; }
   .document-tabbar .document-actions { gap: 2px; }
   .document-actions .open-review > span, .document-actions .export-menu summary > :is(span, svg:last-child) { display: none; }
@@ -81,12 +103,16 @@
 }
 @container editor (max-width: 340px) {
   .tab-slot .tab-link svg { display: none; }
+  .tab-slot .tab-link { padding:0 2px 0 5px; }
+  .tab-slot { gap:0; padding-right:0; }
+  .document-tabbar .document-actions > button, .document-actions .export-menu > summary, .document-actions .reader-menu > summary { padding-inline:5px; }
   .document-tabbar .document-actions { gap: 0; }
   .studio-project .manuscript-actions .revision-actions button { gap: 4px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .tab-slot::before { transition: transform var(--motion-menu) var(--motion-settle), opacity var(--motion-swap) ease-out; }
   .tab-slot .close-tab { transition: opacity var(--motion-swap) ease-out, background-color var(--motion-swap) ease; }
+  .tab-index[open] .open-documents { animation:paper-appear var(--motion-swap) ease-out; }
   .document-actions details::details-content { transition: content-visibility var(--motion-swap) allow-discrete; }
   .document-actions details :is(.reader-options, .export-options) {
     transform-origin: top right;

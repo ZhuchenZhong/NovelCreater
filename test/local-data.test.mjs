@@ -48,12 +48,35 @@ test('preflight reads only supported headers and leaves absent auth stores absen
   const app = await startLocalWorkbench({ dataDir: directory, webRoot, port: 0 }); await app.close();
   const before = Object.fromEntries(readdirSync(directory).map(name => [name, hash(join(directory, name))]));
   const inspection = inspectLocalData(directory);
-  assert.deepEqual(inspection.map(item => item.filename).sort(), ['novels.sqlite', 'connections.sqlite', 'local-models.sqlite', 'image-connections.sqlite', 'chatgpt-connections.sqlite', 'extension-secrets.sqlite'].sort());
+  assert.deepEqual(inspection.map(item => item.filename).sort(), ['novels.sqlite', 'author-desk.sqlite', 'connections.sqlite', 'local-models.sqlite', 'image-connections.sqlite', 'chatgpt-connections.sqlite', 'extension-secrets.sqlite'].sort());
   assert.ok(inspection.every(item => item.initialized && item.version === item.expectedVersion));
   for (const [name, digest] of Object.entries(before)) assert.equal(hash(join(directory, name)), digest);
   // SQLite read-only WAL readers may create coordination sidecars, but not modify main data.
   assert.ok(readdirSync(directory).filter(name => !Object.hasOwn(before, name)).every(name => /-(?:wal|shm)$/u.test(name)));
   assert.equal(existsSync(join(directory, 'chatgpt-auth.sqlite')), false); assert.equal(existsSync(join(directory, 'copilot-auth.sqlite')), false);
+});
+
+test('draft annotation migration is checkpointed, keeps earlier notes, and the next launch accepts the upgraded library', async () => {
+  const dataDir = temp(), webRoot = temp(), file = join(dataDir, 'author-desk.sqlite');
+  writeFileSync(join(webRoot, 'index.html'), '<h1>fixture</h1>');
+  const options = { dataDir, webRoot, port: 0 };
+  const fresh = await startLocalWorkbench(options); await fresh.close();
+  database(file, `ALTER TABLE marks DROP COLUMN draftHash; PRAGMA user_version=1;
+    INSERT INTO marks VALUES ('note', 'example', 0, 1, 'edition', 2, 4, '渡口', '第一处伏笔', 1);`);
+  const migrated = await startLocalWorkbench(options);
+  try {
+    const { reasons } = JSON.parse(readFileSync(migrated.checkpoint.manifestPath, 'utf8'));
+    assert.deepEqual(reasons, [{ filename: 'author-desk.sqlite', fromVersion: 1, toVersion: 2 }]);
+  } finally { await migrated.close(); }
+  const next = await startLocalWorkbench(options);
+  try {
+    assert.equal(next.checkpoint, null);
+    const db = new DatabaseSync(file, { readOnly: true });
+    try {
+      const note = db.prepare('SELECT note,draftHash FROM marks WHERE id=?').get('note');
+      assert.equal(note.note, '第一处伏笔'); assert.equal(note.draftHash, null);
+    } finally { db.close(); }
+  } finally { await next.close(); }
 });
 
 test('every future database, including disabled Copilot and auth locks, stops all migrations and releases ownership', async () => {

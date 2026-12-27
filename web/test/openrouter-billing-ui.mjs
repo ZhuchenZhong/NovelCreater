@@ -74,7 +74,9 @@ try {
   await key.fill(secret); await key.press('Tab');
   await expect(page.getByRole('combobox', { name: 'OpenRouter 模型', exact: true })).toBeEnabled();
   await page.getByRole('combobox', { name: 'OpenRouter 模型', exact: true }).click();
-  await expect(page.getByRole('option')).toHaveCount(2);
+  const models = page.getByRole('dialog', { name: 'OpenRouter 模型目录', exact: true }).getByRole('option');
+  await expect(models).toHaveCount(2);
+  await expect(models.filter({ hasText: 'fiction/batch:batch' })).toHaveCount(0);
   await page.keyboard.press('Escape');
   await chooseCatalogModel(page, 'OpenRouter 模型', 'fiction/fallback');
   await expect(page.getByText(/目录未提供输出上限/)).toBeVisible();

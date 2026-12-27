@@ -1,3 +1,4 @@
+import { EvidenceLink } from './primitives';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Pause, Play, ReceiptText, RotateCcw, Square } from 'lucide-react';
@@ -234,8 +235,8 @@ function RepairContext({ repair, review, path }: { repair: BookRepairContext; re
       <p className="form-hint">可查看每项目标的完整依据、章节安排和修改核验进度。规划已保存不表示正文已修订；逐项修改和候选稿检查完成后，仍需对新稿重新审读。</p>
       <RepairTargetsPanel key={`${repair.source.resultId}:${repair.round}`} path={`${path}/repair-targets?round=${repair.round}`}/>
     </section> : <>
-      {repair.issues.map(issue => <details className="book-review-finding" key={issue.hash}><summary>{issue.title}</summary><p className="book-review-summary">{issue.question}</p><p className="book-review-summary">{issue.rationale}</p>{issue.evidence.map((evidence, index) => <blockquote key={index}><p>{evidence.quote}</p><footer>来源 {evidence.sourceId} · {evidence.start}–{evidence.end}</footer></blockquote>)}</details>)}
-      {repair.concerns.map(concern => <details className="book-review-finding" key={concern.hash}><summary>{concern.title}</summary><p className="book-review-summary">{concern.detail}</p>{concern.evidence.map((evidence, index) => <blockquote key={index}><p>{evidence.quote}</p><footer>来源 {evidence.sourceId} · {evidence.start}–{evidence.end}</footer></blockquote>)}</details>)}
+      {repair.issues.map(issue => <details className="book-review-finding" key={issue.hash}><summary>{issue.title}</summary><p className="book-review-summary">{issue.question}</p><p className="book-review-summary">{issue.rationale}</p>{issue.evidence.map((evidence, index) => <blockquote key={index}><p>{evidence.quote}</p><footer><EvidenceLink evidence={evidence} prose={evidence.kind === 'prose'}/>第 {evidence.start + 1}–{evidence.end} 字符</footer></blockquote>)}</details>)}
+      {repair.concerns.map(concern => <details className="book-review-finding" key={concern.hash}><summary>{concern.title}</summary><p className="book-review-summary">{concern.detail}</p>{concern.evidence.map((evidence, index) => <blockquote key={index}><p>{evidence.quote}</p><footer><EvidenceLink evidence={evidence} prose={evidence.kind === 'prose'}/>第 {evidence.start + 1}–{evidence.end} 字符</footer></blockquote>)}</details>)}
     </>}
     <button onClick={() => review(repair.source.taskId)}>查看修订前评审记录</button>
   </details>;

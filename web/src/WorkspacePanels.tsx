@@ -4,7 +4,17 @@ import { PanelDivider, type PanelId } from './PanelDivider';
 import { X } from 'lucide-react';
 import { isDismissKey } from './StudioControls';
 
-export const AgentWorkspace = createContext<{ host: HTMLDivElement | null; open: () => void }>({ host: null, open: () => {} });
+export type WritingEntryRef = { jobId: string; sequence: number };
+export function entryRef(event: import('./types').JobEvent): WritingEntryRef | null {
+  if (typeof event.data.candidateId !== 'string' || !['check.recorded', 'chapter.staged', 'candidate.saved', 'chapter.committed'].includes(event.type)) return null;
+  return { jobId: event.jobId, sequence: event.sequence };
+}
+export type AgentTarget = WritingEntryRef | 'suggestion' | 'jobs' | 'design' | 'plan' | 'canon' | 'materials' | 'candidate' | number;
+export type VisitTarget = (target: AgentTarget) => void;
+export const AgentWorkspace = createContext<{
+  host: HTMLDivElement | null; open: () => void; visit: VisitTarget;
+  destination?: { current: VisitTarget | null };
+}>({ host: null, open: () => {}, visit: () => {} });
 
 const compactQuery = matchMedia('(max-width: 900px)');
 
