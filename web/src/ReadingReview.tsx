@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { BookOpen, Download, FileText, Upload } from 'lucide-react';
 import type { ProjectDetail } from './types';
-import { messageOf } from './api';
+import { api, messageOf } from './api';
 import { downloadAttachment } from './backup-api';
 import { number, time } from './labels';
 import { FilePicker } from './FilePicker';
@@ -138,12 +138,12 @@ export function ReadingReview({ projectId, chapters, close }: { projectId: strin
     </>}
     {busy ? <div className="reading-review-pending" role="status"><span>{busy === 'open' ? '正在检查主持记录…' : busy === 'reviews' ? '正在核验评审文件与原文引用…' : busy === 'create' ? '正在准备阅读包…' : '正在准备下载…'}</span><button onClick={cancel}>取消操作</button></div> : null}
     {notice ? <p className="notice" role="status">{notice}</p> : null}{error ? <p className="error-text" role="alert">{error}</p> : null}
-    {summary ? <ReadingResults summary={summary} download={() => { downloadReadingSummary(summary); setNotice('已交给浏览器下载评审汇总。请自行确认文件已保存。'); }}/> : null}
+    {summary && heldPackage ? <ReadingResults summary={summary} ticket={readingTicketPath(projectId, heldPackage.ticketId)} download={() => { downloadReadingSummary(summary); setNotice('已交给浏览器下载评审汇总。请自行确认文件已保存。'); }}/> : null}
     <div className="reading-review-footer"><p className="form-hint">评审者身份与是否参与写作均为本人声明。引用匹配只证明原文可定位，不证明评价正确。</p><button onClick={close}>关闭</button></div>
   </div></Modal>;
 }
 
-function ReadingResults({ summary, download }: { summary: ReadingSummary; download: () => void }) {
+function ReadingResults({ summary, ticket, download }: { summary: ReadingSummary; ticket: string; download: () => void }) {
   const missing = summary.reviewers.reduce((total, reviewer) => total + reviewer.counts.missing, 0);
   return <section className="reading-review-results" aria-labelledby="reading-results-title"><div className="reading-review-section-title"><h3 id="reading-results-title">逐人阅读意见</h3><button onClick={download}><Download size={15}/>下载评审汇总</button></div>
     <p className="reading-review-results-count">{summary.reviewers.length} 份评审 · {missing} 项缺评{summary.identicalSamples ? ` · ${summary.identicalSamples} 项同文对照` : ''}</p>
@@ -155,9 +155,40 @@ function ReadingResults({ summary, download }: { summary: ReadingSummary; downlo
       {reviewer.items.map(item => <article className="reading-review-opinion" key={item.sampleId}><div className="reading-review-opinion-heading"><strong>第 {item.chapter} 章 · {preferenceLabels[item.interpreted] ?? item.interpreted}</strong><span>{item.dimension}</span></div>
         <p className="reading-review-original-choice">读者原选择：{originalPreferences[item.preference]}{item.identical ? '。两稿正文相同，不计为首稿或接受稿胜出。' : ''}</p>
         <p className="reading-review-explanation">{item.explanation}</p>
-        {item.evidence.length ? <div className="reading-review-quotes" aria-label={`${reviewer.reviewerId} 的原文引用`}>{item.evidence.map((evidence, index) => <blockquote key={index}><p>{evidence.quote}</p><footer>{evidence.source === 'A' || evidence.source === 'B' ? `版本 ${evidence.source}` : `前文 ${evidence.source.replace('context-', '')}`} · 引用已定位</footer></blockquote>)}</div> : <p className="form-hint">未提供原文引用。</p>}
+        {item.evidence.length ? <div className="reading-review-quotes" aria-label={`${reviewer.reviewerId} 的原文引用`}>{item.evidence.map((evidence, index) => <blockquote key={index}><p>{evidence.quote}</p><footer>{evidence.source === 'A' || evidence.source === 'B' ? `版本 ${evidence.source}` : `前文 ${evidence.source.replace('context-', '')}`} <SampleLink ticket={ticket} sampleId={item.sampleId} {...evidence}/></footer></blockquote>)}</div> : <p className="form-hint">未提供原文引用。</p>}
       </article>)}
     </details>)}</div>
     <p className="reading-review-conclusion">这些意见用于辅助判断。本页不合并人工与模型评分，也不生成文学“通过”结论。</p>
   </section>;
+}
+
+function SampleLink({ ticket, sampleId, source, quote }: { ticket: string; sampleId: string; source: string; quote: string }) {
+  const [open, show] = useState(false), [text, setText] = useState(''), [offset, at] = useState(-1), [error, setError] = useState('');
+  const mark = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const ctrl = new AbortController();
+    setError(''); setText(''); at(-1);
+    void api<{ text: string }>(ticket + '/sample', { method: 'POST', signal: ctrl.signal, body: { sampleId, source } })
+      .then(({ text }) => {
+        if (ctrl.signal.aborted) return;
+        const index = text.indexOf(quote);
+        if (index < 0) setError('这份阅读材料里找不到对应引文。');
+        else { setText(text); at(index); }
+      }).catch(err => { if (!ctrl.signal.aborted) setError(messageOf(err)); });
+    return () => ctrl.abort();
+  }, [open, ticket, sampleId, source, quote]);
+  useEffect(() => { mark.current?.scrollIntoView({ block: 'center' }); }, [offset]);
+  const next = text.indexOf(quote, offset + 1), previous = offset > 0 ? text.lastIndexOf(quote, offset - 1) : -1;
+  return <><button type="button" className="evidence-link" onClick={() => show(true)}>查看样本原文</button>
+    {open && <Modal title={'评审样本 · ' + source} close={() => show(false)}>
+      {error ? <p role="alert">{error}</p> : offset < 0 ? <p>正在打开样本…</p> : <>
+        <div className="source-passage prose">{text.slice(0, offset)}<mark ref={mark}>{quote}</mark>{text.slice(offset + quote.length)}</div>
+        {(next >= 0 || previous >= 0) && <div className="source-actions">
+          <span>这句话出现了多次</span><button disabled={previous < 0} onClick={() => at(previous)}>上一处</button>
+          <button disabled={next < 0} onClick={() => at(next)}>下一处</button>
+        </div>}
+      </>}
+    </Modal>}
+  </>;
 }

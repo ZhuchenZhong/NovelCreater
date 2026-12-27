@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useContext, useLayoutEffect, useRef, useState } from 'react';
+import { AuthorDesk } from './author-desk';
 import type { ReactNode, RefObject } from 'react';
 import { X, FileText } from 'lucide-react';
 import type { PublicJob } from './types';
@@ -13,9 +14,23 @@ export function RawData({ value, label = '查看原始数据' }: { value: unknow
   const [open, setOpen] = useState(false);
   return <details className="raw-audit" onToggle={event => setOpen(event.currentTarget.open)}><summary>{label}</summary>{open ? <pre>{JSON.stringify(value, null, 2) ?? String(value)}</pre> : null}</details>;
 }
+type Citation = {
+  revisionId?: string; sourceId?: string; candidateId?: string; textHash?: string;
+  sourceHash?: string; start: number; end: number; quote: string;
+};
+
+export function EvidenceLink({ evidence, prose = true }: { evidence: Citation; prose?: boolean }) {
+  const desk = useContext(AuthorDesk);
+  const source = evidence.revisionId ?? evidence.sourceId ?? evidence.candidateId;
+  if (!prose || !desk || !source) return null;
+  const { start, end, quote, textHash, sourceHash } = evidence;
+  return <button className="evidence-link" type="button" onClick={() => desk.view({
+    source, start, end, quote, textHash: textHash ?? sourceHash,
+  })}>查看原文</button>;
+}
 export function Evidence({ spans }: { spans: unknown }) {
   if (!isEvidenceFormat(spans)) return <div className="evidence incomplete-evidence"><p className="warning">原始依据格式不完整，不能作为已核实的正文依据展示。</p><RawData value={spans} label="查看原始依据"/></div>;
-  return <div className="evidence">{spans.map((span, index) => <blockquote key={`${span.revisionId}-${span.start}-${index}`}><p>{span.quote}</p><footer>正文依据 · {span.start + 1}–{span.end} 字 <span title={span.revisionId}>来源 {span.revisionId.slice(0, 8)}</span></footer></blockquote>)}</div>;
+  return <div className="evidence">{spans.map((span, index) => <blockquote key={`${span.revisionId}-${span.start}-${index}`}><p>{span.quote}</p><footer>正文依据 · {span.start + 1}–{span.end} 字 <EvidenceLink evidence={span}/></footer></blockquote>)}</div>;
 }
 type ModalProps = {
   title: string;
@@ -45,7 +60,7 @@ export function Modal({ title, children, close, initialFocus, locked = false, va
     };
   }, [initialFocus]);
   return <dialog ref={dialog} aria-label={title} className={className}
-    onCancel={event => { event.preventDefault(); if (!locked) close(); }}>
+    onCancel={event => { event.preventDefault(); event.stopPropagation(); if (!locked) close(); }}>
     <div className="modal-head">
       <h2>{title}</h2>
       <button type="button" className="icon-button" onClick={close} disabled={locked}

@@ -1,3 +1,4 @@
+import { EvidenceLink } from './primitives';
 import { useEffect, useState } from 'react';
 import type { BookIssueVisualEvidence as VisualEvidence, BookIssueVisualQuery } from '../../src/book-closure/issue-visual-view';
 import { api, messageOf } from './api';
@@ -40,7 +41,7 @@ export function BookIssueVisualEvidence({ projectId, taskId, issue }: { projectI
           <p className="form-hint">视觉观察是模型判断，不是作者原话；结论只针对这次固定图片与正文。</p>
           <h5>实际核查的正文证据</h5>
           {review.evidence.length ? review.evidence.map((evidence, index) => <blockquote key={`${evidence.candidateId}:${evidence.start}:${index}`}><p>{evidence.quote}</p>
-            <footer>第 {evidence.chapter} 章 · 第 {number(evidence.start + 1)}–{number(evidence.end)} 字符 · 当时的固定稿件</footer></blockquote>) : <p className="warning">没有可展示的正文引文，不能据此声称正文已满足图片要求。</p>}
+            <footer><EvidenceLink evidence={evidence}/>第 {evidence.chapter} 章 · 第 {number(evidence.start + 1)}–{number(evidence.end)} 字符 · 当时的固定稿件</footer></blockquote>) : <p className="warning">没有可展示的正文引文，不能据此声称正文已满足图片要求。</p>}
         </div>)}
         <p className="form-hint">修改候选稿、发布新稿和新稿整书复核是后续独立步骤；本项通过不等于整书完成。</p>
       </>}

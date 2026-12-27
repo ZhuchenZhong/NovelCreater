@@ -1,3 +1,4 @@
+import { AuthorDesk } from './author-desk';
 import { createContext, useContext, useId, useState } from 'react';
 import { ArrowRight, ChevronLeft, ChevronRight, FileText, Layers3, Network, RefreshCw, Search } from 'lucide-react';
 import type { EntityType, NetworkActivity, NetworkEntity, StorylineType } from '../../src/network/types';
@@ -215,7 +216,13 @@ function EvidenceLinks({ sources, read, label = '打开记录原文' }: { source
   return <div className="network-evidence-links">{sources.map((source, index) => <button key={`${source.revisionId}:${source.start}:${index}`} onClick={() => read(source)} title={source.preview}><FileText size={13}/>{label} · 第 {source.chapter} 章{sources.length > 1 ? ` · ${index + 1}` : ''}</button>)}</div>;
 }
 function SourceWindow({ fixed, source, close }: { fixed: FixedScope; source: NetworkSourceRef; close: () => void }) {
+  const desk = useContext(AuthorDesk);
   const [offsets, setOffsets] = useState([0]), [index, setIndex] = useState(0);
   const result = useNetworkRequest<NetworkSourcePage>(fixed.projectId, 'source', { scope: fixed.input, scopeKey: fixed.scopeKey, source, offset: offsets[index], limit: 1200 });
-  return <Modal title={`原文依据 · 第 ${source.chapter} 章`} close={close}><div className="network-source-window"><p className="network-small">来自这条记录引用的确切正文版本。后来的修订不会替换这里的原句。</p><p className="network-source-preview">{source.preview}{source.previewTruncated ? '…' : ''}</p>{result.error ? <RequestProblem message={result.error}/> : !result.data ? <p role="status">正在读取原文…</p> : <><div className="network-source-text"><mark>{result.data.text}</mark></div><p className="network-small">原文第 {result.data.start + 1}–{result.data.end} 个字符 · {result.data.truncated ? '本次只显示部分引文' : '本段已显示完整'}</p><div className="network-page-controls"><button disabled={index === 0} onClick={() => setIndex(value => value - 1)}>上一段引文</button><button disabled={result.data.nextOffset === null} onClick={() => { const next = result.data?.nextOffset; if (next !== undefined && next !== null) { setOffsets(values => [...values.slice(0, index + 1), next]); setIndex(index + 1); } }}>下一段引文</button></div></>}<details className="network-source-identity"><summary>来源版本信息</summary><p>来源标识：{source.revisionId}</p><p>正文摘要：{source.textHash}</p><p>引用范围：{source.start}–{source.end}（按 Unicode 码点计数）</p></details></div></Modal>;
+  return <Modal title={`原文依据 · 第 ${source.chapter} 章`} close={close}><div className="network-source-window"><p className="network-small">来自这条记录引用的确切正文版本。后来的修订不会替换这里的原句。</p><p className="network-source-preview">{source.preview}{source.previewTruncated ? '…' : ''}</p>{result.error ? <RequestProblem message={result.error}/> : !result.data ? <p role="status">正在读取原文…</p> : <><div className="network-source-text"><mark>{result.data.text}</mark></div><p className="network-small">原文第 {result.data.start + 1}–{result.data.end} 个字符 · {result.data.truncated ? '本次只显示部分引文' : '本段已显示完整'}</p><div className="network-page-controls"><button disabled={index === 0} onClick={() => setIndex(value => value - 1)}>上一段引文</button><button disabled={result.data.nextOffset === null} onClick={() => { const next = result.data?.nextOffset; if (next !== undefined && next !== null) { setOffsets(values => [...values.slice(0, index + 1), next]); setIndex(index + 1); } }}>下一段引文</button>{desk && <button onClick={() => {
+      const page = result.data;
+      if (!page) return;
+      close();
+      desk.view({ source: source.revisionId, textHash: source.textHash, start: page.start, end: page.end, quote: page.text });
+    }}>在章节中查看</button>}</div></>}<details className="network-source-identity"><summary>来源版本信息</summary><p>来源标识：{source.revisionId}</p><p>正文摘要：{source.textHash}</p><p>引用范围：{source.start}–{source.end}（按 Unicode 码点计数）</p></details></div></Modal>;
 }

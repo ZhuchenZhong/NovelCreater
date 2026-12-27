@@ -1,3 +1,4 @@
+import { EvidenceLink } from './primitives';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { NetworkBrowseItem, NetworkBrowseScopeInput } from '../../src/network/query-types';
@@ -60,7 +61,7 @@ function NetworkRevisionSourceCard({ source, jobDetail, back, billing }: {
       <p className="network-small">正式稿版本 {source.scope.headCanonRevision} · 阅读记录章 {record.recordedChapter} · {record.status === 'retracted' ? '发起时记录已撤回' : '发起时记录有效'}</p>
       {content.kind === 'entity' ? <><SavedSourceText text={content.description}/>{content.aliases.length ? <p>当时别名：{content.aliases.join('、')}</p> : null}</> : content.kind === 'storyline' || content.kind === 'progress' ? <SavedSourceText text={content.summary}/> : <p>关系含义：{content.predicate}</p>}
       {support ? <div className="network-saved-support"><h4>当时引用的解释 · {layerLabels[support.entry.layer]}</h4><p className="form-hint">{source.reference.supportStatus === 'stale' ? '发起时支持已有新解释，以下保留被引用的旧版本。' : source.reference.supportStatus === 'retracted' ? '发起时支持已撤回，以下仅供查证。' : '这是来源记录引用的确切解释，不是新稿已经成立的事实。'}</p><SavedSourceText text={`${support.entry.subject}\n${support.entry.value}`}/></div> : null}
-      <h4>完整引文</h4>{source.reference.sources.map((item, index) => <details key={`${index}:${item.revisionId}:${item.start}`}><summary>第 {item.chapter} 章 · {item.origin.kind === 'network' ? '记录依据' : '支持依据'} · 第 {item.start + 1}–{item.end} 字</summary><SavedSourceText text={item.quote}/><p className="network-small">正文版本：{item.revisionId}<br/>正文摘要：{item.textHash}</p></details>)}
+      <h4>完整引文</h4>{source.reference.sources.map((item, index) => <details key={`${index}:${item.revisionId}:${item.start}`}><summary>第 {item.chapter} 章 · {item.origin.kind === 'network' ? '记录依据' : '支持依据'} · 第 {item.start + 1}–{item.end} 字</summary><SavedSourceText text={item.quote}/><EvidenceLink evidence={item}/><p className="network-small">正文版本：{item.revisionId}<br/>正文摘要：{item.textHash}</p></details>)}
       <details><summary>准确版本信息</summary><p className="network-small">对象标识：{source.target.id}<br/>对象摘要：{source.target.hash}<br/>来源摘要：{source.hash}<br/>恢复世代：{source.scope.restorationGeneration}</p></details>
     </details>
   </section>;

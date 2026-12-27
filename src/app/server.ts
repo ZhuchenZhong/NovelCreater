@@ -833,13 +833,17 @@ export async function startWorkbench(options: WorkbenchOptions) {
       if (response.destroyed) throw new DomainError('CANCELLED', 'Reading import cancelled.');
       json(response, 201, { package: readings.import(projectId, input, request.headers['x-novel-reading'] as string | undefined) }); return;
     }
-    const reading = /^reading\/packages\/([^/]+)(?:\/(reader|moderator|reviews))?$/u.exec(rest);
+    const reading = /^reading\/packages\/([^/]+)(?:\/(reader|moderator|reviews|sample))?$/u.exec(rest);
     if (reading && method === 'DELETE' && !reading[2]) { readings.release(projectId, reading[1]!); json(response, 200, { released: true }); return; }
     if (reading && method === 'GET' && (reading[2] === 'reader' || reading[2] === 'moderator')) {
       const result = readings.download(projectId, reading[1]!, reading[2]);
       response.writeHead(200, { 'Content-Type': result.type, 'Content-Disposition': attachment(result.filename),
         'Content-Length': Buffer.byteLength(result.text), 'Cache-Control': 'no-store' });
       response.end(result.text); return;
+    }
+    if (reading && method === 'POST' && reading[2] === 'sample') {
+      const input = await body(request, 4096); shape(input, ['sampleId', 'source']);
+      json(response, 200, readings.sample(projectId, reading[1]!, input.sampleId, input.source)); return;
     }
     if (reading && method === 'POST' && reading[2] === 'reviews') {
       const input = await body(request, 8 * 1024 * 1024 + 1024); shape(input, ['reviews']);

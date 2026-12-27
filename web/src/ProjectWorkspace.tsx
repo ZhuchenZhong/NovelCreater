@@ -56,8 +56,13 @@ export function ProjectWorkspace({ focusMode, toggleFocus, draftCache, detail, j
   const menuGroup = useDocumentMenus(toolbar, tab + ':' + currentChapter);
   const reading = useReadingStyle();
   const scroll = useRef<HTMLDivElement>(null);
+  const [returnPoint, setReturnPoint] = useState<{ tab: Tab; top: number } | null>(null);
+  const displayed = tab === 'manuscript' ? returnPoint?.tab ?? tab : tab;
+  const restoreTop = useRef(0);
   useEffect(() => {
-    if (scroll.current && (tab !== 'manuscript' || !continuous)) scroll.current.scrollTop = 0;
+    if (scroll.current && (tab !== 'manuscript' || !continuous)) scroll.current.scrollTop = restoreTop.current;
+    restoreTop.current = 0;
+    if (tab !== 'manuscript') setReturnPoint(null);
   }, [tab, chapterNumber, continuous]);
   const [search, setSearch] = useState('');
   const [chapterVisit, setChapterVisit] = useState(0);
@@ -100,6 +105,7 @@ export function ProjectWorkspace({ focusMode, toggleFocus, draftCache, detail, j
     catch (err) { setError(messageOf(err)); } finally { setExporting(false); }
   }
   function jump(chapter: number) {
+    if (tab !== 'manuscript') setReturnPoint({ tab, top: scroll.current?.scrollTop ?? 0 });
     setContinuous(false); setChapterNumber(chapter); setNavGroup('chapters'); navigate('manuscript');
   }
   function switchMode() {
@@ -134,7 +140,8 @@ export function ProjectWorkspace({ focusMode, toggleFocus, draftCache, detail, j
     <section className="document-workspace" aria-label="当前文档"><div className="document-tabbar" ref={toolbar}><button className="icon-button" aria-label={navOpen ? '收起章节目录' : '展开章节目录'} title={compact ? "章节目录" : "章节目录 (Ctrl+B)"} aria-keyshortcuts="Control+B" aria-expanded={navOpen} aria-controls="project-navigator" onClick={() => setNavOpen(value => !value)}><PanelLeft size={17}/></button>
       <ChapterTabs projectId={detail.project.id} generation={detail.restoration?.generation ?? 0} chapters={detail.chapters}
         current={tab === 'manuscript' && currentChapter ? currentChapter : null}
-        section={sections.find(([value]) => value === tab)?.[1] ?? '稿件'}
+        section={tab} resources={sections}
+        resource={id => { const found = sections.find(([key]) => key === id); if (found) { setNavGroup('resources'); navigate(found[0]); } }}
         select={chapter => {
           if (chapter == null) { navigate('overview'); return; }
           setChapterNumber(chapter); setNavGroup('chapters'); navigate('manuscript');
@@ -152,10 +159,27 @@ export function ProjectWorkspace({ focusMode, toggleFocus, draftCache, detail, j
           toggleFocus();
         }}>{focusMode ? <Minimize2 size={16}/> : <Maximize2 size={16}/>}</button> : null}
     </div></div>
+    {returnPoint && tab === 'manuscript' && <div className="return-document">
+      <button type="button" onClick={() => {
+        restoreTop.current = returnPoint.top;
+        setNavGroup('resources'); navigate(returnPoint.tab);
+      }}>← 返回{sections.find(([id]) => id === returnPoint.tab)?.[1]}</button>
+    </div>}
     <div className="document-scroll" id="current-document" role="tabpanel" aria-labelledby="active-document-tab" tabIndex={0} ref={scroll} style={reading.style} data-page={tab === 'manuscript' ? reading.theme : undefined}>{archived ? <p className="backup-state-banner">已归档 · 稿件可阅读与导出</p> : detail.restoration?.restoredAt ? <p className="backup-state-banner">已从备份恢复 · 继续任务前请确认模型连接</p> : null}{error ? <p className="error-text" role="alert">{error}</p> : null}
     <div className="manuscript-view" hidden={tab !== 'manuscript'}>{continuous && currentChapter ? (tab === 'manuscript' && <ContinuousReader key={chapterVisit} pane={scroll} detail={detail}
       initial={currentChapter} activeChapter={setChapterNumber} typography={reading.style}/>) : <Manuscript drafts={draftCache} refresh={refresh} generation={detail.restoration?.generation ?? 0} active={tab === 'manuscript'} chapterVisit={chapterVisit} chapterNumber={chapterNumber} artwork={allowImages} image={allowImages ? chapterImage : undefined} readOnly={archived} projectId={detail.project.id} chapters={detail.chapters} jobDetail={jobDetail} connections={connections} allowFixture={allowFixture} hasOpenJob={detail.jobs.some(job => !['completed', 'cancelled'].includes(job.status))} started={id => { selectJob(id); refresh(); }}/> }</div>
-    {tab === 'book-review' ? <Suspense fallback={<div className="loading-state">正在打开整本审读…</div>}><BookReview key={reviewFocus?.nonce ?? detail.project.id} focusTaskId={reviewFocus?.taskId} projectId={detail.project.id} chapters={detail.chapters} jobs={detail.jobs} connections={fullConnections} readOnly={archived} settings={imageSettings} billing={reviewBilling} completionBilling={completionBilling} materialUpdate={materialUpdate} refresh={refresh} writing={id => { selectJob(id); setTab('jobs'); }}/></Suspense> : tab === 'images' ? <Suspense fallback={<div className="loading-state">正在打开封面与插图…</div>}><ImageStudio key={imageFocus?.nonce ?? detail.project.id} detail={detail} jobDetail={jobDetail} connections={fullConnections} readOnly={archived} initialCandidateId={imageFocus?.candidateId} settings={imageSettings} billing={imageBilling} changed={refresh}/></Suspense> : tab === 'overview' ? <Overview detail={detail} jobDetail={jobDetail} viewManuscript={chapter => { if (chapter) setChapterNumber(chapter); navigate('manuscript'); }} viewJobs={() => setTab('jobs')} viewPlan={() => setTab('plan')} viewMaterials={() => setTab('materials')}/> : tab === 'manuscript' ? null : tab === 'sources' ? <ManuscriptSources key={`${detail.project.id}:${sourceEpoch}`} projectId={detail.project.id} jobDetail={jobDetail} readOnly={archived} openImport={() => setImporting(true)}/> : tab === 'materials' ? <Suspense fallback={<div className="loading-state">正在打开创作材料…</div>}><CreationMaterials key={detail.project.id + ':' + (detail.restoration?.generation ?? 0)} projectId={detail.project.id} readOnly={archived} changed={refresh}/><div id="material-updates" className="page-padding"><MaterialUpdates key={`${detail.project.id}:${detail.restoration?.generation ?? 0}:${materialFocus?.nonce ?? 0}`} detail={detail} connections={fullConnections} readOnly={archived} changed={refresh} billing={materialBilling} settings={imageSettings} focusTaskId={materialFocus?.taskId} openChild={openMaterialChild}/></div></Suspense> : tab === 'plan' ? <><Planning detail={detail}/><div className="page-padding"><Suspense fallback={<p className="muted">正在打开结构改稿…</p>}><StructureRevisions focusTaskId={structureFocus?.taskId} key={`${detail.project.id}:${detail.restoration?.generation ?? 0}:${structureFocus?.nonce ?? 0}`} detail={detail} connections={fullConnections} readOnly={archived} changed={refresh} billing={structureBilling} writing={id => { selectJob(id); setTab('jobs'); }}/></Suspense></div></> : tab === 'canon' ? <Canon detail={detail}/> : tab === 'network' ? <Suspense fallback={<div className="loading-state">正在打开故事网络…</div>}><StoryNetwork detail={detail} connections={connections} allowFixture={allowFixture} readOnly={archived} started={id => { selectJob(id); setTab('jobs'); refresh(); }}/></Suspense> : tab === 'extensions' ? <ProjectExtensions readOnly={archived} key={detail.project.id} projectId={detail.project.id}/> : <><Jobs detail={detail} jobDetail={jobDetail} selectJob={selectJob} network={() => setTab('network')} billing={jobBilling}/><div className="page-padding"><Suspense fallback={<p className="muted">正在打开已接收结果…</p>}><ReceivedResults key={detail.project.id} projectId={detail.project.id} jobs={detail.jobs}/></Suspense></div>{jobDetail ? <div className="page-padding"><CanonReadHistory key={jobDetail.job.id} projectId={detail.project.id} jobId={jobDetail.job.id}/></div> : null}{allowExtensions && jobDetail ? <div className="page-padding"><JobExtensionHistory key={jobDetail.job.id} projectId={detail.project.id} jobId={jobDetail.job.id}/></div> : null}</>}
+    <div className="resource-view" hidden={tab === 'manuscript'}>
+      {displayed === 'book-review' ? <Suspense fallback={<div className="loading-state">正在打开整本审读…</div>}><BookReview key={reviewFocus?.nonce ?? detail.project.id} focusTaskId={reviewFocus?.taskId} projectId={detail.project.id} chapters={detail.chapters} jobs={detail.jobs} connections={fullConnections} readOnly={archived} settings={imageSettings} billing={reviewBilling} completionBilling={completionBilling} materialUpdate={materialUpdate} refresh={refresh} writing={id => { selectJob(id); setTab('jobs'); }}/></Suspense>
+        : displayed === 'images' ? <Suspense fallback={<div className="loading-state">正在打开封面与插图…</div>}><ImageStudio key={imageFocus?.nonce ?? detail.project.id} detail={detail} jobDetail={jobDetail} connections={fullConnections} readOnly={archived} initialCandidateId={imageFocus?.candidateId} settings={imageSettings} billing={imageBilling} changed={refresh}/></Suspense>
+        : displayed === 'overview' ? <Overview detail={detail} jobDetail={jobDetail} viewManuscript={chapter => { if (chapter) setChapterNumber(chapter); navigate('manuscript'); }} viewJobs={() => setTab('jobs')} viewPlan={() => setTab('plan')} viewMaterials={() => setTab('materials')}/>
+        : displayed === 'manuscript' ? null
+        : displayed === 'sources' ? <ManuscriptSources key={`${detail.project.id}:${sourceEpoch}`} projectId={detail.project.id} jobDetail={jobDetail} readOnly={archived} openImport={() => setImporting(true)}/>
+        : displayed === 'materials' ? <Suspense fallback={<div className="loading-state">正在打开创作材料…</div>}><CreationMaterials key={detail.project.id + ':' + (detail.restoration?.generation ?? 0)} projectId={detail.project.id} readOnly={archived} changed={refresh}/><div id="material-updates" className="page-padding"><MaterialUpdates key={`${detail.project.id}:${detail.restoration?.generation ?? 0}:${materialFocus?.nonce ?? 0}`} detail={detail} connections={fullConnections} readOnly={archived} changed={refresh} billing={materialBilling} settings={imageSettings} focusTaskId={materialFocus?.taskId} openChild={openMaterialChild}/></div></Suspense>
+        : displayed === 'plan' ? <><Planning detail={detail}/><div className="page-padding"><Suspense fallback={<p className="muted">正在打开结构改稿…</p>}><StructureRevisions focusTaskId={structureFocus?.taskId} key={`${detail.project.id}:${detail.restoration?.generation ?? 0}:${structureFocus?.nonce ?? 0}`} detail={detail} connections={fullConnections} readOnly={archived} changed={refresh} billing={structureBilling} writing={id => { selectJob(id); setTab('jobs'); }}/></Suspense></div></>
+        : displayed === 'canon' ? <Canon detail={detail}/>
+        : displayed === 'network' ? <Suspense fallback={<div className="loading-state">正在打开故事网络…</div>}><StoryNetwork detail={detail} connections={connections} allowFixture={allowFixture} readOnly={archived} started={id => { selectJob(id); setTab('jobs'); refresh(); }}/></Suspense>
+        : displayed === 'extensions' ? <ProjectExtensions readOnly={archived} key={detail.project.id} projectId={detail.project.id}/> : <><Jobs detail={detail} jobDetail={jobDetail} selectJob={selectJob} network={() => setTab('network')} billing={jobBilling}/><div className="page-padding"><Suspense fallback={<p className="muted">正在打开已接收结果…</p>}><ReceivedResults key={detail.project.id} projectId={detail.project.id} jobs={detail.jobs}/></Suspense></div>{jobDetail ? <div className="page-padding"><CanonReadHistory key={jobDetail.job.id} projectId={detail.project.id} jobId={jobDetail.job.id}/></div> : null}{allowExtensions && jobDetail ? <div className="page-padding"><JobExtensionHistory key={jobDetail.job.id} projectId={detail.project.id} jobId={jobDetail.job.id}/></div> : null}</>}
+    </div>
     </div></section>
     {importing ? <ManuscriptImport projectId={detail.project.id} close={() => setImporting(false)} saved={job => { setImporting(false); setSourceEpoch(value => value + 1); setTab('sources'); selectJob(job.id); refresh(); }}/>: null}
     {reviewing ? <ReadingReview key={detail.project.id} projectId={detail.project.id} chapters={detail.chapters} close={() => setReviewing(false)}/>: null}
