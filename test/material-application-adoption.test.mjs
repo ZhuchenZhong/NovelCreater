@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import { NovelStore } from '../dist/core/store.js';
 import { ChapterWorker } from '../dist/agent/chapter-worker.js';
@@ -14,13 +14,12 @@ import { validateMaterialApplicationAdoption } from '../dist/creation/material-a
 import { MaterialApplicationPlanPersistence } from '../dist/creation/material-application-plan-persistence.js';
 import { receiveWork, runControlledWriter } from './helpers/book-repair-work-fixture.mjs';
 import { plannerResponder } from './helpers/material-update-http-fixture.mjs';
+import { rewritePlan as rewriteArchive, sealedImpact as topologyArchive } from './helpers/material-recordings.mjs';
 
 const root = resolve('.local/test-data');
-const rewriteArchive = resolve('.local/material-application-plan-rewrite-complete44.json');
 const rewriteArchiveHash = '8e4a5169ccecd1167dd7f6f56f08d9676629cf74820f073f900c571222bcc382';
 const checkpointHash = 'c9a80c6107937cd48c2475bcb237011ab59b3c31a34994dcd233dc7dcd42e44c';
 // Optional local acceptance input, not a dependency of the ordinary suite.
-const topologyArchive = process.env.NOVEL_MATERIAL_TOPOLOGY_ARCHIVE;
 const topologyArchiveHash = 'eff0cb99981deb3ae1e535d6c797b8c3b6fb79efd91157f647396ae6f6d07df7';
 const code = expected => error => error?.code === expected;
 const expectation = application => ({ fence: application.fence, restorationGeneration: application.restorationGeneration });
@@ -161,7 +160,7 @@ function splitSceneResponder() {
 
 test('opt-in recorded material suffix scene split reaches writer review and atomic publication', {
   timeout: 1800000,
-  skip: !topologyArchive && 'Local acceptance only: set NOVEL_MATERIAL_TOPOLOGY_ARCHIVE to the unchanged recorded schema43 impact checkpoint.',
+  skip: !topologyArchive && 'Set NOVEL_MATERIAL_ARCHIVE_DIR or NOVEL_MATERIAL_TOPOLOGY_ARCHIVE to replay sealed-schema43.json.',
 }, async t => {
   const started = Date.now(), f = recordedRewrite(t, true), pid = f.projectId, aid = f.applicationId;
   const before = official(f), historicalBills = ledger(f), historicalIds = historicalBills.map(row => row.id);
@@ -189,7 +188,11 @@ test('opt-in recorded material suffix scene split reaches writer review and atom
       }, async drain() {} };
     } });
   const prepared = await planner.run(pid, aid, AbortSignal.timeout(1200000));
-  assert.equal(prepared.progress.checkpoint?.status, 'prepared', `${prepared.application.reason}: ${JSON.stringify(errors)}`);
+  const diagnostic = `${prepared.application.reason}: ${JSON.stringify(errors)}`;
+  assert.equal(prepared.progress.checkpoint?.status, 'prepared', diagnostic);
+  // An interrupted worker can persist its checkpoint before pausing. Surface
+  // that pause here instead of reporting a later apply as an ownership error.
+  assert.equal(prepared.application.status, 'running', diagnostic);
   assert.deepEqual(official(f), before); assert.deepEqual(historicalIds.map(id => f.store.getBillingRequest(id)), historicalBills);
   const checkpoint = prepared.progress.checkpoint, oldScene = before.plan.nodes.find(node => node.kind === 'scene' && node.parentId === 'chapter-2');
   const scenes = checkpoint.draft.plan.nodes.filter(node => node.kind === 'scene' && node.parentId === 'chapter-2').sort((a, b) => a.order - b.order);
@@ -251,7 +254,7 @@ test('opt-in recorded material suffix scene split reaches writer review and atom
 
 test('recorded material plan adoption creates one isolated suffix writer with current authority and inherited budget', {
   timeout: 600000,
-  skip: !existsSync(rewriteArchive) && 'Requires the locally recorded 85-review/21-plan archive; never fabricates paid history.',
+  skip: !rewriteArchive && 'Set NOVEL_MATERIAL_ARCHIVE_DIR to replay material-application-plan-rewrite-complete44.json.',
 }, t => {
   const f = recordedRewrite(t), { store, projectId: pid, applicationId: aid } = f;
   const before = official(f), bills = ledger(f), jobs = store.listJobs(pid);
@@ -308,7 +311,7 @@ test('recorded material plan adoption creates one isolated suffix writer with cu
 
 test('recorded material rewrite applies real page work, resumes before verification and publishes before a second update', {
   timeout: 1800000,
-  skip: !existsSync(rewriteArchive) && 'Requires the locally recorded 85-review/21-plan archive; never fabricates paid history.',
+  skip: !rewriteArchive && 'Set NOVEL_MATERIAL_ARCHIVE_DIR to replay material-application-plan-rewrite-complete44.json.',
 }, async t => {
   const f = recordedRewrite(t), pid = f.projectId, aid = f.applicationId;
   const before = official(f), initialBills = ledger(f);

@@ -86,7 +86,7 @@ function structureResponder(mode) {
 
 test('material v2 merges chapters through a paid recoverable draft seed and separately verifies zero-output publication', {
   timeout: 2400000,
-  skip: process.env.NOVEL_MATERIAL_STRUCTURE_HTTP !== '1' && 'Opt in with NOVEL_MATERIAL_STRUCTURE_HTTP=1 for the retained real local HTTP impact/planning/writing chain.',
+  skip: process.env.NOVEL_MATERIAL_STRUCTURE_HTTP !== '1' && 'Set NOVEL_MATERIAL_STRUCTURE_HTTP=1 for the long loopback HTTP test with simulated model replies.',
 }, async t => {
   const root = resolve('.local/test-data'); mkdirSync(root, { recursive: true });
   // This continuation is only for a retained real failed run. Its domain rows

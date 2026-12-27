@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { once } from 'node:events';
 import { NovelStore } from '../dist/core/store.js';
@@ -12,8 +12,8 @@ import { FixtureProvider } from '../dist/agent/fixture-provider.js';
 import { MaterialApplicationRunner } from '../dist/app/material-application-runner.js';
 import { materialUpdateApi } from '../dist/app/material-update-api.js';
 import { receiveWork } from './helpers/book-repair-work-fixture.mjs';
+import { pendingVerification as source } from './helpers/material-recordings.mjs';
 
-const source = resolve('.local/test-data/material-application-adoption-StjyRc/pending-verification45.json');
 const sourceHash = '022d1268172389769211914237846c856fa4bad89e8cf353fc7084a795dbb967';
 const unavailable = { status: 'unavailable', findings: ['本次核验无法确认，保留同一候选稿供作者明确选择重新核验。'] };
 const owner = value => ({ fence: value.fence, restorationGeneration: value.restorationGeneration });
@@ -23,9 +23,7 @@ const owner = value => ({ fence: value.fence, restorationGeneration: value.resto
  * Only the remaining writer replies are controlled; all work receipt, billing,
  * adoption, parent ownership, runner and HTTP route operations are real. */
 test('material verification retries keep the saved candidate, explicit ownership, closed evidence and original budget', {
-  timeout: 1800000, skip: process.env.NOVEL_MATERIAL_VERIFY_RETRY !== '1'
-    ? 'Long recorded-state regression; explicitly enable NOVEL_MATERIAL_VERIFY_RETRY=1.'
-    : !existsSync(source) && 'Requires the recorded 117-request pending-verification archive.',
+  timeout: 1800000, skip: !source && 'Set NOVEL_MATERIAL_ARCHIVE_DIR to replay pending-verification45.json or enable NOVEL_MATERIAL_VERIFY_RETRY=1 for the original recording.',
 }, async t => {
   const input = readFileSync(source); assert.equal(createHash('sha256').update(input).digest('hex'), sourceHash);
   const archive = JSON.parse(input); assert.equal(archive.rows.billing_requests.length, 117);
@@ -94,6 +92,9 @@ test('material verification retries keep the saved candidate, explicit ownership
     json(response, status, value) { response.writeHead(status, { 'content-type': 'application/json' }); response.end(JSON.stringify(value)); },
   });
   server = createServer(async (request, response) => {
+    // Archive replay blocks this test's event loop past the idle socket timeout.
+    // Give each request a fresh connection without retrying any write.
+    response.setHeader('Connection', 'close');
     try {
       const rest = new URL(request.url, 'http://127.0.0.1').pathname.slice(`/api/projects/${pid}/`.length);
       if (!await api(request, response, pid, rest)) { response.writeHead(404); response.end(); }
