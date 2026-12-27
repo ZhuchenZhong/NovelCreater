@@ -6,6 +6,7 @@ import { downloadText, useDesk } from './author-desk';
 import { DraftBuffer, findInText, replaceText } from './draft-buffer';
 import type { Entry } from './draft-buffer';
 import { number } from './labels';
+import { EditActions } from './SelectionEdit';
 
 type Range = Pick<Entry, 'start' | 'end'>;
 const rangeOf = (field: HTMLTextAreaElement) => ({ start: field.selectionStart, end: field.selectionEnd });
@@ -23,7 +24,8 @@ export function DraftButton({ draft, active, change }: { draft: DraftBuffer; act
   </button>;
 }
 
-export function DraftEditor({ draft, chapter, reload, submit, canSubmit, initial, active }: {
+export function DraftEditor({ draft, source, chapter, reload, submit, canSubmit, initial, active }: {
+  source: string;
   draft: DraftBuffer; chapter: number; reload: () => void; submit: (body: string) => void; canSubmit: boolean;
   initial: Range | null; active: boolean;
 }) {
@@ -42,6 +44,20 @@ export function DraftEditor({ draft, chapter, reload, submit, canSubmit, initial
   const selected = hits.indexOf(selection.start);
   const chars = useMemo(() => [...body].length, [body]);
   const selectedCount = [...body.slice(selection.start, selection.end)].length;
+  const [focused, setFocused] = useState(false);
+  const range = body.slice(selection.start, selection.end);
+  useEffect(() => {
+    const field = editor.current!;
+    const update = () => {
+      if (document.activeElement !== field || composing.current) return;
+      setFocused(true);
+      const pos = rangeOf(field);
+      setSelection(old => old.start === pos.start && old.end === pos.end ? old : pos);
+    };
+    field.addEventListener('select', update);
+    field.addEventListener('selectionchange', update);
+    return () => { field.removeEventListener('select', update); field.removeEventListener('selectionchange', update); };
+  }, []);
   const showRange = useCallback((target: Range, focus = true) => {
     const field = editor.current;
     if (!field) return;
@@ -140,6 +156,13 @@ export function DraftEditor({ draft, chapter, reload, submit, canSubmit, initial
         <button className="submit-copy" disabled={!canSubmit || !!error || saving || !body.trim() || body === draft.original}
           title={canSubmit ? '在右栏确认修订要求与预算' : '等当前任务结束后再送审'} onClick={() => submit(body)}><Send size={14}/>送审</button>
       </div>
+      {!finding && focused && desk.canSuggest && !!range.trim() && range.length <= 3000 &&
+        <div className="selection-strip" onMouseDown={e => e.preventDefault()}>
+          <EditActions open={mode => {
+            const start = [...body.slice(0, selection.start)].length;
+            desk.suggest({ chapter, source, mode, body, start, end: start + selectedCount, draft });
+          }}/>
+        </div>}
       {finding && <div className="draft-find">
         <input type="text" ref={find} aria-label="查找文字" placeholder="查找" maxLength={200} value={query} onChange={e => setQuery(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); hit(e.shiftKey ? -1 : 1); } }}/>
@@ -158,8 +181,8 @@ export function DraftEditor({ draft, chapter, reload, submit, canSubmit, initial
     <article className="reading-pane editing-pane">
       <div className="reading-meta">草稿 · 第 {chapter} 章 <span>{number(chars)} 字{selectedCount ? ' · 选中 ' + number(selectedCount) : ''}</span></div>
       <textarea ref={editor} aria-label="编辑正文草稿" className="author-input" value={body} spellCheck={false} maxLength={100000} rows={2}
-        onBlur={() => { if (!composing.current) void draft.flush(); }}
-        onSelect={e => setSelection(rangeOf(e.currentTarget))}
+        onFocus={() => setFocused(true)}
+        onBlur={e => { if (!composing.current) void draft.flush(); if (!e.relatedTarget?.closest('.selection-strip')) setFocused(false); }}
         onKeyDown={e => {
           if (e.nativeEvent.isComposing || !(e.ctrlKey || e.metaKey)) return;
           const key = e.key.toLowerCase();

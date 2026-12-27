@@ -20,10 +20,10 @@ function choices(connections: Connection[], allowFixture: boolean) {
   return options;
 }
 
-export function useRevisionModel(connections: Connection[], allowFixture: boolean, saved?: RevisionSettings) {
+export function useRevisionModel(connections: Connection[], allowFixture: boolean, saved?: RevisionSettings, budget?: BudgetDraft) {
   const picker = useRef<HTMLSelectElement>(null);
   const options = choices(connections, allowFixture);
-  const [initial] = useState<RevisionSettings>(() => ({ source: options[0]?.source ?? '' }));
+  const [initial] = useState<RevisionSettings>(() => ({ source: options[0]?.source ?? '', ...(budget ? { budget } : {}) }));
   const [edited, setEdited] = useState(saved);
   const settings = edited ?? initial;
   const selected = options.find(option => option.source === settings.source);

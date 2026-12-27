@@ -50,6 +50,8 @@ export type JobStatus = 'queued' | 'running' | 'paused' | 'blocked' | 'completed
 export type JobPhase = 'draft' | 'check' | 'revise' | 'commit' | 'intent' | 'done';
 /** A private suffix under review. Official chapter pointers do not change until publication. */
 export interface RevisionScope {
+  /** Preview-only revisions are always discarded before publication. */
+  selection?: true;
   targetChapter: number; originalChapterCount: number;
   expectedOfficialCanonRevision: number; expectedPolicyHash: string; expectedPlanRevision: number | null;
   workingCanonRevision: number; status: 'staging' | 'published' | 'discarded';

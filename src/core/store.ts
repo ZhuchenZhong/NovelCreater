@@ -57,6 +57,7 @@ import type { BookReviewLease, BookReviewPageQuery, BookReviewStoreApi, CreateBo
 import type { BookReviewEvidenceRange, BookReviewEvidenceQuery } from '../book-closure/evidence-types.js';
 import type { ClosureInventoryPageRequest } from '../book-closure/inventory-types.js';
 import { DomainError, evaluateGate, hashPolicy, hashText, validateCandidateText, validateDelta, validateDeltaTargets, validatePolicy } from './domain.js';
+import { readSelection, selectionPrefix, validSelectionText, type SelectionProposal } from './selection.js';
 import { TEMPORAL_SCHEMA, TemporalPersistence } from '../temporal/persistence.js';
 import { applyTemporalDelta, applyTemporalEffect, isTemporalDelta } from '../temporal/domain.js';
 import type { StateDelta } from '../temporal/types.js';
@@ -777,6 +778,7 @@ export class NovelStore implements NovelStoreApi {
     const revisionRow = this.#db.prepare('SELECT * FROM revision_jobs WHERE job_id=?').get(row.id!);
     const writer = revisionRow ? readStructureRevisionWriterBinding(this.#db, String(row.project_id), String(row.id)) : null;
     const revision: RevisionScope | null = revisionRow ? {
+      ...(String(revisionRow.instruction).startsWith(selectionPrefix) ? { selection: true } : {}),
       targetChapter: Number(revisionRow.target_chapter), originalChapterCount: Number(revisionRow.original_chapter_count),
       expectedOfficialCanonRevision: Number(revisionRow.expected_canon_revision), expectedPolicyHash: String(revisionRow.expected_policy_hash),
       expectedPlanRevision: revisionRow.expected_plan_revision === null ? null : Number(revisionRow.expected_plan_revision),
@@ -1891,6 +1893,32 @@ export class NovelStore implements NovelStoreApi {
   cancelJob(projectId: string, jobId: string): NovelJob {
     return this.#transaction(() => this.#stop(projectId, jobId, 'cancelled', 'Cancelled by user'));
   }
+  selectionProposal(projectId: string, jobId: string): SelectionProposal {
+    const row = this.#db.prepare('SELECT instruction,target_chapter FROM revision_jobs WHERE project_id=? AND job_id=?').get(projectId, jobId);
+    if (!row) fail('INVALID_PHASE', 'Missing suggestion.');
+    const input = readSelection(String(row.instruction));
+    if (input.chapter !== row.target_chapter) fail('INVALID_INPUT', 'Wrong suggestion basis.');
+    const event = this.#db.prepare("SELECT data FROM events WHERE project_id=? AND job_id=? AND type='selection.ready' ORDER BY sequence DESC LIMIT 1").get(projectId, jobId);
+    if (!event) return input;
+    const { replacement } = parse<{ replacement: string }>(event.data);
+    if (!validSelectionText(replacement, 12000)) fail('INVALID_INPUT', 'Invalid suggestion output.');
+    return { ...input, replacement };
+  }
+  finishSelection(lease: Lease, replacement: string): NovelJob {
+    return this.#transaction(() => {
+      const job = this.#assertLease(lease);
+      if (!job.revision?.selection || job.candidateId || job.completedChapters || job.phase !== 'draft')
+        fail('INVALID_PHASE', 'Only a live preview can produce a suggestion.');
+      const input = this.selectionProposal(job.projectId, job.id);
+      if (input.replacement !== undefined || !validSelectionText(replacement, 12000))
+        fail('INVALID_INPUT', 'Invalid suggestion.');
+      // Release the whole private revision in the same transaction as its
+      // result. Neither recovery nor resume can turn it into an accepted edit.
+      const closed = this.#stop(job.projectId, job.id, 'cancelled', 'selection-ready');
+      this.#event(job.projectId, job.id, 'selection.ready', { chapter: input.chapter, replacement });
+      return closed;
+    });
+  }
   resumeJob(projectId: string, jobId: string): NovelJob {
     return this.#transaction(() => this.#resumeJob(projectId, jobId));
   }
@@ -1956,6 +1984,7 @@ export class NovelStore implements NovelStoreApi {
   #saveCandidate(lease: Lease, input: NewCandidate, recoveredReadScope?: CanonReadScope): Candidate {
     validateCandidateText(input.text);
       const job = this.#assertLease(lease), project = this.#runProject(job);
+      if (job.revision?.selection) fail('INVALID_PHASE', 'Suggestions cannot create candidates.');
       if (job.phase === 'intent' || job.completedChapters >= job.targetChapters) fail('INVALID_PHASE', 'The published batch cannot add another candidate.');
       this.#creation.assertReady(lease.projectId, lease.jobId);
       const readScope = recoveredReadScope ?? (input.readScopeId ? this.#canon.prepareBinding(lease, input.readScopeId, 'candidate') : undefined);
@@ -2095,6 +2124,7 @@ export class NovelStore implements NovelStoreApi {
       }
       const job = this.#assertLease(lease), project = this.#runProject(job);
       this.#creation.assertReady(lease.projectId, lease.jobId);
+      if (job.revision?.selection) fail('INVALID_PHASE', 'Suggestions cannot be published.');
       if (job.candidateId !== input.candidateId) fail('WRONG_CANDIDATE', 'Only the active candidate can be committed.');
       const candidate = this.getCandidate(lease.projectId, input.candidateId);
       if (candidate.jobId !== lease.jobId || candidate.chapter !== project.acceptedChapterCount + 1) fail('CHAPTER_ORDER', 'Candidate does not match the next chapter.');

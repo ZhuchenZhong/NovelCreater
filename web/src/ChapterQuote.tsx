@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import { useDesk } from './author-desk';
+import { EditActions } from './SelectionEdit';
 import { Bookmark, MessageSquareText, Quote, X } from 'lucide-react';
 import type { AcceptedChapter } from './types';
 import './chapter-quote.css';
@@ -69,6 +70,10 @@ export function ChapterQuoteAction({ chapter, textRef, disabled, choose }: {
   const passage = { source: chapter.candidateId, start: selected.start, end: selected.end, quote: selected.text, chapter: chapter.chapter };
   return <div className="chapter-quote-actions" ref={actions} role="group" aria-label="正文选段操作" onKeyDown={event => { if (event.key === 'Escape') clear(); }}>
     <span>{tooLong ? '选段过长，请少选一些' : `已选 ${selected.end - selected.start} 字符`}</span>
+    {!tooLong && desk.canSuggest && <EditActions open={mode => {
+      desk.suggest({ source: selected.candidateId, chapter: chapter.chapter, body: chapter.text, start: selected.start, end: selected.end, mode });
+      clear();
+    }}/>}
     <button type="button" disabled={tooLong} onClick={() => { choose(selected); clear(); }}><Quote size={16}/>引用到修订</button>
     <button type="button" aria-label="加书签" title="加书签" disabled={tooLong || desk.locked} onClick={() => { desk.annotate(passage, true); clear(); }}><Bookmark size={15}/></button>
     <button type="button" aria-label="添加批注" title="添加批注" disabled={tooLong || desk.locked} onClick={() => { desk.annotate(passage); clear(); }}><MessageSquareText size={15}/></button>

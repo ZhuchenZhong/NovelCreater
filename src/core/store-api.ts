@@ -179,6 +179,8 @@ export interface NovelStoreApi extends ProjectBackupApi, ManuscriptStoreApi, Can
   /** Automatic preflight cleanup may stop only its unchanged, still-unclaimed queue generation. */
   pauseQueuedJob(projectId: string, jobId: string, expectedFence: number, reason?: string): NovelJob;
   cancelJob(projectId: string, jobId: string): NovelJob;
+  selectionProposal(projectId: string, jobId: string): import('./selection.js').SelectionProposal;
+  finishSelection(lease: Lease, replacement: string): NovelJob;
   resumeJob(projectId: string, jobId: string): NovelJob;
   /** Explicit app recovery rechecks expiry, changes budget and queues work in one write transaction. */
   prepareJobResume(projectId: string, jobId: string, budget?: ModelBudget): NovelJob;

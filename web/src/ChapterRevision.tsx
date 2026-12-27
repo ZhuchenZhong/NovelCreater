@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom';
 import { AgentWorkspace } from './WorkspacePanels';
 import { useDesk, useDraft } from './author-desk';
 import { textRange, useChapterAnchor } from './reader-anchor';
+import { ProposalReview } from './SelectionEdit';
+import type { JobDetail } from './types';
 import { DraftButton, DraftEditor } from './DraftEditor';
 import type { FormEvent, ReactNode, RefObject } from 'react';
 import { History, Pencil, X } from 'lucide-react';
@@ -18,15 +20,19 @@ import type { ChapterQuote } from './ChapterQuote';
 
 export type RevisionDraft = { settings: RevisionSettings; mode: 'agent' | 'text'; instruction: string; replacement: string; quote: ChapterQuote | null; editing: boolean };
 type Version = ChapterSummary & { current: boolean };
-export function ChapterRevision({ children, refresh, generation, active = true, draftCache, actionsHost, chapter, textRef, finalChapter, hasOpenJob, connections, allowFixture, started, readOnly = false }: {
+export function ChapterRevision({ jobDetail, children, refresh, generation, active = true, draftCache, actionsHost, chapter, textRef, finalChapter, hasOpenJob, connections, allowFixture, started, readOnly = false }: {
   refresh: () => void; generation: number; active?: boolean; draftCache?: RefObject<Map<string, RevisionDraft>>; actionsHost?: HTMLDivElement | null; chapter: AcceptedChapter; finalChapter: number; hasOpenJob: boolean; connections: Connection[];
-  textRef: RefObject<HTMLDivElement | null>; children?: ReactNode;
+  textRef: RefObject<HTMLDivElement | null>; children?: ReactNode; jobDetail: JobDetail | null;
   allowFixture: boolean; readOnly?: boolean; started: (id: string) => void;
 }) {
   const desk = useDesk(), { draft, error: draftError, reload } = useDraft(chapter, generation);
   const [authoring, setAuthoring] = useState(false);
   const [cursor, setCursor] = useState<{ start: number; end: number } | null>(null);
-  useChapterAnchor(textRef, chapter, generation, active && !authoring, readOnly);
+  const [dismissed, setDismissed] = useState('');
+  const suggestion = jobDetail?.selection;
+  const eligible = !!draft && !!suggestion?.replacement && suggestion.source === chapter.candidateId && !readOnly;
+  const preview = eligible && dismissed !== jobDetail?.job.id;
+  useChapterAnchor(textRef, chapter, generation, active && !authoring && !preview, readOnly);
   const draftKey = [chapter.projectId, generation, chapter.candidateId].join(':');
   const savedDraft = draftCache?.current.get(draftKey);
   const model = useRevisionModel(connections, allowFixture, savedDraft?.settings);
@@ -139,8 +145,11 @@ export function ChapterRevision({ children, refresh, generation, active = true, 
     setError(''); openEditor();
   }
   const actions = <div className="revision-actions">
+    {eligible && <button onClick={() => setDismissed(preview ? jobDetail!.job.id : '')}>
+      {preview ? '返回正文' : '查看选段建议'}</button>}
+    {!preview && <>
     {!readOnly && draft ? <DraftButton draft={draft} active={authoring} change={value => { setCursor(null); setAuthoring(value); }}/> : null}<button disabled={readOnly || hasOpenJob || busy} onClick={openEditor}><Pencil size={15}/>修订本章</button>
-      <button onClick={() => setHistory(!history)} aria-expanded={history}><History size={15}/>版本记录</button></div>;
+      <button onClick={() => setHistory(!history)} aria-expanded={history}><History size={15}/>版本记录</button></>}</div>;
   const composer = <div className="revision-composer" hidden={!active}>{editing ? <form className="stack-form revision-form" onSubmit={submit} aria-label="修订本章">
       <div className="section-line"><h3>修订第 {chapter.chapter} 章</h3><button type="button" className="icon-button" aria-label="关闭修订" onClick={() => setEditing(false)} disabled={busy}><X size={18}/></button></div>
       <p className="form-hint">{chapter.chapter < finalChapter
@@ -157,10 +166,10 @@ export function ChapterRevision({ children, refresh, generation, active = true, 
       </fieldset>
     </form> : null}{!editing ? <button className="full-width" onClick={openEditor}><Pencil size={15}/>继续修订本章</button> : null}{error ? <p className="error-text" role="alert">{error}</p> : null}</div>;
   return <><section hidden={!active} className="revision-tools" aria-label="章节修订与版本">
-    <ChapterQuoteAction chapter={chapter} textRef={textRef} disabled={!active || authoring || readOnly || hasOpenJob || busy} choose={value => { setQuote(value); openEditor(); setError(''); }}/>
+    <ChapterQuoteAction chapter={chapter} textRef={textRef} disabled={!active || authoring || preview || readOnly || busy} choose={value => { setQuote(value); openEditor(); setError(''); }}/>
     {active ? actionsHost ? createPortal(actions, actionsHost) : actions : null}
     {hasOpenJob ? <p className="form-hint">当前任务结束后可修订。</p> : null}
-    {agent.host ? createPortal(composer, agent.host) : composer}
+    {!preview && (agent.host ? createPortal(composer, agent.host) : composer)}
     {history ? <div className="revision-history"><h3>已发布的章节版本</h3>
       <div className="version-list">{versions.map((version, index) => <button key={version.candidateId} onClick={() => { void readVersion(version.candidateId); }} className={historical?.candidateId === version.candidateId ? 'selected' : ''}><strong>版本 {index + 1}{version.current ? ' · 当前正式稿' : ''}</strong><small>{time(version.committedAt)}</small></button>)}</div>
       {historyError ? <p className="error-text" role="alert">{historyError}</p> : null}
@@ -172,7 +181,11 @@ export function ChapterRevision({ children, refresh, generation, active = true, 
     </div> : null}
     {draftError ? <p role="alert" className="draft-error">{draftError}<button onClick={reload}>重新读取草稿</button></p> : null}
   </section>
-  {active && (authoring && draft && !readOnly ? <DraftEditor key={cursor ? cursor.start + ':' + cursor.end : 'draft'} active={active} draft={draft} chapter={chapter.chapter}
-    reload={reload} initial={cursor} submit={reviewDraft} canSubmit={!busy && !hasOpenJob}/> : children)}
+  {active && (preview && suggestion && draft && jobDetail ? <ProposalReview key={jobDetail.job.id}
+    edit={suggestion} draft={draft} close={() => setDismissed(jobDetail.job.id)}
+    applied={(start, end) => {
+      setDismissed(jobDetail.job.id); setCursor({ start, end }); setAuthoring(true);
+    }}/> : authoring && draft && !readOnly ? <DraftEditor key={cursor ? cursor.start + ':' + cursor.end : 'draft'} active={active} draft={draft}
+    source={chapter.candidateId} chapter={chapter.chapter} reload={reload} initial={cursor} submit={reviewDraft} canSubmit={!busy && !hasOpenJob}/> : children)}
   </>;
 }

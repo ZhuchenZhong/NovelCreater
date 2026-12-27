@@ -6,19 +6,22 @@ import { Modal } from './primitives';
 import { scalarAtLine } from './reader-anchor';
 import { number, time } from './labels';
 import { AuthorDesk, deskUrl, downloadText, useDesk } from './author-desk';
-import type { DeskContext, DeskIndex, Passage, SelectionRequest, Tool } from './author-desk';
-import type { AcceptedChapter, ProjectDetail } from './types';
+import type { DeskContext, DeskIndex, EditSelection, Passage, SelectionRequest, Tool } from './author-desk';
+import type { AcceptedChapter, Connection, ProjectDetail } from './types';
+import { SelectionDialog } from './SelectionEdit';
 import type { SavedDraft } from './draft-buffer';
 import './authoring.css';
 
 const panelNames: Record<Tool, string> = { search: '搜索正文', marks: '书签与批注', drafts: '我的草稿', commands: '命令面板' };
 type Command = { name: string; shortcut?: string; run: () => void };
 
-export function AuthorTools({ detail, jump, sections, children, current, switchMode, spaced }: {
+export function AuthorTools({ detail, jump, sections, children, current, switchMode, spaced, connections, allowFixture, started }: {
   detail: ProjectDetail; jump: (n: number) => void; sections: Command[]; children: ReactNode;
+  connections: Connection[]; allowFixture: boolean; started: (id: string) => void;
   current: number; switchMode: () => void; spaced: boolean;
 }) {
   const [tool, open] = useState<Tool | null>(null);
+  const [edit, suggest] = useState<EditSelection | null>(null);
   const [source, view] = useState<Passage | null>(null);
   const [note, annotate] = useState<{ passage: Passage; bookmark: boolean } | null>(null);
   const [request, select] = useState<SelectionRequest | null>(null);
@@ -46,6 +49,7 @@ export function AuthorTools({ detail, jump, sections, children, current, switchM
   const context: DeskContext = {
     projectId: detail.project.id, generation: detail.restoration?.generation ?? 0, title: detail.project.title,
     navigate, request, view, locked, open, spaced, discarded, discard,
+    suggest, canSuggest: !locked && !detail.jobs.some(job => !['completed', 'cancelled'].includes(job.status)),
     consume: nonce => {
       if (nonce <= consumed.current) return false;
       consumed.current = nonce; return true;
@@ -79,6 +83,8 @@ export function AuthorTools({ detail, jump, sections, children, current, switchM
         ? <FullTextSearch/> : <PersonalItems detail={detail} tool={tool}/>}
     </Modal>}
     {source && <SourceReader source={source} close={() => view(null)}/>}
+    {edit && <SelectionDialog edit={edit} connections={connections} allowFixture={allowFixture} close={() => suggest(null)}
+      started={id => { suggest(null); jump(edit.chapter); started(id); }}/>}
     {note && <MarkForm {...note} close={() => annotate(null)}/>}
   </AuthorDesk.Provider>;
 }

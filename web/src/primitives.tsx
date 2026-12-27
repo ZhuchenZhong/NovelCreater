@@ -6,7 +6,10 @@ import type { PublicJob } from './types';
 import { statuses } from './labels';
 import { isEvidenceFormat } from './review-format';
 
-export function Status({ job }: { job: PublicJob }) { return <span className={`status status-${job.status}`}><i />{job.status === 'running' && job.activity?.startsWith('creation-') ? '设计中' : statuses[job.status]}</span>; }
+export function Status({ job }: { job: PublicJob }) {
+  if (job.revision?.selection && job.reason === 'selection-ready') return <span className="status status-completed"><i/>建议已生成</span>;
+  return <span className={`status status-${job.status}`}><i />{job.status === 'running' && job.activity?.startsWith('creation-') ? '设计中' : statuses[job.status]}</span>;
+}
 export function Empty({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
   return <div className="empty"><FileText size={28}/><h3>{title}</h3>{children ? <p>{children}</p> : null}{action}</div>;
 }

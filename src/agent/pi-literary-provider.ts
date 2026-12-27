@@ -1,3 +1,4 @@
+import { selectionMessage, selectionPrompt } from '../core/selection.js';
 import { bindStructureTools, validRevisionInput, structureSourceTool, STRUCTURE_REVISION_INSTRUCTIONS, type LiteraryStructureAccess } from './structure-source-tools.js';
 import { TEMPORAL_INSTRUCTIONS } from '../temporal/schema.js';
 import { isTemporalDelta } from '../temporal/domain.js';
@@ -184,17 +185,18 @@ export class PiLiteraryProvider implements LiteraryProvider {
     if(input.operation==='organize' && (input.context as MaterialIntakeContext).creation.workItem.kind==='image' && !this.model.input.includes('image'))
       throw new DomainError('MATERIAL_IMAGE_UNSUPPORTED','This model has no declared image-input capability.');
     this.validateScope(input);
+    const selection = input.operation === 'draft' && 'selection' in input.context ? input.context.selection : undefined;
     let memory: ReturnType<typeof bindCanonTools>;
-    try { memory = input.operation === 'design' || input.operation === 'organize' || input.operation === 'book-intent' ? undefined : bindCanonTools(this.memory, 'retrieval' in input.context ? input.context.retrieval : undefined, { projectId: input.context.project.id, operation: input.operation, chapter: input.context.chapter, canonRevision: input.context.canon.revision, policyHash: input.context.project.policyHash, ...(input.operation === 'plan' && 'planning' in input.context && input.context.planning.planRevision !== undefined ? { planRevision: input.context.planning.planRevision } : {}), ...(input.candidate ? { candidateId: input.candidate.id } : {}), ...(input.kind ? { checkKind: input.kind } : {}) }); }
+    try { memory = selection || input.operation === 'design' || input.operation === 'organize' || input.operation === 'book-intent' ? undefined : bindCanonTools(this.memory, 'retrieval' in input.context ? input.context.retrieval : undefined, { projectId: input.context.project.id, operation: input.operation, chapter: input.context.chapter, canonRevision: input.context.canon.revision, policyHash: input.context.project.policyHash, ...(input.operation === 'plan' && 'planning' in input.context && input.context.planning.planRevision !== undefined ? { planRevision: input.context.planning.planRevision } : {}), ...(input.candidate ? { candidateId: input.candidate.id } : {}), ...(input.kind ? { checkKind: input.kind } : {}) }); }
     catch { throw new PiLiteraryError('INVALID_INPUT'); }
     if (isFuturePlanningContext(input.context)) {
       try { validateFuturePlanningScope(input.context, memory?.provided()); } catch { throw new PiLiteraryError('INVALID_INPUT'); }
     }
-    const operation: ExtensionOperation | undefined = input.operation === 'book-intent' ? undefined : { operationId: randomUUID(), operation: input.operation === 'organize' ? 'design' : input.operation, chapter: input.context.chapter, contextHash: hashText(JSON.stringify(input)), ...(input.kind ? { checkKind: input.kind } : {}), ...(input.candidate ? { candidateId: input.candidate.id } : {}) };
+    const operation: ExtensionOperation | undefined = selection || input.operation === 'book-intent' ? undefined : { operationId: randomUUID(), operation: input.operation === 'organize' ? 'design' : input.operation, chapter: input.context.chapter, contextHash: hashText(JSON.stringify(input)), ...(input.kind ? { checkKind: input.kind } : {}), ...(input.candidate ? { candidateId: input.candidate.id } : {}) };
     const materials = input.operation === 'organize' ? bindMaterialTools(this.materials, input.context as MaterialIntakeContext) : undefined;
     const extensionContext = this.extensions && operation ? { extensions: structuredClone(this.extensions.catalog(operation)) } : undefined;
     const structure = bindStructureTools(this.structure, 'structureSource' in input.context ? input.context.structureSource : undefined, input);
-    const contextText = JSON.stringify({ ...input, ...extensionContext });
+    const contextText = JSON.stringify(selection ? selectionMessage(selection) : { ...input, ...extensionContext });
     if ([...contextText].length > 120000) throw new PiLiteraryError('INPUT_LIMIT');
     const stop = new AbortController();
     let active = true;
@@ -328,7 +330,7 @@ export class PiLiteraryProvider implements LiteraryProvider {
     } else {
       tools.push({
         name: 'submit_text', label: '提交候选正文',
-        description: '提交当前章节的完整中文候选正文，只能提交一次。不会改变正史或写入文件，后续仍需通过全部审稿。',
+        description: selection ? '只交付替换选段的正文。' : '提交当前章节的完整中文候选正文，只能提交一次。不会改变正史或写入文件，后续仍需通过全部审稿。',
         parameters: textSchema, executionMode: 'sequential',
         execute: async (_id, args, toolSignal) => {
           if (toolSignal?.aborted) throw new PiLiteraryError('ABORTED');
@@ -414,7 +416,7 @@ export class PiLiteraryProvider implements LiteraryProvider {
     agent = new Agent({
       initialState: {
         model: structuredClone(this.model), thinkingLevel: 'off', tools,
-        systemPrompt: (input.operation === 'book-intent' ? BOOK_INTENT_INSTRUCTIONS : input.operation === 'organize' ? materialIntakeInstructionsFor(input.context as MaterialIntakeContext) : input.operation === 'design' ? creationInstructions((input.context as CreationContext).creation.stage) : this.systemPrompt(input.operation, input.kind, isFuturePlanningContext(input.context))) + (extensionContext ? '\n' + EXTENSION_INSTRUCTIONS : '') + (memory ? '\n' + CANON_INSTRUCTIONS : '') + (structure ? '\n' + STRUCTURE_REVISION_INSTRUCTIONS : ''),
+        systemPrompt: selection ? selectionPrompt(this.inlineContext) : (input.operation === 'book-intent' ? BOOK_INTENT_INSTRUCTIONS : input.operation === 'organize' ? materialIntakeInstructionsFor(input.context as MaterialIntakeContext) : input.operation === 'design' ? creationInstructions((input.context as CreationContext).creation.stage) : this.systemPrompt(input.operation, input.kind, isFuturePlanningContext(input.context))) + (extensionContext ? '\n' + EXTENSION_INSTRUCTIONS : '') + (memory ? '\n' + CANON_INSTRUCTIONS : '') + (structure ? '\n' + STRUCTURE_REVISION_INSTRUCTIONS : ''),
       },
       streamFn: wrappedStream, getApiKey: () => undefined, toolExecution: 'sequential',
       beforeToolCall: async (_context, toolSignal) => canReceive() && !toolSignal?.aborted ? undefined : { block: true, terminate: true, reason: 'Operation closed; no further tool calls are allowed.' },

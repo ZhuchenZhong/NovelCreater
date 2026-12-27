@@ -141,6 +141,37 @@ try {
   await shot('mobile-editor');
   assert.ok(await scroll.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
   assert.equal(store.listJobs(project.id).length, 1);
+  await button('关闭查找').click();
+  await editor.focus();
+  await editor.evaluate(el => {
+    const index = el.value.indexOf('她等到了最后一班船。');
+    el.setSelectionRange(index, index + '她等到了最后一班船。'.length);
+  });
+  await button('润色').click();
+  await expect(field('润色选段')).toBeVisible();
+  await field('选段要求').fill('保留短句');
+  await shot('mobile-suggest');
+  await button('生成修改建议').click();
+  const suggestion = page.locator('.proposal');
+  await expect(suggestion).toBeVisible();
+  await expect(suggestion.locator('mark')).toHaveCount(2);
+  await shot('mobile-diff');
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await expect(page.locator('.proposal-summary')).toBeVisible();
+  await shot('desktop-diff');
+  await button('接受').click(); await button('拒绝').click();
+  await button('写入草稿 (1)').click();
+  await expect(editor).toHaveValue(changed.replace('她等到了最后一班船。', '风声渐远。她等到了最后一班船。'));
+  await expect(page.locator('.draft-tools .save-status')).toHaveText('草稿已保存');
+  assert.equal(store.getAcceptedChapter(project.id, 7).text, original.text);
+  assert.equal(store.listJobs(project.id).length, 2);
+  await button('撤销').click(); await expect(editor).toHaveValue(changed);
+  await button('重做').click();
+  await button('查看选段建议').click();
+  await expect(suggestion.getByRole('alert')).toContainText('草稿已变化');
+  await button('全部接受').click();
+  await expect(button('写入草稿 (2)')).toBeDisabled();
+  await button('关闭修改建议').click();
   assert.deepEqual(external, []); assert.deepEqual(errors, []);
   console.log('OK editor, repeated text, annotations, reload, 7-chapter window, reverse scroll, paper, position and mobile layout', { loads: requests.length });
 } catch (error) {

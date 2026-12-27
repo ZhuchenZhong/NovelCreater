@@ -9,6 +9,7 @@ import { extname, isAbsolute, relative, resolve } from 'node:path';
 import type { NovelStoreApi } from '../core/store-api.js';
 import type { NovelJob } from '../core/types.js';
 import { DomainError } from '../core/domain.js';
+import { selectionPrefix } from '../core/selection.js';
 import { validateModelBudget, type ModelBudget } from '../core/model-usage.js';
 import { JobRunner, type WritingSession } from './job-runner.js';
 import type { ConnectionStore } from './connection-store.js';
@@ -702,7 +703,7 @@ export async function startWorkbench(options: WorkbenchOptions) {
       if (rest === 'desk/search') { json(response, 200, findPassages(store, projectId, input)); return; }
       throw new DomainError('NOT_FOUND', 'Unknown workspace operation.');
     }
-    if (method === 'POST' && (/^(jobs|revisions|network\/revisions|book-reviews|book-completions|manuscripts\/import)$/u.test(rest)
+    if (method === 'POST' && (/^(jobs|revisions|selections|network\/revisions|book-reviews|book-completions|manuscripts\/import)$/u.test(rest)
       || /^(jobs|book-reviews|book-completions)\/[^/]+\/(resume|retry-repair-verification)$/u.test(rest))) {
       structurePlanRunner.assertProjectIdle(projectId); materialApplicationRunner.assertProjectIdle(projectId); materialUpdateRunner.assertProjectIdle(projectId);
     }
@@ -1084,11 +1085,21 @@ export async function startWorkbench(options: WorkbenchOptions) {
       validateModelBudget(input.budget);
       json(response, 201, { job: publicJob(runner.start(projectId, input.connectionId, input.targetChapters as number, input.budget, input.pauseAfterChapter)) }); return;
     }
+    if (rest === 'selections' && method === 'POST') {
+      const input = await body(request, 48_000);
+      shape(input, ['connectionId', 'budget', 'selection']);
+      if (typeof input.connectionId !== 'string') throw new DomainError('INVALID_CONNECTION', 'Missing connection.');
+      validateModelBudget(input.budget);
+      const selection = desk.selection(store, projectId, input.selection);
+      const job = runner.revise(projectId, { chapter: selection.chapter, expectedCandidateId: selection.source,
+        instruction: selectionPrefix + JSON.stringify(selection), connectionId: input.connectionId, budget: input.budget });
+      json(response, 201, { job: publicJob(job) }); return;
+    }
     if (rest === 'revisions' && method === 'POST') {
       const input = await body(request);
       shape(input, ['chapter', 'expectedCandidateId', 'instruction', 'connectionId', 'budget'], ['replacementText']);
       if (typeof input.connectionId !== 'string') throw new DomainError('INVALID_CONNECTION', 'Missing connection.');
-      if (typeof input.expectedCandidateId !== 'string' || typeof input.instruction !== 'string' ||
+      if (typeof input.expectedCandidateId !== 'string' || typeof input.instruction !== 'string' || input.instruction.startsWith(selectionPrefix) ||
         (input.replacementText !== undefined && typeof input.replacementText !== 'string')) throw new DomainError('INVALID_REVISION', 'Invalid revision request.');
       validateModelBudget(input.budget);
       json(response, 201, { job: publicJob(runner.revise(projectId, input as unknown as Parameters<JobRunner['revise']>[1])) }); return;
@@ -1121,6 +1132,7 @@ export async function startWorkbench(options: WorkbenchOptions) {
         creation: { mode: creation.mode, state: creationSummary(creation.state), design: creation.design ?? null },
         connectionId: store.getJobConnectionId(projectId, jobId), recovery: recoverySummary(projectId, jobId), import: store.getJobImport(projectId, jobId), importExpectedFence: job.fence, usage: store.getModelUsage(projectId, jobId), budget: store.getModelBudget(projectId, jobId),
         events, planningAmendment, networkRevisionSourceHash: store.getNetworkRevisionSourceHash(projectId, jobId), candidate: candidateId ? store.getCandidate(projectId, candidateId) : null, candidateAccepted, candidateStatus,
+        ...(job.revision?.selection ? { selection: store.selectionProposal(projectId, jobId) } : {}),
         checks: candidateId ? store.getChecks(projectId, candidateId) : [], active: runner.isActive(jobId),
         recoverable: creation.state?.status !== 'blocked' && job.reason !== 'planning-amendment-attempt-limit' && !store.getProjectArchiveState(projectId).archived && !runner.isActive(jobId) && (['queued', 'paused', 'blocked'].includes(job.status) || (job.status === 'running' && job.leaseUntil !== null && job.leaseUntil <= Date.now())) }); return;
     }

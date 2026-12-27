@@ -10,11 +10,15 @@ type DraftInfo = { chapter: number; source: string; characters: number; modified
 export type DeskIndex = { generation: number; drafts: DraftInfo[]; marks: Mark[] };
 export type SelectionRequest = { chapter: number; source: string; at: number; end: number; action: 'edit' | 'read' | 'locate' | 'quote'; nonce: number };
 export type Tool = 'search' | 'marks' | 'drafts' | 'commands';
+export type EditSelection = { source: string; chapter: number; body: string; start: number; end: number;
+  mode: import('../../src/core/selection').SelectionMode; draft?: DraftBuffer };
 export interface DeskContext {
   projectId: string; generation: number; locked: boolean; title: string;
   spaced: boolean;
   discarded?: { source: string; version: number };
   discard: (item: { source: string; version: number }) => void;
+  suggest: (input: EditSelection) => void;
+  canSuggest: boolean;
   view: (passage: Passage) => void;
   annotate: (passage: Passage, bookmark?: boolean) => void;
   navigate: (chapter: number, source: string, action: SelectionRequest['action'], at?: number, end?: number) => void;

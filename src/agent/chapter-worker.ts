@@ -25,6 +25,7 @@ const isPagedRepair = (version: string | undefined) => version === 'book-complet
 
 /** Deliberately small context contract. The model never receives the database or lease. */
 export interface LiteraryContext {
+  selection?: import('../core/selection.js').SelectionEdit;
   structureSource?: import('../narrative/structure-writing-types.js').StructureSourceDescriptor;
   /** Supplied only to plan/replan/review, not draft/revise. */
   networkRevision?: import('./network-revision-context.js').NetworkRevisionAuthorContext;
@@ -212,6 +213,19 @@ export class ChapterWorker {
       for (;;) {
         assertActive();
         job = this.store.getJob(projectId, jobId);
+        if (job.revision?.selection) {
+          const selection = this.store.selectionProposal(projectId, jobId);
+          const original = this.store.getAcceptedChapter(projectId, selection.chapter);
+          if (original.candidateId !== selection.source) return this.store.blockJob(lease, 'selection-stale');
+          const { project, canon } = this.store.getRunSnapshot(projectId, jobId, { acceptedLimit: 0 });
+          try {
+            const replacement = await this.call(signal => provider.draft({
+              project, canon: { ...canon, entries: [] }, chapter: selection.chapter, previousChapters: [], selection,
+            }, signal), stop.signal, timeoutMs);
+            assertActive();
+            return this.store.finishSelection(lease, replacement);
+          } catch (error) { return this.providerFailure(lease, stop.signal, error, 'draft'); }
+        }
         if (job.phase === 'intent') {
           if (!provider.intent) return this.store.blockJob(lease, 'book-intent-provider-unavailable');
           try {

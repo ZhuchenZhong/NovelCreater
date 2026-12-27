@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
-import { DomainError } from '../core/domain.js';
+import { DomainError, hashText } from '../core/domain.js';
+import { assertSelection, type SelectionEdit } from '../core/selection.js';
 import type { NovelStoreApi } from '../core/store-api.js';
 
 const fail = (code = 'INVALID_INPUT'): never => { throw new DomainError(code, 'Cannot apply this manuscript operation.'); };
@@ -82,6 +83,24 @@ export class AuthorDesk {
         .run(body, now, projectId, generation, source, chapter, version);
     check(saved.changes === 1, 'DESK_CONFLICT');
     return { version: version + 1, modified: now };
+  }
+  selection(store: NovelStoreApi, projectId: string, input: unknown): SelectionEdit {
+    exact(input, 'generation chapter source start end quote mode instruction bodyHash');
+    const { source, chapter, start, end, quote, bodyHash, instruction, mode } = input;
+    shelf(store, projectId, input.generation);
+    text(source, 200); number(chapter, 1); number(start); number(end, start + 1);
+    text(quote, 3000); text(instruction, 1200, true); text(bodyHash, 64);
+    const original = store.getAcceptedChapter(projectId, chapter);
+    check(source === original.candidateId, 'DESK_CHANGED');
+    const saved = this.draft(store, projectId, source);
+    const manuscript = saved.body ?? original.text;
+    check(typeof manuscript === 'string' && hashText(manuscript) === bodyHash, 'DESK_CONFLICT');
+    const chars = [...manuscript];
+    check(chars.slice(start, end).join('') === quote, 'DESK_CHANGED');
+    const selection = { chapter, source, start, end, quote, bodyHash, instruction, mode: mode as SelectionEdit['mode'],
+      before: chars.slice(Math.max(0, start - 400), start).join(''), after: chars.slice(end, end + 400).join('') };
+    assertSelection(selection);
+    return selection;
   }
   mark(store: NovelStoreApi, projectId: string, input: unknown) {
     exact(input, 'generation chapter source start end quote note');
