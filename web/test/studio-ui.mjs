@@ -198,7 +198,14 @@ try {
   await button('第 3 章', page.locator('.open-documents')).click();
   await atChapter(3);
   await expect(page.locator('.open-documents')).toBeHidden();
-  await switcher.click(); await settle(); await expect(page.locator('.open-documents')).toBeVisible(); await shot('switcher-small');
+  await switcher.click(); await settle();
+  const openDocs = page.locator('.open-documents');
+  await expect(openDocs).toBeInViewport({ ratio: 1 });
+  await expect(openDocs).toHaveCSS('opacity', '1');
+  for (const option of await openDocs.getByRole('button').all()) {
+    await option.click({ trial: true });
+  }
+  await shot('switcher-small');
   await button('第 2 章', page.locator('.open-documents')).click();
   await atChapter(2);
   await expect(page.locator('.manuscript-toolbar')).toBeInViewport({ ratio: .95 });
