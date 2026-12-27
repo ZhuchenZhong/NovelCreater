@@ -19,6 +19,8 @@ export interface DeskContext {
   discard: (item: { source: string; version: number }) => void;
   suggest: (input: EditSelection) => void;
   canSuggest: boolean;
+  proposal: string | null;
+  showProposal: (jobId: string | null) => void;
   view: (passage: Passage) => void;
   annotate: (passage: Passage, bookmark?: boolean) => void;
   navigate: (chapter: number, source: string, action: SelectionRequest['action'], at?: number, end?: number) => void;
@@ -40,6 +42,12 @@ export function downloadText(title: string, text: string, json = false) {
 }
 
 const pending = new Map<string, DraftBuffer>();
+export async function flushCopies(projectId: string) {
+  const changes = Array.from(pending).filter(([key]) => JSON.parse(key)[0] === projectId).map(([, buffer]) => buffer);
+  await Promise.all(changes.map(buffer => buffer.flush()));
+  return !changes.some(buffer => buffer.dirty || buffer.snapshot().error);
+}
+
 function leave(event: BeforeUnloadEvent) {
   if (![...pending.values()].some(draft => draft.dirty)) return;
   event.preventDefault(); event.returnValue = true;

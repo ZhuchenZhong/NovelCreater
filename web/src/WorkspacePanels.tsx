@@ -9,7 +9,7 @@ export function entryRef(event: import('./types').JobEvent): WritingEntryRef | n
   if (typeof event.data.candidateId !== 'string' || !['check.recorded', 'chapter.staged', 'candidate.saved', 'chapter.committed'].includes(event.type)) return null;
   return { jobId: event.jobId, sequence: event.sequence };
 }
-export type AgentTarget = WritingEntryRef | 'jobs' | 'design' | 'plan' | 'canon' | 'materials' | 'candidate' | number;
+export type AgentTarget = WritingEntryRef | 'suggestion' | 'jobs' | 'design' | 'plan' | 'canon' | 'materials' | 'candidate' | number;
 export type VisitTarget = (target: AgentTarget) => void;
 export const AgentWorkspace = createContext<{
   host: HTMLDivElement | null; open: () => void; visit: VisitTarget;

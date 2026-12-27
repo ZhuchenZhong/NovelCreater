@@ -129,6 +129,7 @@ export function ProjectWorkspace({ focusMode, toggleFocus, draftCache, detail, j
   }
   const { destination } = useContext(AgentWorkspace);
   const [entry, inspect] = useState<WritingEntryRef | null>(null);
+  const [proposal, showProposal] = useState<string | null>(null);
   const [candidateVisit, visitCandidate] = useState(-1);
   const [locateDesign, requestDesign] = useState(0);
   useEffect(() => {
@@ -152,6 +153,10 @@ export function ProjectWorkspace({ focusMode, toggleFocus, draftCache, detail, j
     if (!destination) return;
     destination.current = target => {
       if (typeof target === 'object') { inspect(target); return; }
+      if (target === 'suggestion') {
+        if (jobDetail?.selection) { showProposal(jobDetail.job.id); jump(jobDetail.selection.chapter); }
+        return;
+      }
       if (typeof target === 'number' && detail.chapters.some(row => row.chapter === target)) { jump(target); return; }
       if (target === 'candidate' && jobDetail?.candidate) {
         visitCandidate(chapterVisit + 1);
@@ -164,7 +169,8 @@ export function ProjectWorkspace({ focusMode, toggleFocus, draftCache, detail, j
     };
     return () => { destination.current = null; };
   });
-  return <AuthorTools detail={detail} jobDetail={jobDetail} entry={entry} closeEntry={() => inspect(null)} current={currentChapter} jump={jump} switchMode={switchMode} spaced={reading.spacing !== '0'}
+  return <AuthorTools detail={detail} jobDetail={jobDetail} entry={entry} closeEntry={() => inspect(null)}
+    proposal={proposal} showProposal={showProposal} current={currentChapter} jump={jump} switchMode={switchMode} spaced={reading.spacing !== '0'}
     connections={connections} allowFixture={allowFixture} started={id => { selectJob(id); refresh(); }}
     sections={sections.map(([value, name]) => ({ name, run: () => { setNavGroup('resources'); navigate(value); } }))}>
     <div className={`project-workspace studio-project ${focusMode && tab === 'manuscript' ? 'focus-mode' : ''} ${navOpen ? '' : 'navigator-collapsed'}`}>

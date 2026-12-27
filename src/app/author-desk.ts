@@ -3,6 +3,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { DomainError, hashText } from '../core/domain.js';
 import { assertSelection, type SelectionEdit } from '../core/selection.js';
 import { validateModelBudget, type ModelBudget } from '../core/model-usage.js';
+import { exportPersonal, importPersonal } from './desk-transfer.js';
 import { AUTHOR_DESK_FORMAT } from './local-data.js';
 import type { NovelStoreApi } from '../core/store-api.js';
 
@@ -94,6 +95,33 @@ export class AuthorDesk {
       : this.#db.prepare('SELECT settings FROM writing_routes WHERE project=? AND generation=? AND job=?').get(projectId, generation, job);
     if (!row) return undefined;
     return preferences(JSON.parse(String(row.settings)));
+  }
+
+  collections(store: NovelStoreApi, projectId: string) {
+    const { generation } = shelf(store, projectId);
+    const copies = this.#db.prepare(`SELECT generation,sum(drafts) AS drafts,sum(marks) AS marks,max(stamp) AS modified FROM (
+      SELECT generation,count(*) drafts,0 marks,max(modified) stamp FROM drafts WHERE project=? AND body IS NOT NULL GROUP BY generation
+      UNION ALL SELECT generation,0,count(*),max(created) FROM marks WHERE project=? GROUP BY generation
+    ) WHERE generation<=? GROUP BY generation ORDER BY generation DESC`).all(projectId, projectId, generation);
+    return { generation, copies };
+  }
+  download(store: NovelStoreApi, projectId: string, input: unknown) {
+    exact(input, 'generation');
+    const { generation } = shelf(store, projectId);
+    number(input.generation);
+    check(input.generation <= generation, 'DESK_CHANGED');
+    return exportPersonal(this.#db, projectId, input.generation);
+  }
+  import(store: NovelStoreApi, projectId: string, input: unknown) {
+    exact(input, 'generation file approval');
+    const { generation } = shelf(store, projectId, input.generation);
+    this.#db.exec('BEGIN IMMEDIATE');
+    try {
+      const summary = importPersonal(this.#db, store, projectId, generation, input.file, input.approval,
+        id => publishedSource(store, projectId, id).chapter);
+      this.#db.exec('COMMIT');
+      return summary;
+    } catch (error) { this.#db.exec('ROLLBACK'); throw error; }
   }
 
   index(store: NovelStoreApi, projectId: string) {

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { chromium, expect } from '@playwright/test';
 import { startWorkbench } from '../../dist/app/server.js';
@@ -215,6 +215,41 @@ try {
   await button('全部接受').click();
   await expect(button('写入草稿 (2)')).toBeDisabled();
   await button('关闭修改建议').click();
+  await button('备份与归档').click();
+  await expect(page.locator('.personal-files')).toContainText('2 份草稿，2 条书签和批注');
+  const download = page.waitForEvent('download');
+  await button('下载草稿与标记').click();
+  const copied = await download, buffer = await readFile(await copied.path());
+  assert.ok(copied.suggestedFilename().endsWith('.noveldesk.json'));
+  const personal = JSON.parse(buffer.toString('utf8'));
+  assert.equal(personal.drafts.length, 2); assert.equal(personal.marks.length, 2);
+  assert.equal(personal.drafts.find(item => item.chapter === 7).body, await editor.inputValue());
+  await key('Escape');
+  if (count === 15) {
+    const second = new NovelStore(':memory:'), local = new ConnectionStore(':memory:');
+    second.restoreProjectBackup(store.exportProjectBackup(project.id), { mode: 'import' });
+    const fresh = await startWorkbench({ store: second, connections: local, webRoot: resolve('dist'), port: 0, allowFixture: true });
+    try {
+      await page.goto(fresh.url); await openProject(page, project.title, count);
+      await button('备份与归档').click();
+      await expect(page.locator('.personal-files')).toContainText('还没有保存的草稿或标记');
+      await page.locator('.personal-files summary').filter({ hasText: '导入草稿与标记' }).click();
+      await field('选择草稿与标记').setInputFiles({ name: copied.suggestedFilename(), mimeType: 'application/json', buffer });
+      await expect(page.locator('.personal-preview')).toContainText('可补入 2 份草稿和 2 条标记');
+      await shot('transfer');
+      await button('确认导入草稿与标记').click();
+      await expect(page.locator('.personal-files')).toHaveCount(0);
+      await button('查看第 7 章的选段建议').click();
+      await expect(suggestion).toBeVisible();
+      await button('关闭修改建议').click();
+      await chooseChapter(page, 8); await chooseChapter(page, 7);
+      await expect(suggestion).toHaveCount(0);
+      await button('继续编辑').click();
+      await expect(editor).toHaveValue(personal.drafts.find(item => item.chapter === 7).body);
+      await button('书签与批注').click(); await expect(page.locator('.desk-item')).toHaveCount(2);
+      assert.deepEqual(second.getAcceptedChapter(project.id, 7).text, original.text);
+    } finally { await fresh.close(); local.close(); second.close(); }
+  }
   assert.deepEqual(external, []); assert.deepEqual(errors, []);
   console.log('OK editor, repeated text, annotations, reload, 7-chapter window, reverse scroll, paper, position and mobile layout', { chapters: count, characters: store.listAccepted(project.id).reduce((sum, item) => sum + [...item.text].length, 0), loads: requests.length });
 } catch (error) {

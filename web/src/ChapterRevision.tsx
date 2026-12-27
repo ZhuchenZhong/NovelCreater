@@ -30,10 +30,10 @@ export function ChapterRevision({ jobDetail, children, refresh, generation, acti
   const desk = useDesk(), { draft, error: draftError, reload } = useDraft(chapter, generation);
   const [authoring, setAuthoring] = useState(false);
   const [cursor, setCursor] = useState<{ start: number; end: number } | null>(null);
-  const [dismissed, setDismissed] = useState('');
   const suggestion = jobDetail?.selection;
   const eligible = !!draft && !!suggestion?.replacement && suggestion.source === chapter.candidateId && !readOnly;
-  const preview = eligible && dismissed !== jobDetail?.job.id;
+  // Opening a book or browsing old jobs must not hide the author's draft.
+  const preview = eligible && desk.proposal === jobDetail?.job.id;
   useChapterAnchor(textRef, chapter, generation, active && !authoring && !preview, readOnly);
   const draftKey = [chapter.projectId, generation, chapter.candidateId].join(':');
   const savedDraft = draftCache?.current.get(draftKey);
@@ -176,7 +176,7 @@ export function ChapterRevision({ jobDetail, children, refresh, generation, acti
     setError(''); openEditor();
   }
   const actions = <div className="revision-actions">
-    {eligible && <button onClick={() => setDismissed(preview ? jobDetail!.job.id : '')}>
+    {eligible && <button onClick={() => desk.showProposal(preview ? null : jobDetail!.job.id)}>
       {preview ? '返回正文' : '查看选段建议'}</button>}
     {!preview && <>
     {!readOnly && draft ? <DraftButton draft={draft} active={authoring} change={changeView}/> : null}<button disabled={readOnly || hasOpenJob || busy} onClick={openEditor}><Pencil size={15}/>修订本章</button>
@@ -213,10 +213,10 @@ export function ChapterRevision({ jobDetail, children, refresh, generation, acti
     {draftError ? <p role="alert" className="draft-error">{draftError}<button onClick={reload}>重新读取草稿</button></p> : null}
   </section>
   {active && (preview && suggestion && draft && jobDetail ? <ProposalReview key={jobDetail.job.id}
-    edit={suggestion} draft={draft} close={() => setDismissed(jobDetail.job.id)}
+    edit={suggestion} draft={draft} close={() => desk.showProposal(null)}
     applied={(start, end) => {
       const next = draft.snapshot().current.body;
-      setDismissed(jobDetail.job.id); setCursor({ start: fieldPosition(next, start), end: fieldPosition(next, end) }); setAuthoring(true);
+      desk.showProposal(null); setCursor({ start: fieldPosition(next, start), end: fieldPosition(next, end) }); setAuthoring(true);
     }}/> : authoring && draft && !readOnly ? <DraftEditor editor={draftField} key={cursor ? cursor.start + ':' + cursor.end : 'draft'} active={active} draft={draft}
     source={chapter.candidateId} chapter={chapter.chapter} reload={reload} initial={cursor} submit={reviewDraft} canSubmit={!busy && !hasOpenJob}/> : children)}
   </>;

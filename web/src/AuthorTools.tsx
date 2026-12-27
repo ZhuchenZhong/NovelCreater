@@ -17,7 +17,8 @@ import './authoring.css';
 const panelNames: Record<Tool, string> = { search: '搜索正文', marks: '书签与批注', drafts: '我的草稿', commands: '命令面板' };
 type Command = { name: string; shortcut?: string; run: () => void };
 
-export function AuthorTools({ detail, jobDetail, entry, closeEntry, jump, sections, children, current, switchMode, spaced, connections, allowFixture, started }: {
+export function AuthorTools({ detail, jobDetail, entry, closeEntry, proposal, showProposal, jump, sections, children, current, switchMode, spaced, connections, allowFixture, started }: {
+  proposal: string | null; showProposal: DeskContext['showProposal'];
   entry: WritingEntryRef | null; closeEntry: () => void;
   detail: ProjectDetail; jobDetail: JobDetail | null; jump: (n: number) => void; sections: Command[]; children: ReactNode;
   connections: Connection[]; allowFixture: boolean; started: (id: string) => void;
@@ -33,7 +34,7 @@ export function AuthorTools({ detail, jobDetail, entry, closeEntry, jump, sectio
   const locked = detail.archive?.archived ?? detail.project.archive?.archived ?? false;
   const entries = detail.chapters;
   const navigate: DeskContext['navigate'] = (chapter, source, action, at = 0, end = at) => {
-    open(null); view(null); annotate(null); closeEntry();
+    open(null); view(null); annotate(null); closeEntry(); showProposal(null);
     select({ chapter, source, at, end, action, nonce: ++serial.current });
     jump(chapter);
   };
@@ -51,7 +52,7 @@ export function AuthorTools({ detail, jobDetail, entry, closeEntry, jump, sectio
   }
   const context: DeskContext = {
     projectId: detail.project.id, generation: detail.restoration?.generation ?? 0, title: detail.project.title,
-    navigate, request, view, locked, open, spaced, discarded, discard,
+    navigate, request, view, locked, open, spaced, proposal, showProposal, discarded, discard,
     suggest, canSuggest: !locked && !detail.jobs.some(job => !['completed', 'cancelled'].includes(job.status)),
     consume: nonce => {
       if (nonce <= consumed.current) return false;
@@ -88,7 +89,7 @@ export function AuthorTools({ detail, jobDetail, entry, closeEntry, jump, sectio
     {entry && <WritingEntry key={entry.jobId + ':' + entry.sequence} entry={entry} close={closeEntry}/>}
     {source && <SourceReader source={source} jobDetail={jobDetail} close={() => view(null)}/>}
     {edit && <SelectionDialog edit={edit} connections={connections} allowFixture={allowFixture} close={() => suggest(null)}
-      started={id => { suggest(null); jump(edit.chapter); started(id); }}/>}
+      started={id => { suggest(null); showProposal(id); jump(edit.chapter); started(id); }}/>}
     {note && <MarkForm {...note} close={() => annotate(null)}/>}
   </AuthorDesk.Provider>;
 }
@@ -229,7 +230,7 @@ function PersonalItems({ detail, tool }: { detail: ProjectDetail; tool: 'marks' 
           }}><Trash2 size={14}/></button>}
         </div>)}
       </> : <>
-        <small>草稿仅保存在本机书库。换电脑前请单独下载。</small>
+        <small>换电脑时可到「备份与归档」一起下载草稿和标记。</small>
         {data.drafts.map(item => {
           const current = detail.chapters.some(c => c.candidateId === item.source);
           return <div className="desk-item" key={item.source}>

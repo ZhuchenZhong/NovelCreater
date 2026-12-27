@@ -1,5 +1,6 @@
 import { isLocalConnection, type LocalModelConnections } from './local-models.js';
 import { AuthorDesk, publishedSource, findPassages } from './author-desk.js';
+import { personalFileLimit } from './desk-transfer.js';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { createReadStream } from 'node:fs';
@@ -60,6 +61,10 @@ const messages: Record<string, string> = {
   DESK_CHANGED: '正式稿已变化，请刷新后核对版本。当前草稿仍可下载。',
   DESK_CONFLICT: '另一个窗口保存了新版本。请先下载当前草稿，再读取新版本。',
   DESK_MARK_LIMIT: '本书已有 2000 条书签和批注，请先整理旧记录。',
+  DESK_PREVIEW_CHANGED: '检查后书库有改动，请重新选择文件。',
+  DESK_WRONG_BOOK: '这个文件属于另一本书。请先用作品备份恢复原书。',
+  DESK_FORMAT: '文件格式或原文引用有误。请使用从“草稿与标记”下载的 JSON。',
+  DESK_TOO_LARGE: '一份文件最多 32 MiB、1 万份草稿和 2000 条标记。可在草稿列表逐章下载。',
   LOCAL_CODEX_MISSING: '找不到 Codex。请安装 Codex CLI，或用 NOVEL_CODEX_EXE 指定 codex.exe 后重启。',
   LOCAL_CODEX_SIGNIN: '请先在本机 Codex 登录 ChatGPT，再重新连接。',
   LOCAL_COPILOT_SIGNIN: '请先在本机 Copilot CLI 登录 GitHub，再重新连接。',
@@ -690,6 +695,10 @@ export async function startWorkbench(options: WorkbenchOptions) {
     if (!match) throw new DomainError('NOT_FOUND', 'Unknown route.');
     const projectId = match[1]!, rest = match[2] ?? '';
     if (rest === 'desk' && method === 'GET') { json(response, 200, desk.index(store, projectId)); return; }
+    if (rest === 'desk/collections' && method === 'GET') { json(response, 200, desk.collections(store, projectId)); return; }
+    if (rest === 'desk/import' && method === 'POST') {
+      json(response, 200, desk.import(store, projectId, await body(request, personalFileLimit + 1024))); return;
+    }
     const history = /^desk\/history\/([^/]+)\/([1-9]\d*)$/u.exec(rest);
     if (history && method === 'GET') {
       json(response, 200, store.getWritingEntry(projectId, history[1]!, Number(history[2]))); return;
@@ -701,6 +710,7 @@ export async function startWorkbench(options: WorkbenchOptions) {
     }
     if (method === 'POST' && rest.startsWith('desk/')) {
       const input = await body(request, 650_000);
+      if (rest === 'desk/download') { json(response, 200, desk.download(store, projectId, input)); return; }
       if (rest === 'desk/draft') { json(response, 200, desk.save(store, projectId, input)); return; }
       if (rest === 'desk/mark') { json(response, 201, desk.mark(store, projectId, input)); return; }
       if (rest === 'desk/unmark') { json(response, 200, desk.removeMark(store, projectId, input)); return; }

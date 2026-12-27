@@ -67,6 +67,60 @@ test('personal draft survives reopening, rejects stale writes, and cannot cross 
   assert.equal(desk.index(store, id).drafts.length, 0);
 });
 
+test('personal file restores only saved writing and notes, with an explicit preview and no overwrite or duplicate on replay', async t => {
+  const { store, id, source, basis } = await setup(t);
+  const desk = new AuthorDesk(), target = new AuthorDesk();
+  t.after(() => { desk.close(); target.close(); });
+  const body = '🌧️' + '她在渡口等谁？', mark = { ...basis, start: 2, end: [...body].length, quote: '她在渡口等谁？', note: '先别说破' };
+  desk.save(store, id, { ...basis, version: 0, body });
+  desk.mark(store, id, { ...mark, draftHash: hashText(body) });
+  desk.mark(store, id, { ...basis, start: 0, end: 3, quote: '第1章', note: '' });
+  desk.remember(store, id, 'job', { connectionId: 'private-id', planningId: 'private-id', reviewId: 'private-id',
+    pauseAfterChapter: false, pauseAfterDesign: true, targetChapters: 5, budget: { maxRequests: 2, unknownUsagePolicy: 'stop' } });
+  const file = JSON.parse(JSON.stringify(desk.download(store, id, { generation: basis.generation })));
+  assert.ok(!JSON.stringify(file).includes('private-id'));
+  const confirm = (approval = null, data = file) => target.import(store, id, { generation: basis.generation, file: data, approval });
+  const plan = confirm();
+  assert.equal(plan.drafts, 1); assert.equal(plan.marks, 2);
+  assert.equal(target.index(store, id).drafts.length, 0);
+  assert.throws(() => confirm(null, { ...file, projectId: 'different' }), { code: 'DESK_WRONG_BOOK' });
+  assert.throws(() => confirm(null, { ...file, settings: {} }), { code: 'DESK_FORMAT' });
+  const invalid = structuredClone(file);
+  invalid.marks.find(m => !m.draftHash).quote = '第2章';
+  assert.throws(() => confirm(null, invalid), { code: 'DESK_FORMAT' });
+  target.save(store, id, { ...basis, version: 0, body: '已有的不同结局' });
+  assert.throws(() => confirm(plan.approval), { code: 'DESK_PREVIEW_CHANGED' });
+  assert.equal(target.index(store, id).marks.length, 0);
+  const conflict = confirm();
+  assert.equal(conflict.conflicts, 1); assert.equal(conflict.drafts, 0);
+  confirm(conflict.approval);
+  assert.equal(target.draft(store, id, source).body, '已有的不同结局');
+  target.save(store, id, { ...basis, version: 1, body: null });
+  const next = confirm();
+  assert.equal(next.existing, 2); assert.equal(next.drafts, 1);
+  confirm(next.approval);
+  assert.equal(target.draft(store, id, source).body, body);
+  assert.equal(target.draft(store, id, source).version, 3);
+  assert.equal(confirm().existing, 3);
+  assert.equal(target.index(store, id).marks.length, 2);
+  assert.equal(confirm(null, { ...file, drafts: [{ ...file.drafts[0], source: 'missing' }] }).missing, 1);
+  store.setProjectArchived(id, true);
+  assert.throws(() => confirm(), { code: 'PROJECT_ARCHIVED' });
+  store.setProjectArchived(id, false);
+
+  const backup = store.exportProjectBackup(id);
+  store.restoreProjectBackup(backup, { mode: 'replace', expectedProjectFingerprint: store.getRestoration(id).fingerprint });
+  const { copies, generation } = desk.collections(store, id);
+  assert.equal(copies[0].generation, basis.generation);
+  assert.equal(copies[0].marks, 2);
+  assert.deepEqual(JSON.parse(JSON.stringify(desk.download(store, id, { generation: basis.generation }))), file);
+  assert.throws(() => confirm(), { code: 'DESK_CHANGED' });
+  const restored = desk.import(store, id, { generation, file, approval: null });
+  desk.import(store, id, { generation, file, approval: restored.approval });
+  assert.equal(desk.draft(store, id, source).body, body);
+  assert.equal(desk.index(store, id).marks.length, 2);
+});
+
 test('search paginates exact repeated Unicode quotes, and marks resolve to the archived publication after revision', async t => {
   const { store, id, source, basis } = await setup(t);
   const desk = new AuthorDesk(); t.after(() => desk.close());
