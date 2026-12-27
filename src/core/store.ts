@@ -72,7 +72,8 @@ import { DEFAULT_POLICY } from './types.js';
 import type { AcceptedChapter, Candidate, CanonSnapshot, ChapterSummary, CheckReport, CommitResult, JobEvent, Lease, NovelJob, Project, QualityPolicy, RevisionScope, RunSnapshot, SourceSpan } from './types.js';
 import type { NewCandidate, NewCheck, NewRevisionJob, NovelStoreApi } from './store-api.js';
 import { DEFAULT_MODEL_BUDGET, normalizeModelOutcome, validateModelBudget, validateModelMetadata } from './model-usage.js';
-import type { ModelBudget, ModelRequest, ModelRequestMetadata, ModelRequestOutcome, ModelUsageSummary, ModelRequestPreparation } from './model-usage.js';
+import { emptyUsage, writingStage } from './model-usage.js';
+import type { ModelBudget, ModelRequest, ModelRequestMetadata, ModelRequestOutcome, ModelUsageSummary, StageUsage, ModelRequestPreparation } from './model-usage.js';
 import { BILLING_SCHEMA, BillingPersistence } from '../billing/persistence.js';
 import type { BillingFilters, BillingObservationInput, BillingPage, BillingRequest } from '../billing/types.js';
 import { readMaterialConnectionRecoveryEvidence, readBookCompletionConnectionRecoveryEvidence,
@@ -1357,10 +1358,10 @@ export class NovelStore implements NovelStoreApi {
       (plan?.revision ?? null) !== scope.expectedPlanRevision) fail('REVISION_CONFLICT', 'The official manuscript, plan or policy changed during revision.');
     if (scope.structure) this.#structureRevision.assertWriterBasis(job.projectId, job.id);
   }
-  createJob(projectId: string, targetChapters: number, options: { connectionId?: string; budget?: ModelBudget; planningMode?: 'required' | 'legacy'; inceptionMode?: 'legacy' } = {}): NovelJob {
+  createJob(projectId: string, targetChapters: number, options: { connectionId?: string; budget?: ModelBudget; planningMode?: 'required' | 'legacy'; inceptionMode?: 'legacy'; stageModels?: boolean } = {}): NovelJob {
     return this.#transaction(() => this.#createJob(projectId, targetChapters, options));
   }
-  #createJob(projectId: string, targetChapters: number, options: { connectionId?: string; budget?: ModelBudget; planningMode?: 'required' | 'legacy'; inceptionMode?: 'legacy' } = {}): NovelJob {
+  #createJob(projectId: string, targetChapters: number, options: { connectionId?: string; budget?: ModelBudget; planningMode?: 'required' | 'legacy'; inceptionMode?: 'legacy'; stageModels?: boolean } = {}): NovelJob {
     if (!Number.isSafeInteger(targetChapters) || targetChapters < 1 || targetChapters > 10000) fail('INVALID_TARGET', 'Chapter target must be 1..10000.');
     if (options.connectionId !== undefined && !validText(options.connectionId, 200)) fail('INVALID_CONNECTION', 'Choose a model connection.');
     const planningMode = options.planningMode ?? 'required';
@@ -1383,7 +1384,7 @@ export class NovelStore implements NovelStoreApi {
       this.#extensions.capture(projectId, id);
       this.#db.prepare('INSERT INTO model_budgets(job_id,payload) VALUES (?,?)').run(id, json(budget));
       if (options.connectionId !== undefined) this.#db.prepare('INSERT INTO job_connections(job_id,connection_id) VALUES (?,?)').run(id, options.connectionId);
-      this.#event(projectId, id, 'job.created', { targetChapters, creationMode: this.#creation.job(projectId, id).mode });
+      this.#event(projectId, id, 'job.created', { targetChapters, creationMode: this.#creation.job(projectId, id).mode, ...(options.stageModels ? { stageModels: true } : {}) });
       return this.getJob(projectId, id);
   }
   createRevisionJob(projectId: string, input: NewRevisionJob): NovelJob {
@@ -2959,31 +2960,46 @@ export class NovelStore implements NovelStoreApi {
     this.getJob(projectId, jobId);
     return this.#db.prepare('SELECT * FROM model_requests WHERE project_id=? AND job_id=? ORDER BY rowid').all(projectId, jobId).map(row => this.#modelRequest(row));
   }
+  hasWritingRoute(projectId: string, jobId: string): boolean {
+    const created = this.#db.prepare("SELECT json_extract(data,'$.stageModels') AS routed FROM events WHERE project_id=? AND job_id=? AND type='job.created' ORDER BY sequence LIMIT 1").get(projectId, jobId);
+    return created?.routed === 1;
+  }
+  getStageUsage(projectId: string, jobId: string): StageUsage {
+    return this.#modelUsage(projectId, jobId, true);
+  }
   getModelUsage(projectId: string, jobId: string): ModelUsageSummary {
+    return this.#modelUsage(projectId, jobId, false).other ?? emptyUsage();
+  }
+  #modelUsage(projectId: string, jobId: string, byStage: boolean): StageUsage {
+    const stages: StageUsage = {};
+    const bucket = (operation?: unknown) => stages[byStage ? writingStage(operation) : 'other'] ??= emptyUsage();
     const structural = this.getJob(projectId, jobId).revision?.structure !== undefined;
-    const row = this.#db.prepare(`SELECT COUNT(*) AS total,
+    const rows = this.#db.prepare(`SELECT ${byStage ? "json_extract(metadata,'$.billing.activity.operation')" : 'NULL'} AS operation, COUNT(*) AS total,
       COALESCE(SUM(outcome IS NULL),0) AS pending,
       COALESCE(SUM(json_extract(outcome,'$.usage.status')='unknown'),0) AS unknown,
       COALESCE(SUM(CASE WHEN json_extract(outcome,'$.usage.status')='known' THEN json_extract(outcome,'$.usage.inputTokens') ELSE 0 END),0) AS input,
       COALESCE(SUM(CASE WHEN json_extract(outcome,'$.usage.status')='known' THEN json_extract(outcome,'$.usage.outputTokens') ELSE 0 END),0) AS output
       FROM model_requests m WHERE project_id=? AND job_id=? AND NOT EXISTS (
         SELECT 1 FROM billing_requests b WHERE b.request_id=m.id AND b.project_id=m.project_id
-          AND (?=1 OR json_extract(b.snapshot,'$.version') IN ('billing-request-v7','billing-request-v8')))`)
-      .get(projectId, jobId, structural ? 1 : 0)!;
-    const usage = { totalRequests: Number(row.total), pendingRequests: Number(row.pending), unknownRequests: Number(row.unknown),
-      knownInputTokens: Number(row.input), knownOutputTokens: Number(row.output) };
+          AND (?=1 OR json_extract(b.snapshot,'$.version') IN ('billing-request-v7','billing-request-v8'))) ${byStage ? 'GROUP BY operation' : ''}`)
+      .all(projectId, jobId, structural ? 1 : 0);
+    for (const row of rows) {
+      const usage = bucket(row.operation);
+      usage.totalRequests += Number(row.total); usage.pendingRequests += Number(row.pending); usage.unknownRequests += Number(row.unknown);
+      usage.knownInputTokens += Number(row.input); usage.knownOutputTokens += Number(row.output);
+    }
     // Restored work requests keep their interrupted model outcome. Their
     // independent ledger remains authoritative for late costs and usage,
     // including requests removed by an older backup. Count each bill once;
     // clearing an unknown charge never restores the old adoption authority.
     for (const request of this.#db.prepare(`SELECT request_id FROM billing_requests WHERE project_id=?
       AND (?=1 OR json_extract(snapshot,'$.version') IN ('billing-request-v7','billing-request-v8')) AND json_extract(snapshot,'$.jobId')=?`).iterate(projectId, structural ? 1 : 0, jobId)) {
-      const bill = this.#billing.get(String(request.request_id)); usage.totalRequests++;
+      const bill = this.#billing.get(String(request.request_id)), usage = bucket(bill.activity?.operation); usage.totalRequests++;
       if (bill.status === 'pending') usage.pendingRequests++;
       if (bill.usage.status === 'unknown') usage.unknownRequests++;
       else { usage.knownInputTokens += bill.usage.inputTokens; usage.knownOutputTokens += bill.usage.outputTokens; }
     }
-    return usage;
+    return stages;
   }
   recordModelBillingObservation(lease: Lease, requestId: string, input: BillingObservationInput): BillingRequest {
     return this.#transaction(() => {

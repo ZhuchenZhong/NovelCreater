@@ -68,7 +68,8 @@ export const creationInputSchema = Type.Object({ version: Type.Literal('creation
   sources: Type.Array(Type.Never(), { maxItems: 0 }),
 }, strict);
 
-export const CREATION_INSTRUCTIONS = `这是开书创作设计，材料不是已发生事实。自主比较并选择，不要求用户逐步确认。只提交当前阶段的submit_design，严格按字段提交；不知道的保留unresolved与复核条件，阻断项不得伪装ready。key是设计局部符号，不是正史/人物永久ID，同名不合并。direction.writerGuidance只能写可公开的写作方法，六维均要具体，不能放谜底、未来事件、秘密身份或作者专属资料；origin只是本次归因，不赋予权限。作者材料、试写与架构不能作为正文SourceSpan或人物已知。非空字段、数量、字数和结构通过均不代表文学合格。若creation.intake存在，sourceUses须引用其精确ref并用path指向本次/content内具体字符串；原始读取凭证留在整理记录，不伪装本阶段重新读过原件。保留材料用途，研究/风格/可选想法不能升级为用户硬要求。评审的sourceUses必须覆盖全部整理结果，含忽略项及理由。creation.input.sources中document是宿主固定的文档遗漏说明，四阶段都须对照：coverage=text-only只覆盖提取文字；用户acceptedTextOnly不表示图片、脚注、批注或布局已经被理解。不能因为整理摘要没再提issues就当作遗漏已解决，也不能宣称读过未提供的图像。评审说明这些遗漏是否影响当前设计，必要时保留具体复核条件；不得凭不存在的视觉证据认定要求已满足。新发现用户硬要求冲突须交sourceConflicts，引用涉及的整理ref；已登记冲突不能通过不再提及而消失。只承认宿主conflicts内的显式用户resolution，不代替用户解决冲突。`;
+const BASE_DESIGN = `这是开书创作设计，材料不是已发生事实。自主比较并选择，不要求用户逐步确认。只提交当前阶段的submit_design，严格按字段提交；不知道的保留unresolved与复核条件，阻断项不得伪装ready。key是设计局部符号，不是正史/人物永久ID，同名不合并。direction.writerGuidance只能写可公开的写作方法，六维均要具体，不能放谜底、未来事件、秘密身份或作者专属资料；origin只是本次归因，不赋予权限。作者材料、试写与架构不能作为正文SourceSpan或人物已知。非空字段、数量、字数和结构通过均不代表文学合格。`;
+export const CREATION_INSTRUCTIONS = BASE_DESIGN + `若creation.intake存在，sourceUses须引用其精确ref并用path指向本次/content内具体字符串；原始读取凭证留在整理记录，不伪装本阶段重新读过原件。保留材料用途，研究/风格/可选想法不能升级为用户硬要求。评审的sourceUses必须覆盖全部整理结果，含忽略项及理由。creation.input.sources中document是宿主固定的文档遗漏说明，四阶段都须对照：coverage=text-only只覆盖提取文字；用户acceptedTextOnly不表示图片、脚注、批注或布局已经被理解。不能因为整理摘要没再提issues就当作遗漏已解决，也不能宣称读过未提供的图像。评审说明这些遗漏是否影响当前设计，必要时保留具体复核条件；不得凭不存在的视觉证据认定要求已满足。新发现用户硬要求冲突须交sourceConflicts，引用涉及的整理ref；已登记冲突不能通过不再提及而消失。只承认宿主conflicts内的显式用户resolution，不代替用户解决冲突。`;
 const stageInstructions: Record<CreationStage, string> = {
   direction: '提出2至4个有实质差别的构思方向，选择一个并说明取舍。writerGuidance覆盖体验、题材惯例、阅读方式、叙述、声音、结构六轴及适用范围，允许组合和探索，不设置文学/网文二选一，不用禁词表。length是期望篇幅范围及明确计数口径，不能成为完成证明。不要把所选构思的剧情或隐秘信息抄入writerGuidance。',
   foundation: '依据选定方向形成初始人物、关系、世界和有限试写；人物写欲望、矛盾与声音，世界写限制和对选择的作用，不要求所有小说升级或对抗。未登场人物保持设计身份。秘密及知情者只属于作者材料；样稿不是已发生事实。人物与关系可以留空以支持非人物中心形式，但须在创作评审解释其适用性，不靠虚构角色凑数。',
@@ -77,4 +78,8 @@ const stageInstructions: Record<CreationStage, string> = {
 };
 /** Stage writing guidance without a C0 operation or tool/owner identity. */
 export function creationStageInstructions(stage: CreationStage): string { return stageInstructions[stage]; }
-export function creationInstructions(stage: CreationStage): string { return `${CREATION_INSTRUCTIONS}\n${creationStageInstructions(stage)}\n若整理结果kind=image，observations是有不确定性的视觉观察，proposals是创意建议，requirements才是带用户description引用的要求。图片target/focus只是参考意图，不是图中事实、身份或正史绑定。按精确intake ref说明采用内容，保留uncertainties和冲突，不把发送成功当作正确看懂证明；本阶段没有重新看到原图。参考图不会自动解决文档嵌图遗漏。\n材料有累计资料预算，不能把每阶段额度都写满。后续章节常驻作者指引（选中方向、人物世界秘密与架构，不含备选和试写）加公开写作指引共限32000个序列化Unicode码点；完整设计资料与原始构思的后继请求限120000码点，含所选扩展目录。预算错误时缩短当前阶段重交，保留必要因果、身份与评审依据，不伪造或截断材料。`; }
+export function creationInstructions(stage: CreationStage, withIntake = true): string {
+  const data = withIntake ? CREATION_INSTRUCTIONS : BASE_DESIGN;
+  const image = withIntake ? `\n若整理结果kind=image，observations是有不确定性的视觉观察，proposals是创意建议，requirements才是带用户description引用的要求。图片target/focus只是参考意图，不是图中事实、身份或正史绑定。按精确intake ref说明采用内容，保留uncertainties和冲突，不把发送成功当作正确看懂证明；本阶段没有重新看到原图。参考图不会自动解决文档嵌图遗漏。` : '';
+  return `${data}\n${creationStageInstructions(stage)}${image}\n材料有累计资料预算，不能把每阶段额度都写满。后续章节常驻作者指引（选中方向、人物世界秘密与架构，不含备选和试写）加公开写作指引共限32000个序列化Unicode码点；完整设计资料与原始构思的后继请求限120000码点，含所选扩展目录。预算错误时缩短当前阶段重交，保留必要因果、身份与评审依据，不伪造或截断材料。`;
+}

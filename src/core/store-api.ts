@@ -1,5 +1,5 @@
 import type { Candidate, CheckReport, CommitResult, Lease, NovelJob, Project, CanonSnapshot, AcceptedChapter, ChapterSummary, JobEvent, QualityPolicy, RunSnapshot } from './types.js';
-import type { ModelBudget, ModelRequest, ModelRequestMetadata, ModelRequestOutcome, ModelUsageSummary, ModelRequestPreparation } from './model-usage.js';
+import type { ModelBudget, ModelRequest, ModelRequestMetadata, ModelRequestOutcome, ModelUsageSummary, StageUsage, ModelRequestPreparation } from './model-usage.js';
 import type { NarrativePlan } from '../narrative/types.js';
 import type { StructureRevisionPersistence } from '../narrative/structure-revision-persistence.js';
 import type { StructureRevisionProposal } from '../narrative/structure-revision-types.js';
@@ -88,7 +88,7 @@ export interface NovelStoreApi extends ProjectBackupApi, ManuscriptStoreApi, Can
   /** Match imported prose and immutable provenance to this project's published history. */
   verifyReadingSnapshot(projectId: string, snapshot: unknown): void;
   /** inceptionMode is trusted-host legacy fixture compatibility; never expose in UI/HTTP/CLI. */
-  createJob(projectId: string, targetChapters: number, options?: { connectionId?: string; budget?: ModelBudget; planningMode?: 'required' | 'legacy'; inceptionMode?: 'legacy' }): NovelJob;
+  createJob(projectId: string, targetChapters: number, options?: { connectionId?: string; budget?: ModelBudget; planningMode?: 'required' | 'legacy'; inceptionMode?: 'legacy'; stageModels?: boolean }): NovelJob;
   getProjectCreation(projectId: string): CreationState | null;
   getCreationRestart(projectId: string, jobId: string): CreationRestartView | null;
   restartCreation(projectId: string, jobId: string, input: CreationRestartInput): {job:NovelJob;creation:JobCreation;replayed:boolean};
@@ -213,6 +213,8 @@ export interface NovelStoreApi extends ProjectBackupApi, ManuscriptStoreApi, Can
   listReceivedModelSubmissions(projectId: string, query?: import('../submissions/types.js').ReceivedModelSubmissionQuery): import('../submissions/types.js').ReceivedModelSubmissionPage;
   getReceivedModelSubmission(projectId: string, id: string): import('../submissions/types.js').ReceivedModelSubmission;
   listModelRequests(projectId: string, jobId: string): ModelRequest[];
+  getStageUsage(projectId: string, jobId: string): StageUsage;
+  hasWritingRoute(projectId: string, jobId: string): boolean;
   getModelUsage(projectId: string, jobId: string): ModelUsageSummary;
   recordModelBillingObservation(lease: Lease, requestId: string, input: BillingObservationInput): BillingRequest;
   reconcileBillingObservation(requestId: string, input: BillingObservationInput): BillingRequest;

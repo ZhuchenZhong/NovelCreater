@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { DomainError, hashText } from '../core/domain.js';
 import { assertSelection, type SelectionEdit } from '../core/selection.js';
+import { validateModelBudget, type ModelBudget } from '../core/model-usage.js';
 import type { NovelStoreApi } from '../core/store-api.js';
 
 const fail = (code = 'INVALID_INPUT'): never => { throw new DomainError(code, 'Cannot apply this manuscript operation.'); };
@@ -16,6 +17,20 @@ function exact(body: unknown, names: string): asserts body is Record<string, unk
   const keys = names.split(' ');
   check(body && typeof body === 'object' && !Array.isArray(body) && keys.length === Object.keys(body).length
     && keys.every(key => Object.hasOwn(body, key)));
+}
+
+export interface WritingPreferences {
+  connectionId: string; planningId: string; reviewId: string;
+  pauseAfterChapter: boolean; pauseAfterDesign: boolean; targetChapters: number; budget: ModelBudget;
+}
+
+function preferences(value: unknown): WritingPreferences {
+  exact(value, 'connectionId planningId reviewId pauseAfterChapter pauseAfterDesign targetChapters budget');
+  for (const key of ['connectionId', 'planningId', 'reviewId']) text(value[key], 200);
+  number(value.targetChapters, 1);
+  check(value.targetChapters <= 10_000 && typeof value.pauseAfterChapter === 'boolean' && typeof value.pauseAfterDesign === 'boolean');
+  validateModelBudget(value.budget);
+  return value as unknown as WritingPreferences;
 }
 
 type Work = { projectId: string; generation: number };
@@ -53,6 +68,28 @@ export class AuthorDesk {
     } catch (error) { db.close(); throw error; }
   }
   close() { if (this.#db.isOpen) this.#db.close(); }
+
+  // An immutable route belongs to the specific job. Only the next run
+  // inherits the last form values. Credentials never enter either table.
+  remember(store: NovelStoreApi, projectId: string, job: string, settings: WritingPreferences) {
+    const { generation } = shelf(store, projectId);
+    const payload = JSON.stringify(preferences(settings));
+    this.#db.exec('BEGIN IMMEDIATE');
+    try {
+      this.#db.prepare('INSERT INTO writing_routes VALUES(?,?,?,?)').run(projectId, generation, job, payload);
+      this.#db.prepare('INSERT INTO writing_profiles VALUES(?,?,?) ON CONFLICT(project,generation) DO UPDATE SET settings=excluded.settings').run(projectId, generation, payload);
+      this.#db.exec('COMMIT');
+    } catch (error) { this.#db.exec('ROLLBACK'); throw error; }
+  }
+
+  writing(store: NovelStoreApi, projectId: string, job?: string): WritingPreferences | undefined {
+    const { generation } = shelf(store, projectId);
+    const row = job === undefined
+      ? this.#db.prepare('SELECT settings FROM writing_profiles WHERE project=? AND generation=?').get(projectId, generation)
+      : this.#db.prepare('SELECT settings FROM writing_routes WHERE project=? AND generation=? AND job=?').get(projectId, generation, job);
+    if (!row) return undefined;
+    return preferences(JSON.parse(String(row.settings)));
+  }
 
   index(store: NovelStoreApi, projectId: string) {
     const { generation } = shelf(store, projectId);

@@ -76,6 +76,7 @@ export interface WorkerOptions {
   providerTimeoutMs?: number;
   /** One-shot checkpoint for an ordinary append run after the next accepted chapter. */
   pauseAfterChapter?: boolean;
+  pauseAfterDesign?: boolean;
 }
 
 class ProviderTimeoutError extends Error {
@@ -87,6 +88,8 @@ function budgetFailure(error: unknown): string | undefined {
   if (error instanceof Error && 'code' in error && (error.code === 'INPUT_LIMIT' || error.code === 'CONTEXT_LIMIT')) return 'model-input-over-budget';
   if (!(error instanceof DomainError)) return undefined;
   switch (error.code) {
+    case 'STAGE_CONNECTION_UNAVAILABLE': return 'connection-unavailable';
+    case 'LOCAL_ACCOUNT_CHANGED': return 'local-account-changed';
     case 'BOOK_COMPLETION_REQUEST_LIMIT':
     case 'MODEL_REQUEST_LIMIT': return 'model-request-limit';
     case 'BOOK_COMPLETION_TOKEN_LIMIT':
@@ -175,6 +178,10 @@ function revisionFailure(error: unknown): string | undefined {
 export class ChapterWorker {
   constructor(private readonly store: NovelStoreApi, private readonly provider: LiteraryProvider | LiteraryProviderFactory) {}
 
+  providerFor(lease: Lease): LiteraryProvider {
+    return typeof this.provider === 'function' ? this.provider(lease) : this.provider;
+  }
+
   async run(projectId: string, jobId: string, options: WorkerOptions = {}): Promise<NovelJob> {
     const leaseMs = options.leaseMs ?? 30_000;
     const heartbeatMs = options.heartbeatMs ?? Math.max(1, Math.floor(leaseMs / 3));
@@ -209,7 +216,7 @@ export class ChapterWorker {
     // A blocked/ignored provider is still bounded by call timeout; this timer need not keep Node alive.
     heartbeat.unref();
     try {
-      const provider = typeof this.provider === 'function' ? this.provider(lease) : this.provider;
+      const provider = this.providerFor(lease);
       for (;;) {
         assertActive();
         job = this.store.getJob(projectId, jobId);
@@ -293,6 +300,8 @@ export class ChapterWorker {
             const submission = await this.call(signal => provider.design!(structuredClone(designInput), signal), stop.signal, timeoutMs);
             assertActive();
             this.store.submitCreation(lease, { revision: state.revision, hash: state.hash }, submission);
+            if (options.pauseAfterDesign && job.kind === 'append' && this.store.getJobCreation(projectId, jobId).design)
+              return this.store.pauseOwnedJob(lease, 'design-checkpoint');
             if (submission.stage === 'review' && submission.content.status === 'unavailable') return this.store.blockJob(lease, 'creation-review-unavailable');
           } catch (error) { return this.providerFailure(lease, stop.signal, error, 'design'); }
           continue;
@@ -567,7 +576,7 @@ export class ChapterWorker {
             } catch (error) {
               assertActive();
               const refusal = budgetFailure(error);
-              if (refusal && ['model-input-over-budget', 'project-capacity-exceeded', 'project-capacity-profile'].includes(refusal)) return this.store.blockJob(lease, refusal);
+              if (refusal && ['model-input-over-budget', 'project-capacity-exceeded', 'project-capacity-profile', 'connection-unavailable', 'local-account-changed'].includes(refusal)) return this.store.blockJob(lease, refusal);
               result = { status: 'unavailable', issues: [], summary: budgetFailure(error) ?? (error instanceof ProviderTimeoutError ? 'review-timeout' : 'review-provider-unavailable') };
             }
             assertActive();

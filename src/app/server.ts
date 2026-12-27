@@ -390,7 +390,7 @@ export async function startWorkbench(options: WorkbenchOptions) {
     get: id => chatgpt.host.connections.get(id), createSession: (id, signal) => chatgpt.createSession(id, signal),
   } : undefined, copilot ? {
     get: id => copilot.host.connections.get(id), createSession: (id, signal) => copilot.createSession(id, signal),
-  } : undefined, options.extensions?.factory, options.localModels);
+  } : undefined, options.extensions?.factory, options.localModels, desk);
   const imageRunner = options.imageConnections ? new ImageRunner(store, connections, options.imageConnections,
     chatgpt?.createImageDirector ? { get: id => chatgpt.host.connections.get(id), createDirector: (connection, hooks, signal) => chatgpt.createImageDirector!(connection, hooks, signal) } : undefined,
     copilot?.createImageDirector ? { get: id => copilot.host.connections.get(id), createDirector: (connection, hooks, signal) => copilot.createImageDirector!(connection, hooks, signal) } : undefined) : undefined;
@@ -1009,6 +1009,7 @@ export async function startWorkbench(options: WorkbenchOptions) {
     if (!rest && method === 'GET') {
       const plan = store.getActivePlan(projectId);
       json(response, 200, { project: projectSummary(store.getProject(projectId)), archive: store.getProjectArchiveState(projectId), restoration: store.getRestorationState(projectId), canon: store.getCanon(projectId),
+        writingPreferences: desk.writing(store, projectId),
         creationSummary: creationSummary(store.getProjectCreation(projectId)),
         activeDesignRef: store.getCurrentCreationDesignRef(projectId),
         planningCoverage: store.getPlanningCoverageView(projectId),
@@ -1079,11 +1080,16 @@ export async function startWorkbench(options: WorkbenchOptions) {
       json(response, 200, { filename: `${safeTitle}.txt`, text: `${project.title}\n\n${chapters.map(c => `第 ${c.chapter} 章\n\n${c.text}`).join('\n\n')}\n` }); return;
     }
     if (rest === 'jobs' && method === 'POST') {
-      const input = await body(request); shape(input, ['connectionId', 'targetChapters', 'budget'], ['pauseAfterChapter']);
+      const input = await body(request); shape(input, ['connectionId', 'targetChapters', 'budget'], ['pauseAfterChapter', 'planningId', 'reviewId', 'pauseAfterDesign']);
+      if (input.pauseAfterDesign !== undefined && typeof input.pauseAfterDesign !== 'boolean') throw new DomainError('INVALID_INPUT', 'Invalid design checkpoint.');
+      for (const id of [input.planningId, input.reviewId]) if (id !== undefined && (typeof id !== 'string' || !id.trim() || id.length > 200))
+        throw new DomainError('INVALID_CONNECTION', 'Invalid stage model.');
       if (input.pauseAfterChapter !== undefined && typeof input.pauseAfterChapter !== 'boolean') throw new DomainError('INVALID_INPUT', 'Invalid chapter checkpoint.');
       if (typeof input.connectionId !== 'string') throw new DomainError('INVALID_CONNECTION', 'Missing connection.');
       validateModelBudget(input.budget);
-      json(response, 201, { job: publicJob(runner.start(projectId, input.connectionId, input.targetChapters as number, input.budget, input.pauseAfterChapter)) }); return;
+      json(response, 201, { job: publicJob(runner.start(projectId, input.connectionId, input.targetChapters as number, input.budget, input.pauseAfterChapter, {
+        planningId: input.planningId as string | undefined, reviewId: input.reviewId as string | undefined, pauseAfterDesign: input.pauseAfterDesign,
+      })) }); return;
     }
     if (rest === 'selections' && method === 'POST') {
       const input = await body(request, 48_000);
@@ -1130,6 +1136,7 @@ export async function startWorkbench(options: WorkbenchOptions) {
       } : null;
       json(response, 200, { job: { ...publicJob(job), activity: publicActivity(job, creation) },
         creation: { mode: creation.mode, state: creationSummary(creation.state), design: creation.design ?? null },
+        writingRoute: desk.writing(store, projectId, jobId), usageByStage: store.getStageUsage(projectId, jobId),
         connectionId: store.getJobConnectionId(projectId, jobId), recovery: recoverySummary(projectId, jobId), import: store.getJobImport(projectId, jobId), importExpectedFence: job.fence, usage: store.getModelUsage(projectId, jobId), budget: store.getModelBudget(projectId, jobId),
         events, planningAmendment, networkRevisionSourceHash: store.getNetworkRevisionSourceHash(projectId, jobId), candidate: candidateId ? store.getCandidate(projectId, candidateId) : null, candidateAccepted, candidateStatus,
         ...(job.revision?.selection ? { selection: store.selectionProposal(projectId, jobId) } : {}),
