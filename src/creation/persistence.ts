@@ -1,8 +1,9 @@
 import type { DatabaseSync } from 'node:sqlite';
+import { isDeepStrictEqual } from 'node:util';
 import { DomainError } from '../core/domain.js';
 import type { Lease, NovelJob, Project } from '../core/types.js';
 import { hashNarrativeValue } from '../narrative/planning.js';
-import { createCreationMaterial, hashCreationInput, validateCreationSubmission, writerProjection, creationSubmissionConflicts } from './domain.js';
+import { hashCreationInput, prepareCreationSubmission, writerProjection, creationSubmissionConflicts } from './domain.js';
 import type { ApprovedCreationDesign, CreationContext, CreationDesignRef, LegacyCreationDesignRef, CreationInputSnapshot, CreationState, CreationSubmission, JobCreation, CreationRestartExpected, CreationRestartInput, CreationRoundSummary } from './types.js';
 import { validateCreationDesignRef, isUpdatedCreationDesignRef } from './design-ref.js';
 import type { CanonReadScope } from '../canon/types.js';
@@ -54,12 +55,12 @@ export function creationContext(state: CreationState, project: Project, guides: 
  * revision cycles cannot be reset by cancelling and starting another job. */
 export function advanceCreation(state: CreationState, value: CreationSubmission, project: Project, guides: MaterialIntakeGuide[] = []): CreationState {
   if (state.status !== 'pending') fail('CREATION_FINISHED', 'The design has reached its final decision.');
-  const submission = validateCreationSubmission(value, creationContext(state, project, guides));
+  const context = creationContext(state, project, guides);
+  const { submission, material } = prepareCreationSubmission(value, context);
   if (submission.stage !== state.stage) fail('CREATION_STAGE_CONFLICT', 'Submit only the current design stage.');
   const { hash: _hash, ...body } = state;
-  const next = { ...body, revision: state.revision + 1, ...(state.intake ? {intake:{...state.intake,conflicts:creationSubmissionConflicts(creationContext(state,project,guides),submission)}} : {}) };
-  if (submission.stage !== 'review') {
-    const material = createCreationMaterial(submission, creationContext(state, project, guides));
+  const next = { ...body, revision: state.revision + 1, ...(state.intake ? { intake: { ...state.intake, conflicts: creationSubmissionConflicts(context, submission) } } : {}) };
+  if (material !== null) {
     return hashState({ ...next, materials: [...state.materials, material], status: 'pending',
       stage: submission.stage === 'direction' ? 'foundation' : submission.stage === 'foundation' ? 'architecture' : 'review' });
   }
@@ -209,6 +210,32 @@ function storedHistory(db: DatabaseSync, project: Project, target: number): Tran
     return transition;
   });
 }
+// Keep at most one pure replay for a synchronous store operation. Look up the
+// actual versions each time: a restore or a rewrite can reuse the same revision.
+interface StoredReplay {
+  project: Project;
+  input: CreationInputSnapshot;
+  transitions: Transition[];
+  history: ReturnType<typeof replayCreationHistory>;
+}
+const replayScopes = new WeakMap<DatabaseSync, { last?: StoredReplay }>();
+export function withCreationReplay<T>(db: DatabaseSync, operation: () => T): T {
+  if (!db.isTransaction || replayScopes.has(db)) return operation();
+  replayScopes.set(db, {});
+  try { return operation(); }
+  finally { replayScopes.delete(db); }
+}
+
+function replayStored(db: DatabaseSync, input: CreationInputSnapshot, project: Project, transitions: Transition[]) {
+  const scope = replayScopes.get(db), last = scope?.last;
+  if (last && isDeepStrictEqual(last.project, project) && isDeepStrictEqual(last.input, input)
+    && isDeepStrictEqual(last.transitions, transitions)) return last.history;
+  const history = replayCreationHistory(input, project, transitions);
+  // input and transitions were parsed here. Only the project came from the caller.
+  if (scope) scope.last = { project: structuredClone(project), input, transitions, history };
+  return history;
+}
+
 function storedCreationReadPlan(db: DatabaseSync, version: MaterialVersion) {
   return planMaterialReads(version, storedMaterialText(db, version),
     version.extraction.recipe !== 'text-lf-bom-v1' && version.extraction.status === 'ready'
@@ -221,7 +248,7 @@ export function loadCreationState(db: DatabaseSync, project: Project, revision?:
   const input = parse<CreationInputSnapshot>(row.input);
   const target = revision ?? Number(row.revision);
   if (!Number.isSafeInteger(target) || target < 0 || target > Number(row.revision)) fail('CREATION_CORRUPT', 'Invalid design revision.');
-  const transitions = storedHistory(db,project,target), replay = replayCreationHistory(input,project,transitions), state = replay.state;
+  const transitions = storedHistory(db,project,target), replay = replayStored(db,input,project,transitions), state = replay.state;
   if (state.revision !== target || target === Number(row.revision) && state.hash !== row.hash) fail('CREATION_CORRUPT', 'The design head is inconsistent.');
   // Old immutable inputs stay valid after an explicit restart. Only the latest
   // input must match today's project, never a historical round's request.
@@ -263,7 +290,8 @@ export function loadCreationState(db: DatabaseSync, project: Project, revision?:
     }
     for (const transition of transitions) if (transition.kind === 'intake-submission' && !used.has(transition.scopeId!)) fail('CREATION_SCOPE_CORRUPT','An intake submission is missing its sealed read scope.');
   }
-  return state;
+  // Callers may change their copy. Never expose the transaction's shared state.
+  return replayScopes.has(db) ? structuredClone(state) : state;
 }
 export function designFromState(state: CreationState): ApprovedCreationDesign & { ref: LegacyCreationDesignRef } {
   if (state.status !== 'ready' || !state.review || state.review.status !== 'ready') fail('CREATION_REQUIRED', 'Complete the opening design review before planning or drafting.');
@@ -419,12 +447,14 @@ export class CreationPersistence {
       if (isUpdatedCreationDesignRef(ref) ? row.design_revision !== null || row.design_hash !== null : row.design_revision !== ref.revision || row.design_hash !== ref.hash)
         fail('CREATION_BINDING', 'The complete design reference disagrees with its legacy columns.');
       const exact = this.host.resolveDesign(this.host.project(projectId), ref, jobId);
-      const pinnedState = isUpdatedCreationDesignRef(ref) ? state : loadCreationState(this.db, this.host.project(projectId), ref.revision);
+      const pinnedState = isUpdatedCreationDesignRef(ref) || state?.revision === ref.revision
+        ? state : loadCreationState(this.db, this.host.project(projectId), ref.revision);
       return { mode: 'required', ...(pinnedState ? { state: pinnedState } : {}), design: exact.ref };
     }
     if (!state) fail('CREATION_BINDING', 'The design state is missing.');
     if (row.design_revision !== null) {
-      const exact = loadCreationState(this.db, this.host.project(projectId), Number(row.design_revision));
+      const exact = state.revision === row.design_revision ? state
+        : loadCreationState(this.db, this.host.project(projectId), Number(row.design_revision));
       if (!exact || exact.hash !== row.design_hash) fail('CREATION_BINDING', 'The pinned design is missing.');
       return { mode: 'required', state: exact, design: designFromState(exact).ref };
     }

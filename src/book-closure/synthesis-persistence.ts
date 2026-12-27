@@ -73,8 +73,35 @@ function taskRow(db: DatabaseSync, projectId: string, taskId: string): Row {
   need(row, 'BOOK_REVIEW_NOT_FOUND'); return row;
 }
 
-/** Rebuilds the complete fixed source universe from historical authority, not a model's selection. */
+// Several review stages read the same historical sources in one synchronous
+// transaction. Keep only the last fully checked set, never the live ledger.
+interface ReviewBaseline {
+  changes: number;
+  task: Row;
+  sources: ReturnType<typeof rebuildBaseline>;
+}
+const replayScopes = new WeakMap<DatabaseSync, { last?: ReviewBaseline }>();
+export function withBookReviewReplay<T>(db: DatabaseSync, operation: () => T): T {
+  if (!db.isTransaction || replayScopes.has(db)) return operation();
+  replayScopes.set(db, {});
+  try { return operation(); }
+  finally { replayScopes.delete(db); }
+}
+
 function baseline(db: DatabaseSync, task: Row) {
+  const scope = replayScopes.get(db);
+  if (!scope) return rebuildBaseline(db, task);
+  const changes = () => Number(db.prepare('SELECT total_changes() AS n').get()!.n);
+  const revision = changes(), last = scope.last;
+  if (last && last.changes === revision && last.task.id === task.id && last.task.project_id === task.project_id
+    && last.task.basis === task.basis && last.task.basis_hash === task.basis_hash) return structuredClone(last.sources);
+  const sources = rebuildBaseline(db, task);
+  if (db.isTransaction && changes() === revision) scope.last = { changes: revision, task, sources: structuredClone(sources) };
+  return sources;
+}
+
+/** Rebuilds the complete fixed source universe from historical authority, not a model's selection. */
+function rebuildBaseline(db: DatabaseSync, task: Row) {
   const basis = parse<BookReviewBasis>(task.basis), projectId = String(task.project_id), taskId = String(task.id);
   need(basis.projectId === projectId && basis.basisHash === task.basis_hash);
   const sourceRows = db.prepare('SELECT * FROM book_review_sources WHERE task_id=? ORDER BY ordinal').all(taskId);
