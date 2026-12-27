@@ -19,6 +19,8 @@ export interface DeskContext {
   discard: (item: { source: string; version: number }) => void;
   suggest: (input: EditSelection) => void;
   canSuggest: boolean;
+  revisionOpen: boolean;
+  setRevisionOpen: (active: boolean) => void;
   proposal: string | null;
   showProposal: (jobId: string | null) => void;
   view: (passage: Passage) => void;

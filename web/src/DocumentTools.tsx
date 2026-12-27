@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent, RefObject } from 'react';
-import { Check, FileText, FolderOpen, Contact, Minus, Plus, RotateCcw, Type, X } from 'lucide-react';
+import { Check, ChevronDown, FileText, FolderOpen, Contact, Minus, Plus, RotateCcw, Type, X } from 'lucide-react';
 import { ChoiceStrip, isDismissKey, useViewSetting } from './StudioControls';
 import type { ChapterSummary } from './types';
 
@@ -16,16 +16,18 @@ function restoreTabs(key: string) {
 
 // Open tabs are navigation state, not documents. Never cache the text or the
 // accepted candidate ID here. The parent resolves each chapter's live edition.
-export function ChapterTabs({ projectId, generation, chapters, current: activeChapter, section, select, resources, resource }: {
-  projectId: string; generation: number; chapters: ChapterSummary[];
+export function ChapterTabs({ group, projectId, generation, chapters, current: activeChapter, section, select, resources, resource }: {
+  group: string; projectId: string; generation: number; chapters: ChapterSummary[];
   current: number | null; section: string; select: (chapter: number | null) => void;
   resources: [string, string][]; resource: (id: string) => void;
 }) {
   const key = 'novelcreater:tabs:' + projectId + ':' + generation;
   const [saved, save] = useState(() => restoreTabs(key));
   const ref = useRef<HTMLDivElement>(null);
+  const menu = useRef<HTMLDetailsElement>(null);
   const moveFocus = useRef(false);
   const titles = new Map(resources);
+  const title = (n: DocumentId | null) => typeof n === 'string' ? titles.get(n)! : n ? '第 ' + n + ' 章' : '稿件';
   const current = activeChapter ?? (titles.has(section) ? section : null);
   const open = saved.filter(n => typeof n === 'string' ? titles.has(n) : chapters.some(ch => ch.chapter === n));
   if (current && !open.includes(current)) open.push(current);
@@ -42,6 +44,10 @@ export function ChapterTabs({ projectId, generation, chapters, current: activeCh
     const reveal = () => {
       const slot = active.parentElement;
       if (!slot || !bar.clientWidth) return;
+      const extra = menu.current?.offsetWidth ?? 0;
+      const room = bar.clientWidth + (extra ? extra + (parseFloat(getComputedStyle(bar.parentElement!).columnGap) || 0) : 0);
+      const total = Array.from(bar.children).reduce((n, tab) => n + (tab as HTMLElement).offsetWidth, 0);
+      bar.toggleAttribute('data-overflow', total > room + 1);
       const left = slot.offsetLeft, right = left + slot.offsetWidth;
       if (left < bar.scrollLeft) bar.scrollLeft = left;
       else if (right > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = right - bar.clientWidth;
@@ -49,9 +55,12 @@ export function ChapterTabs({ projectId, generation, chapters, current: activeCh
     reveal();
     const observer = new ResizeObserver(reveal);
     observer.observe(bar);
+    for (const slot of bar.children) observer.observe(slot);
     return () => observer.disconnect();
   }, [key, serialized, current, section]);
   function go(n: DocumentId | null) {
+    if (menu.current) menu.current.open = false;
+    if (current === n) { ref.current?.querySelector<HTMLButtonElement>('[aria-selected=true]')?.focus(); return; }
     moveFocus.current = true;
     if (typeof n === 'string') resource(n);
     else select(n);
@@ -71,11 +80,12 @@ export function ChapterTabs({ projectId, generation, chapters, current: activeCh
       : event.key === 'Home' ? 0 : event.key === 'End' ? ids.length - 1 : -1;
     if (pos >= 0) { event.preventDefault(); if (index !== pos) go(ids[pos]); }
   }
-  return <div className="document-tabs" ref={ref} role="tablist" aria-label="打开的文档">
+  return <><div className="document-tabs" ref={ref} role="tablist" aria-label="打开的文档">
     {ids.map((n, i) => {
-      const label = typeof n === 'string' ? titles.get(n)! : n ? '第 ' + n + ' 章' : '稿件';
+      const label = title(n);
       const active = n === current;
-      return <div className="tab-slot" key={n ?? 'section'} data-active={active} role="presentation">
+      return <div className="tab-slot" key={n ?? 'section'} data-active={active} role="presentation"
+        onAuxClick={event => { if (event.button === 1 && n && (n !== 'overview' || ids.length > 1)) { event.preventDefault(); close(n); } }}>
         <button className="tab-link" type="button" role="tab" tabIndex={active ? 0 : -1} aria-selected={active}
           id={active ? 'active-document-tab' : undefined} aria-controls="current-document" title={label}
           onClick={() => { if (!active) go(n); }} onKeyDown={event => keydown(event, n, i)}>
@@ -85,7 +95,15 @@ export function ChapterTabs({ projectId, generation, chapters, current: activeCh
           onClick={() => close(n)} tabIndex={active ? 0 : -1}><X size={13}/></button> : null}
       </div>;
     })}
-  </div>;
+  </div>
+    {ids.length > 1 && <details className="tab-index" name={group} ref={menu}>
+      <summary title="切换文档" aria-label="切换文档"><ChevronDown size={15}/></summary>
+      <div className="open-documents">{ids.map(n =>
+        <button key={n ?? 'section'} aria-current={n === current ? 'page' : undefined} onClick={() => go(n)}>
+          <span>{title(n)}</span>{n === current && <Check size={14}/>}
+        </button>)}</div>
+    </details>}
+  </>;
 }
 
 // Preserve native disclosures and form controls, including browser focus on

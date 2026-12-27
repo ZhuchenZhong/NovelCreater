@@ -198,7 +198,7 @@ export function ProjectWorkspace({ focusMode, toggleFocus, draftCache, detail, j
       </div>
     </WorkspacePanel>
     <section className="document-workspace" aria-label="当前文档"><div className="document-tabbar" ref={toolbar}><button className="icon-button" aria-label={navOpen ? '收起章节目录' : '展开章节目录'} title={compact ? "章节目录" : "章节目录 (Ctrl+B)"} aria-keyshortcuts="Control+B" aria-expanded={navOpen} aria-controls="project-navigator" onClick={() => setNavOpen(value => !value)}><PanelLeft size={17}/></button>
-      <ChapterTabs projectId={detail.project.id} generation={detail.restoration?.generation ?? 0} chapters={detail.chapters}
+      <ChapterTabs group={menuGroup} projectId={detail.project.id} generation={detail.restoration?.generation ?? 0} chapters={detail.chapters}
         current={tab === 'manuscript' && currentChapter ? currentChapter : null}
         section={tab === 'record' ? sheetId : tab} resources={[...sections, ...sheetTitles]}
         resource={id => {

@@ -9,7 +9,7 @@ import { ProposalReview } from './SelectionEdit';
 import type { JobDetail } from './types';
 import { DraftButton, DraftEditor } from './DraftEditor';
 import type { FormEvent, ReactNode, RefObject } from 'react';
-import { History, Pencil, X } from 'lucide-react';
+import { ArrowUpRight, History, MessageSquareText, Pencil, Sparkles, X } from 'lucide-react';
 import type { AcceptedChapter, ChapterSummary, Connection, PublicJob } from './types';
 import { api, messageOf, projectPath } from './api';
 import { time } from './labels';
@@ -40,6 +40,7 @@ export function ChapterRevision({ jobDetail, children, refresh, generation, acti
   const model = useRevisionModel(connections, allowFixture, savedDraft?.settings);
   const agent = useContext(AgentWorkspace);
   const [focusRequest, setFocusRequest] = useState(0);
+  const compactForm = !savedDraft && !desk.revisionOpen;
   const [editing, setEditing] = useState(savedDraft?.editing ?? true), [history, setHistory] = useState(false);
   const [mode, setMode] = useState<'agent' | 'text'>(savedDraft?.mode ?? 'agent'), [instruction, setInstruction] = useState(savedDraft?.instruction ?? '');
   const [replacement, setReplacement] = useState(savedDraft?.replacement ?? chapter.text), [busy, setBusy] = useState(false), [error, setError] = useState('');
@@ -110,7 +111,7 @@ export function ChapterRevision({ jobDetail, children, refresh, generation, acti
         connectionId: model.selected.id, budget: readBudget(data),
       } });
       draftCache?.current.delete(draftKey);
-      if (mounted.current) { model.reset(); setInstruction(''); setQuote(null); setReplacement(chapter.text); setEditing(false); started(result.job.id); }
+      if (mounted.current) { model.reset(); setInstruction(''); setQuote(null); setReplacement(chapter.text); setEditing(false); desk.setRevisionOpen(false); started(result.job.id); }
     } catch (err) { if (mounted.current) setError(messageOf(err)); } finally { if (mounted.current) setBusy(false); }
   }
   const draftField = useRef<HTMLTextAreaElement>(null);
@@ -144,7 +145,7 @@ export function ChapterRevision({ jobDetail, children, refresh, generation, acti
     }
     setAuthoring(edit);
   }
-  function openEditor() { setEditing(true); agent.open(); setFocusRequest(value => value + 1); }
+  function openEditor() { desk.setRevisionOpen(true); setEditing(true); agent.open(); setFocusRequest(value => value + 1); }
   useLayoutEffect(() => {
     const req = desk.request;
     if (!req || !active || req.source !== chapter.candidateId || (req.action === 'edit' && !draft) || !desk.consume(req.nonce)) return;
@@ -176,13 +177,16 @@ export function ChapterRevision({ jobDetail, children, refresh, generation, acti
     setError(''); openEditor();
   }
   const actions = <div className="revision-actions">
-    {eligible && <button onClick={() => desk.showProposal(preview ? null : jobDetail!.job.id)}>
-      {preview ? '返回正文' : '查看选段建议'}</button>}
+    {eligible && <button className="toggle-advice" aria-label={preview ? '返回正文' : '查看选段建议'} title={preview ? '返回正文' : '查看选段建议'} onClick={() => desk.showProposal(preview ? null : jobDetail!.job.id)}>
+      {preview ? '返回正文' : <><Sparkles size={15}/><span>查看选段建议</span></>}</button>}
     {!preview && <>
-    {!readOnly && draft ? <DraftButton draft={draft} active={authoring} change={changeView}/> : null}<button disabled={readOnly || hasOpenJob || busy} onClick={openEditor}><Pencil size={15}/>修订本章</button>
-      <button onClick={() => setHistory(!history)} aria-expanded={history}><History size={15}/>版本记录</button></>}</div>;
-  const composer = <div className="revision-composer" hidden={!active}>{editing ? <form className="stack-form revision-form" onSubmit={submit} aria-label="修订本章">
-      <div className="section-line"><h3>修订第 {chapter.chapter} 章</h3><button type="button" className="icon-button" aria-label="关闭修订" onClick={() => setEditing(false)} disabled={busy}><X size={18}/></button></div>
+    {!readOnly && draft ? <DraftButton draft={draft} active={authoring} change={changeView}/> : null}<button aria-label="修订本章" title="修订本章" disabled={readOnly || hasOpenJob || busy} onClick={openEditor}><MessageSquareText size={15}/><span>修订本章</span></button>
+      <button aria-label="版本记录" title="版本记录" onClick={() => setHistory(!history)} aria-expanded={history}><History size={15}/><span>版本记录</span></button></>}</div>;
+  const composer = <div className="revision-composer" hidden={!active}>{compactForm && editing ?
+    <button className="revision-invite" disabled={readOnly || busy || hasOpenJob} onClick={openEditor}>
+      <MessageSquareText size={15}/><span>修订第 {chapter.chapter} 章</span><ArrowUpRight size={15}/>
+    </button> : editing ? <form className="stack-form revision-form" onSubmit={submit} aria-label="修订本章">
+      <div className="section-line"><h3>修订第 {chapter.chapter} 章</h3><button type="button" className="icon-button" aria-label="关闭修订" onClick={() => { setEditing(false); desk.setRevisionOpen(false); }} disabled={busy}><X size={18}/></button></div>
       <p className="form-hint">{chapter.chapter < finalChapter
         ? <>复核第 {chapter.chapter}–{finalChapter} 章，全部通过后一起替换正式稿件。</>
         : '复核通过后替换本章正式稿。'}</p>

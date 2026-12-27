@@ -25,6 +25,7 @@ export function AuthorTools({ detail, jobDetail, entry, closeEntry, proposal, sh
   current: number; switchMode: () => void; spaced: boolean;
 }) {
   const [tool, open] = useState<Tool | null>(null);
+  const [revisionOpen, setRevisionOpen] = useState(false);
   const [edit, suggest] = useState<EditSelection | null>(null);
   const [source, view] = useState<Passage | null>(null);
   const [note, annotate] = useState<{ passage: Passage; bookmark: boolean } | null>(null);
@@ -53,7 +54,7 @@ export function AuthorTools({ detail, jobDetail, entry, closeEntry, proposal, sh
   const context: DeskContext = {
     projectId: detail.project.id, generation: detail.restoration?.generation ?? 0, title: detail.project.title,
     navigate, request, view, locked, open, spaced, proposal, showProposal, discarded, discard,
-    suggest, canSuggest: !locked && !detail.jobs.some(job => !['completed', 'cancelled'].includes(job.status)),
+    suggest, revisionOpen, setRevisionOpen, canSuggest: !locked && !detail.jobs.some(job => !['completed', 'cancelled'].includes(job.status)),
     consume: nonce => {
       if (nonce <= consumed.current) return false;
       consumed.current = nonce; return true;

@@ -68,6 +68,20 @@ button.evidence-link:hover { text-decoration-color:currentColor; }
 .studio-shell .chapter-quote-actions button:hover { background:#f2f2ef; }
 .studio-shell .chapter-quote-actions>span { padding-inline:5px; }
 .reader-options { max-height:calc(100dvh - 124px); overflow:auto; }
+.revision-composer:has(> .revision-invite) { padding:12px; border:0; }
+.revision-composer .revision-invite { width:100%; justify-content:flex-start; gap:10px; border:1px solid #dfdfdd; background:#fff; border-radius:9px; padding:14px; font-size:13px; color:var(--muted); }
+.revision-invite span { flex:1; text-align:left; }
+.revision-invite:hover:enabled { background:#fafaf9; color:var(--ink); border-color:#c3c3bf; }
+@container editor (max-width:590px) {
+  .studio-project .manuscript-actions .revision-actions button:not(.edit-toggle) span { display:none; }
+  .studio-project .manuscript-actions .revision-actions { gap:3px; flex-wrap:nowrap; }
+  .studio-project .manuscript-actions .revision-actions button { min-width:27px; }
+  .studio-project .manuscript-toolbar { padding-inline:10px; gap:5px; }
+}
+@container editor (max-width:365px) {
+  .studio-project .manuscript-actions .revision-actions .edit-toggle span { display:none; }
+  .studio-project .manuscript-toolbar { padding-inline:8px; }
+}
 @media(max-width:760px) {
   .studio-project .manuscript-actions .revision-actions { gap:4px; }
   .studio-project .manuscript-actions .revision-actions button { padding:2px 3px; }
@@ -81,7 +95,7 @@ button.evidence-link:hover { text-decoration-color:currentColor; }
   .source-actions button { font-size:12px; padding:6px; }
 }
 @media(prefers-reduced-motion:no-preference) {
-  .studio-shell .chapter-quote-actions,.draft-find { animation:paper-appear .12s ease-out; }
+  .studio-shell .chapter-quote-actions,.draft-find,.revision-composer .revision-form { animation:paper-appear .12s ease-out; }
   .desk-list button, .desk-buttons button, .draft-tools button { transition:background-color .12s,color .12s; }
   @keyframes paper-appear { from { opacity:0; } }
 }
