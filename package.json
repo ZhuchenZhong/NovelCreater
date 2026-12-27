@@ -1,6 +1,6 @@
 {
   "name": "novelcreater",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "中文长篇小说创作工作台，支持资料整理、连续写作、审读修订与导出。",
