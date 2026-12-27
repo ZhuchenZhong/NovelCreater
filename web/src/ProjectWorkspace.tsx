@@ -1,5 +1,9 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import type { RefObject } from 'react';
+import { AuthorTools, DeskButtons } from './AuthorTools';
+import { ReaderText } from './ReaderText';
+import { ContinuousReader } from './ContinuousReader';
+import { BookOpen } from 'lucide-react';
 import { ChapterTabs, ReadingStyleMenu, useReadingStyle, useDocumentMenus } from './DocumentTools';
 import { ChoiceStrip } from './StudioControls';
 import { readingPlace, rememberPlace } from './reading-place';
@@ -40,6 +44,7 @@ export function ProjectWorkspace({ focusMode, toggleFocus, draftCache, detail, j
   const [tab, setTab] = useState<Tab>(() => materialFocus ? 'materials' : detail.chapters.length ? 'manuscript' : 'overview');
   const { compact, open: navOpen, setOpen: setNavOpen } = useWorkspacePanel('left');
   const [navGroup, setNavGroup] = useState<'chapters' | 'resources'>(materialFocus ? 'resources' : 'chapters');
+  const [continuous, setContinuous] = useState(() => !!readingPlace(detail.project)?.continuous);
   const [preferredChapter, setChapterNumber] = useState<number>(() => readingPlace(detail.project)?.chapter || detail.chapters.at(-1)?.chapter || 1);
   const chapterNumber = detail.chapters.some(item => item.chapter === preferredChapter) ? preferredChapter : detail.chapters.at(-1)?.chapter ?? 1;
   const archiveState = detail.archive?.archived ?? detail.project.archive?.archived ?? false;
@@ -51,9 +56,19 @@ export function ProjectWorkspace({ focusMode, toggleFocus, draftCache, detail, j
   const menuGroup = useDocumentMenus(toolbar, tab + ':' + currentChapter);
   const reading = useReadingStyle();
   const scroll = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (scroll.current) scroll.current.scrollTop = 0; }, [tab, chapterNumber]);
+  useEffect(() => {
+    if (scroll.current && (tab !== 'manuscript' || !continuous)) scroll.current.scrollTop = 0;
+  }, [tab, chapterNumber, continuous]);
   const [search, setSearch] = useState('');
   const [chapterVisit, setChapterVisit] = useState(0);
+  useEffect(() => {
+    if (tab !== 'manuscript' || !navOpen || navGroup !== 'chapters') return;
+    const current = document.querySelector<HTMLElement>('.chapter-list button[aria-current="page"]');
+    const list = current?.closest<HTMLElement>('.navigator-body');
+    if (!current || !list) return;
+    const row = current.getBoundingClientRect(), area = list.getBoundingClientRect();
+    if (row.top < area.top || row.bottom > area.bottom) list.scrollTop += row.top - area.top - area.height / 2;
+  }, [tab, navGroup, navOpen, currentChapter]);
   function navigate(value: Tab) { if (value === 'manuscript') setChapterVisit(value => value + 1); setTab(value); if (compact) setNavOpen(false); }
   const filtered = detail.chapters.filter(item => !search.trim() || `第${item.chapter}章`.includes(search.replace(/\s+/gu, '')));
   const sectionLink = ([value, label]: [Tab, string]) => {
@@ -84,7 +99,15 @@ export function ProjectWorkspace({ focusMode, toggleFocus, draftCache, detail, j
     try { await downloadAttachment(`${projectPath(detail.project.id)}/export?format=${exportFormat}${allowImages && exportImages && exportFormat !== 'txt' ? '&images=1' : ''}`, `${detail.project.title}.${exportImages && exportFormat === 'md' ? 'zip' : exportFormat}`); }
     catch (err) { setError(messageOf(err)); } finally { setExporting(false); }
   }
-  return <div className={`project-workspace studio-project ${focusMode && tab === 'manuscript' ? 'focus-mode' : ''} ${navOpen ? '' : 'navigator-collapsed'}`}>
+  function jump(chapter: number) {
+    setContinuous(false); setChapterNumber(chapter); setNavGroup('chapters'); navigate('manuscript');
+  }
+  function switchMode() {
+    setContinuous(previous => !previous); setNavGroup('chapters'); navigate('manuscript');
+  }
+  return <AuthorTools detail={detail} current={currentChapter} jump={jump} switchMode={switchMode} spaced={reading.spacing !== '0'}
+    sections={sections.map(([value, name]) => ({ name, run: () => { setNavGroup('resources'); navigate(value); } }))}>
+    <div className={`project-workspace studio-project ${focusMode && tab === 'manuscript' ? 'focus-mode' : ''} ${navOpen ? '' : 'navigator-collapsed'}`}>
     <WorkspacePanel compact={compact} id="project-navigator" label="章节与资料" className="project-navigator" open={navOpen} close={() => setNavOpen(false)}>
       <div className="project-identity"><h1 title={detail.project.title}>{detail.project.title}</h1><p>{detail.project.genres.join(' · ') || '新的故事'}</p></div>
       <ChoiceStrip className="navigator-tabs" role="navigation" label="小说内容" value={navGroup}
@@ -92,6 +115,7 @@ export function ProjectWorkspace({ focusMode, toggleFocus, draftCache, detail, j
         onChoose={group => { setNavGroup(group); if (group === 'chapters') setTab('manuscript'); }}/>
       <div className="navigator-body">{navGroup === 'chapters' ? <>
         <label className="chapter-search"><Search size={15}/><input type="search" aria-label="查找章节" placeholder="查找章节" value={search} onChange={event => setSearch(event.target.value)}/></label>
+        <DeskButtons/>
         <div className="chapter-list" aria-label="正式章节">
           {filtered.map(item => <button key={item.chapter} className={tab === 'manuscript' && item.chapter === chapterNumber ? 'selected' : ''}
             aria-current={tab === 'manuscript' && item.chapter === chapterNumber ? 'page' : undefined}
@@ -116,6 +140,8 @@ export function ProjectWorkspace({ focusMode, toggleFocus, draftCache, detail, j
           setChapterNumber(chapter); setNavGroup('chapters'); navigate('manuscript');
         }}/>
       <div className="document-actions">
+        <DeskButtons commands/>
+        {tab === 'manuscript' && currentChapter ? <button className="icon-button continuous-toggle" title={continuous ? '退出连读' : '连读'} aria-label={continuous ? '退出连读' : '连读'} aria-pressed={continuous} onClick={switchMode}><BookOpen size={16}/></button> : null}
         <button className="open-review" aria-label="阅读评审" title="阅读评审" onClick={() => setReviewing(true)}><BookOpenCheck size={15}/><span>阅读评审</span></button>
         {tab === 'manuscript' && currentChapter ? <ReadingStyleMenu group={menuGroup} settings={reading}/> : null}
         <details name={menuGroup} className="export-menu"><summary aria-label="导出" title="导出"><Download size={15}/><span>导出</span><ChevronDown size={12}/></summary><div className="export-options"><div className="reading-export"><select aria-label="正文导出格式" value={exportFormat} disabled={exporting} onChange={event => setExportFormat(event.target.value as 'txt' | 'md' | 'epub')}><option value="txt">TXT</option><option value="md">Markdown</option><option value="epub">EPUB</option></select>{allowImages ? <label className="reading-export-images"><input type="checkbox" checked={exportImages && exportFormat !== 'txt'} disabled={exporting || exportFormat === 'txt'} onChange={event => setExportImages(event.target.checked)}/>包含已采用封面与插图</label> : null}<button disabled={exporting || !detail.chapters.length} onClick={() => { void exportText(); }}><Download size={16}/>{exporting ? '正在导出…' : '导出正文'}</button></div></div></details>
@@ -126,13 +152,15 @@ export function ProjectWorkspace({ focusMode, toggleFocus, draftCache, detail, j
           toggleFocus();
         }}>{focusMode ? <Minimize2 size={16}/> : <Maximize2 size={16}/>}</button> : null}
     </div></div>
-    <div className="document-scroll" id="current-document" role="tabpanel" aria-labelledby="active-document-tab" tabIndex={0} ref={scroll} style={reading.style}>{archived ? <p className="backup-state-banner">已归档 · 稿件可阅读与导出</p> : detail.restoration?.restoredAt ? <p className="backup-state-banner">已从备份恢复 · 继续任务前请确认模型连接</p> : null}{error ? <p className="error-text" role="alert">{error}</p> : null}
-    <div className="manuscript-view" hidden={tab !== 'manuscript'}><Manuscript drafts={draftCache} refresh={refresh} generation={detail.restoration?.generation ?? 0} active={tab === 'manuscript'} chapterVisit={chapterVisit} chapterNumber={chapterNumber} artwork={allowImages} image={allowImages ? chapterImage : undefined} readOnly={archived} projectId={detail.project.id} chapters={detail.chapters} jobDetail={jobDetail} connections={connections} allowFixture={allowFixture} hasOpenJob={detail.jobs.some(job => !['completed', 'cancelled'].includes(job.status))} started={id => { selectJob(id); refresh(); }}/></div>
+    <div className="document-scroll" id="current-document" role="tabpanel" aria-labelledby="active-document-tab" tabIndex={0} ref={scroll} style={reading.style} data-page={tab === 'manuscript' ? reading.theme : undefined}>{archived ? <p className="backup-state-banner">已归档 · 稿件可阅读与导出</p> : detail.restoration?.restoredAt ? <p className="backup-state-banner">已从备份恢复 · 继续任务前请确认模型连接</p> : null}{error ? <p className="error-text" role="alert">{error}</p> : null}
+    <div className="manuscript-view" hidden={tab !== 'manuscript'}>{continuous && currentChapter ? (tab === 'manuscript' && <ContinuousReader key={chapterVisit} pane={scroll} detail={detail}
+      initial={currentChapter} activeChapter={setChapterNumber} typography={reading.style}/>) : <Manuscript drafts={draftCache} refresh={refresh} generation={detail.restoration?.generation ?? 0} active={tab === 'manuscript'} chapterVisit={chapterVisit} chapterNumber={chapterNumber} artwork={allowImages} image={allowImages ? chapterImage : undefined} readOnly={archived} projectId={detail.project.id} chapters={detail.chapters} jobDetail={jobDetail} connections={connections} allowFixture={allowFixture} hasOpenJob={detail.jobs.some(job => !['completed', 'cancelled'].includes(job.status))} started={id => { selectJob(id); refresh(); }}/> }</div>
     {tab === 'book-review' ? <Suspense fallback={<div className="loading-state">正在打开整本审读…</div>}><BookReview key={reviewFocus?.nonce ?? detail.project.id} focusTaskId={reviewFocus?.taskId} projectId={detail.project.id} chapters={detail.chapters} jobs={detail.jobs} connections={fullConnections} readOnly={archived} settings={imageSettings} billing={reviewBilling} completionBilling={completionBilling} materialUpdate={materialUpdate} refresh={refresh} writing={id => { selectJob(id); setTab('jobs'); }}/></Suspense> : tab === 'images' ? <Suspense fallback={<div className="loading-state">正在打开封面与插图…</div>}><ImageStudio key={imageFocus?.nonce ?? detail.project.id} detail={detail} jobDetail={jobDetail} connections={fullConnections} readOnly={archived} initialCandidateId={imageFocus?.candidateId} settings={imageSettings} billing={imageBilling} changed={refresh}/></Suspense> : tab === 'overview' ? <Overview detail={detail} jobDetail={jobDetail} viewManuscript={chapter => { if (chapter) setChapterNumber(chapter); navigate('manuscript'); }} viewJobs={() => setTab('jobs')} viewPlan={() => setTab('plan')} viewMaterials={() => setTab('materials')}/> : tab === 'manuscript' ? null : tab === 'sources' ? <ManuscriptSources key={`${detail.project.id}:${sourceEpoch}`} projectId={detail.project.id} jobDetail={jobDetail} readOnly={archived} openImport={() => setImporting(true)}/> : tab === 'materials' ? <Suspense fallback={<div className="loading-state">正在打开创作材料…</div>}><CreationMaterials key={detail.project.id + ':' + (detail.restoration?.generation ?? 0)} projectId={detail.project.id} readOnly={archived} changed={refresh}/><div id="material-updates" className="page-padding"><MaterialUpdates key={`${detail.project.id}:${detail.restoration?.generation ?? 0}:${materialFocus?.nonce ?? 0}`} detail={detail} connections={fullConnections} readOnly={archived} changed={refresh} billing={materialBilling} settings={imageSettings} focusTaskId={materialFocus?.taskId} openChild={openMaterialChild}/></div></Suspense> : tab === 'plan' ? <><Planning detail={detail}/><div className="page-padding"><Suspense fallback={<p className="muted">正在打开结构改稿…</p>}><StructureRevisions focusTaskId={structureFocus?.taskId} key={`${detail.project.id}:${detail.restoration?.generation ?? 0}:${structureFocus?.nonce ?? 0}`} detail={detail} connections={fullConnections} readOnly={archived} changed={refresh} billing={structureBilling} writing={id => { selectJob(id); setTab('jobs'); }}/></Suspense></div></> : tab === 'canon' ? <Canon detail={detail}/> : tab === 'network' ? <Suspense fallback={<div className="loading-state">正在打开故事网络…</div>}><StoryNetwork detail={detail} connections={connections} allowFixture={allowFixture} readOnly={archived} started={id => { selectJob(id); setTab('jobs'); refresh(); }}/></Suspense> : tab === 'extensions' ? <ProjectExtensions readOnly={archived} key={detail.project.id} projectId={detail.project.id}/> : <><Jobs detail={detail} jobDetail={jobDetail} selectJob={selectJob} network={() => setTab('network')} billing={jobBilling}/><div className="page-padding"><Suspense fallback={<p className="muted">正在打开已接收结果…</p>}><ReceivedResults key={detail.project.id} projectId={detail.project.id} jobs={detail.jobs}/></Suspense></div>{jobDetail ? <div className="page-padding"><CanonReadHistory key={jobDetail.job.id} projectId={detail.project.id} jobId={jobDetail.job.id}/></div> : null}{allowExtensions && jobDetail ? <div className="page-padding"><JobExtensionHistory key={jobDetail.job.id} projectId={detail.project.id} jobId={jobDetail.job.id}/></div> : null}</>}
     </div></section>
     {importing ? <ManuscriptImport projectId={detail.project.id} close={() => setImporting(false)} saved={job => { setImporting(false); setSourceEpoch(value => value + 1); setTab('sources'); selectJob(job.id); refresh(); }}/>: null}
     {reviewing ? <ReadingReview key={detail.project.id} projectId={detail.project.id} chapters={detail.chapters} close={() => setReviewing(false)}/>: null}
-  </div>;
+    </div>
+  </AuthorTools>;
 }
 function Overview({ detail, jobDetail, viewManuscript, viewJobs, viewPlan, viewMaterials }: { detail: ProjectDetail; jobDetail: JobDetail | null; viewManuscript: (chapter?: number) => void; viewJobs: () => void; viewPlan: () => void; viewMaterials: () => void }) {
   const characters = detail.chapters.reduce((total, chapter) => total + chapter.characters, 0);
@@ -186,8 +214,8 @@ function Manuscript({ refresh, drafts, generation, active, chapterVisit, chapter
     <ChoiceStrip className="edition-choice" label="查看稿件" value={mode} onChoose={setMode}
       choices={[{ id: 'accepted', label: '正式稿件' }, { id: 'candidate', label: '当前候选' }]}/>
     <div className="manuscript-actions" ref={setActionsHost}/>{image && !readOnly && (mode === 'accepted' ? selected : jobDetail?.candidateStatus === 'staged') ? <button className="chapter-image-action" onClick={() => image(mode === 'accepted' ? selected!.candidateId : candidate!.id)}>为本章配图</button> : null}</div>{error ? <p className="error-text" role="alert">{error}</p> : null}
-    {chapter && chapter.candidateId === selected?.candidateId ? <ChapterRevision refresh={refresh} generation={generation} active={active && mode === 'accepted'} draftCache={drafts} actionsHost={actionsHost} textRef={textRef} readOnly={readOnly} key={JSON.stringify([projectId, generation, chapter.candidateId])} chapter={chapter} finalChapter={chapters.at(-1)?.chapter ?? chapter.chapter} hasOpenJob={hasOpenJob} connections={connections} allowFixture={allowFixture} started={started}/> : null}
-    {mode === 'accepted' ? !chapters.length ? <Empty title="还没有正式稿件">候选通过审稿后，正文会自动收录在这里。</Empty> : chapter && chapter.candidateId === selected?.candidateId ? <><article className="reading-pane"><div className="reading-meta">正式稿件 · {time(chapter.committedAt)} 接受</div><h2 className={numbered ? "sr-only" : undefined}>第 {chapter.chapter} 章</h2><div className={numbered ? "prose numbered" : "prose"} ref={textRef}>{chapter.text}</div>{artwork ? <Suspense fallback={null}><ChapterArtwork projectId={projectId} candidateId={chapter.candidateId}/></Suspense> : null}<p className="reading-end">第 {chapter.chapter} 章 · 完</p></article><details className="checks-section"><summary>本章审稿 · {chapterChecks.length} 项</summary><Checks checks={chapterChecks}/></details></> : <div className="loading-state">正在读取正文…</div> : candidate ? <><div className={`candidate-banner ${jobDetail?.candidateAccepted ? 'candidate-accepted' : ''}`}><History size={17}/><span>第 {candidate.chapter} 章候选 · 第 {candidate.attempt} 次返修 · {jobDetail?.candidateStatus === 'discarded' ? '已取消的修订稿' : jobDetail?.candidateStatus === 'staged' ? '修订稿已复核，尚未发布' : jobDetail?.candidateStatus === 'historical' ? '历史版本' : jobDetail?.candidateAccepted ? '已接受' : '尚未接受'}<small>{jobDetail?.candidateStatus === 'discarded' ? '此修订已取消，稿件仅保留查阅，不会发布；原正式版本保持不变。' : jobDetail?.candidateStatus === 'staged' ? '这份稿件保存在修订工作区。全部后文通过后才会一起发布。' : jobDetail?.candidateStatus === 'historical' ? '这份稿件曾被接受，当前正式版已更新；此处保留当时的审稿意见。' : jobDetail?.candidateAccepted ? '这份候选已收录为正式稿件，下方保留对应审稿意见。' : '候选尚未收录为正式稿件，请结合下方审稿意见阅读。'}</small></span></div><article className="reading-pane candidate-prose">
+    {chapter && chapter.candidateId === selected?.candidateId ? <ChapterRevision refresh={refresh} generation={generation} active={active && mode === 'accepted'} draftCache={drafts} actionsHost={actionsHost} textRef={textRef} readOnly={readOnly} key={JSON.stringify([projectId, generation, chapter.candidateId])} chapter={chapter} finalChapter={chapters.at(-1)?.chapter ?? chapter.chapter} hasOpenJob={hasOpenJob} connections={connections} allowFixture={allowFixture} started={started}><><article className="reading-pane" data-edition={chapter.candidateId}><div className="reading-meta">正式稿件 · {time(chapter.committedAt)} 接受</div><h2 className={numbered ? "sr-only" : undefined}>第 {chapter.chapter} 章</h2><div className={numbered ? "prose numbered" : "prose"} ref={textRef}><ReaderText body={chapter.text}/></div>{artwork ? <Suspense fallback={null}><ChapterArtwork projectId={projectId} candidateId={chapter.candidateId}/></Suspense> : null}<p className="reading-end">第 {chapter.chapter} 章 · 完</p></article><details className="checks-section"><summary>本章审稿 · {chapterChecks.length} 项</summary><Checks checks={chapterChecks}/></details></></ChapterRevision> : null}
+    {mode === 'accepted' ? !chapters.length ? <Empty title="还没有正式稿件">候选通过审稿后，正文会自动收录在这里。</Empty> : chapter && chapter.candidateId === selected?.candidateId ? null : <div className="loading-state">正在读取正文…</div> : candidate ? <><div className={`candidate-banner ${jobDetail?.candidateAccepted ? 'candidate-accepted' : ''}`}><History size={17}/><span>第 {candidate.chapter} 章候选 · 第 {candidate.attempt} 次返修 · {jobDetail?.candidateStatus === 'discarded' ? '已取消的修订稿' : jobDetail?.candidateStatus === 'staged' ? '修订稿已复核，尚未发布' : jobDetail?.candidateStatus === 'historical' ? '历史版本' : jobDetail?.candidateAccepted ? '已接受' : '尚未接受'}<small>{jobDetail?.candidateStatus === 'discarded' ? '此修订已取消，稿件仅保留查阅，不会发布；原正式版本保持不变。' : jobDetail?.candidateStatus === 'staged' ? '这份稿件保存在修订工作区。全部后文通过后才会一起发布。' : jobDetail?.candidateStatus === 'historical' ? '这份稿件曾被接受，当前正式版已更新；此处保留当时的审稿意见。' : jobDetail?.candidateAccepted ? '这份候选已收录为正式稿件，下方保留对应审稿意见。' : '候选尚未收录为正式稿件，请结合下方审稿意见阅读。'}</small></span></div><article className="reading-pane candidate-prose">
       {chapter && chapter.candidateId === selected?.candidateId && candidate.jobId === jobDetail.job.id
         ? <ChapterComparison key={candidate.id} current={chapter} other={candidate} label={jobDetail.candidateStatus === 'historical' ? '历史稿' : '候选稿'}/> : null}
       <h2>第 {candidate.chapter} 章</h2><div className="prose">{candidate.text}</div>{artwork && jobDetail?.candidateStatus === 'staged' ? <Suspense fallback={null}><ChapterArtwork projectId={projectId} candidateId={candidate.id}/></Suspense> : null}</article><div className="checks-section"><h2>审稿意见</h2><Checks checks={jobDetail?.checks ?? []}/></div></> : <Empty title="暂无候选">Agent 生成的正文候选及审稿意见会在这里留存。</Empty>}

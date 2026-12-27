@@ -1,4 +1,5 @@
 import { isLocalConnection, type LocalModelConnections } from './local-models.js';
+import { AuthorDesk, publishedSource, findPassages } from './author-desk.js';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { createReadStream } from 'node:fs';
@@ -55,6 +56,9 @@ import { bookCompletionConnectionRecovery } from './book-completion-connection-r
 import { Updates } from '../updates/service.js';
 
 const messages: Record<string, string> = {
+  DESK_CHANGED: '正式稿已变化，请刷新后核对版本。当前草稿仍可下载。',
+  DESK_CONFLICT: '另一个窗口保存了新版本。请先下载当前草稿，再读取新版本。',
+  DESK_MARK_LIMIT: '本书已有 2000 条书签和批注，请先整理旧记录。',
   LOCAL_CODEX_MISSING: '找不到 Codex。请安装 Codex CLI，或用 NOVEL_CODEX_EXE 指定 codex.exe 后重启。',
   LOCAL_CODEX_SIGNIN: '请先在本机 Codex 登录 ChatGPT，再重新连接。',
   LOCAL_COPILOT_SIGNIN: '请先在本机 Copilot CLI 登录 GitHub，再重新连接。',
@@ -232,7 +236,7 @@ const messages: Record<string, string> = {
   'cleanup-unconfirmed': '资料程序未能确认停止，请检查本机进程。', EXTENSION_DRAIN_FAILED: '资料调用未能确认完成记录或清理，任务已停止。',
 };
 const notFound = new Set(['BOOK_REPAIR_TARGET_NOT_FOUND', 'MODEL_SUBMISSION_NOT_FOUND', 'MATERIAL_NOT_FOUND', 'MATERIAL_SCOPE_NOT_FOUND', 'BILLING_REQUEST_NOT_FOUND', 'CANON_SCOPE_NOT_FOUND', 'PROJECT_NOT_FOUND', 'JOB_NOT_FOUND', 'CHAPTER_NOT_FOUND', 'CONNECTION_NOT_FOUND', 'NOT_FOUND', 'EXTENSION_NOT_FOUND', 'EXTENSION_ARTIFACT_NOT_FOUND', 'RESTORE_POINT_NOT_FOUND', 'MANUSCRIPT_NOT_FOUND', 'IMPORT_NOT_FOUND']);
-const conflict = new Set(['CREATION_CONFLICT', 'MATERIAL_RESOLUTION_BUSY', 'MATERIAL_VERSION_CONFLICT', 'MATERIAL_INSPECTION_CHANGED', 'BILLING_RECONCILIATION_BUSY', 'BILLING_RECONCILIATION_UNAVAILABLE', 'BILLING_REQUEST_CONFLICT', 'BILLING_OBSERVATION_CONFLICT', 'BILLING_GENERATION_CONFLICT', 'BILLING_GENERATION_MISMATCH', 'BILLING_SOURCE_MISMATCH', 'JOB_EXISTS', 'JOB_BUSY', 'JOB_TERMINAL', 'JOB_NOT_RESUMABLE', 'CONNECTION_IN_USE', 'MODEL_BUDGET_LOCKED', 'CONNECTION_CONFLICT', 'REVISION_CONFLICT', 'REVISION_BASIS_CHANGED', 'EXTENSION_VERSION_CONFLICT', 'BACKUP_CONFLICT', 'BACKUP_PROJECT_EXISTS', 'BACKUP_PROJECT_CONFLICT', 'BACKUP_ID_CONFLICT', 'PROJECT_ARCHIVED', 'RECOVERY_CONFLICT']);
+const conflict = new Set(['DESK_CHANGED', 'DESK_CONFLICT', 'CREATION_CONFLICT', 'MATERIAL_RESOLUTION_BUSY', 'MATERIAL_VERSION_CONFLICT', 'MATERIAL_INSPECTION_CHANGED', 'BILLING_RECONCILIATION_BUSY', 'BILLING_RECONCILIATION_UNAVAILABLE', 'BILLING_REQUEST_CONFLICT', 'BILLING_OBSERVATION_CONFLICT', 'BILLING_GENERATION_CONFLICT', 'BILLING_GENERATION_MISMATCH', 'BILLING_SOURCE_MISMATCH', 'JOB_EXISTS', 'JOB_BUSY', 'JOB_TERMINAL', 'JOB_NOT_RESUMABLE', 'CONNECTION_IN_USE', 'MODEL_BUDGET_LOCKED', 'CONNECTION_CONFLICT', 'REVISION_CONFLICT', 'REVISION_BASIS_CHANGED', 'EXTENSION_VERSION_CONFLICT', 'BACKUP_CONFLICT', 'BACKUP_PROJECT_EXISTS', 'BACKUP_PROJECT_CONFLICT', 'BACKUP_ID_CONFLICT', 'PROJECT_ARCHIVED', 'RECOVERY_CONFLICT']);
 for (const code of ['CREATION_RESTART_CONFLICT', 'CREATION_RESTART_UNAVAILABLE', 'CREATION_RESTART_REQUIRED', 'CREATION_RESTART_OWNER']) conflict.add(code);
 Object.assign(messages, {
   INVALID_CREATION_RESTART: '请填写完整的新要求，并确认本次采用的材料版本。',
@@ -315,6 +319,7 @@ function pageQuery(request: IncomingMessage) {
   return { offset: integer('offset', 0), limit: integer('limit', 40_000) };
 }
 export interface WorkbenchOptions {
+  desk?: AuthorDesk;
   updates?: Updates;
   store: NovelStoreApi; connections: ConnectionStore; webRoot?: string; port?: number; allowFixture?: boolean;
   imageConnections?: ImageConnectionStore;
@@ -334,6 +339,7 @@ export interface WorkbenchOptions {
 /** Local process access guard, not a user/account system. Credentials never enter GET responses. */
 export async function startWorkbench(options: WorkbenchOptions) {
   const { store, connections } = options;
+  const desk = options.desk ?? new AuthorDesk();
   const updates = options.updates ?? new Updates();
   const cancellableRead = async <T>(response: ServerResponse, operation: (signal: AbortSignal) => Promise<T>): Promise<T> => {
     const stop = new AbortController(), disconnected = () => stop.abort(); response.once('close', disconnected);
@@ -682,6 +688,20 @@ export async function startWorkbench(options: WorkbenchOptions) {
     const match = /^\/api\/projects\/([^/]+)(?:\/(.*))?$/u.exec(path);
     if (!match) throw new DomainError('NOT_FOUND', 'Unknown route.');
     const projectId = match[1]!, rest = match[2] ?? '';
+    if (rest === 'desk' && method === 'GET') { json(response, 200, desk.index(store, projectId)); return; }
+    const documentMatch = /^desk\/(draft|source)\/([^/]+)$/u.exec(rest);
+    if (documentMatch && method === 'GET') {
+      const source = documentMatch[2]!;
+      json(response, 200, documentMatch[1] === 'draft' ? desk.draft(store, projectId, source) : publishedSource(store, projectId, source)); return;
+    }
+    if (method === 'POST' && rest.startsWith('desk/')) {
+      const input = await body(request, 650_000);
+      if (rest === 'desk/draft') { json(response, 200, desk.save(store, projectId, input)); return; }
+      if (rest === 'desk/mark') { json(response, 201, desk.mark(store, projectId, input)); return; }
+      if (rest === 'desk/unmark') { json(response, 200, desk.removeMark(store, projectId, input)); return; }
+      if (rest === 'desk/search') { json(response, 200, findPassages(store, projectId, input)); return; }
+      throw new DomainError('NOT_FOUND', 'Unknown workspace operation.');
+    }
     if (method === 'POST' && (/^(jobs|revisions|network\/revisions|book-reviews|book-completions|manuscripts\/import)$/u.test(rest)
       || /^(jobs|book-reviews|book-completions)\/[^/]+\/(resume|retry-repair-verification)$/u.test(rest))) {
       structurePlanRunner.assertProjectIdle(projectId); materialApplicationRunner.assertProjectIdle(projectId); materialUpdateRunner.assertProjectIdle(projectId);
@@ -1202,6 +1222,7 @@ export async function startWorkbench(options: WorkbenchOptions) {
     await Promise.all([run(() => runner.close()), run(() => imageRunner?.close()), run(() => bookReviewRunner.close())]);
     await Promise.allSettled([...controls]);
     while (requests.size) await Promise.allSettled([...requests]);
+    if (!options.desk) desk.close();
     await run(() => copilot?.host.drain()); await run(() => manuscripts.close());
     await backupsStopped; await materialsStopped; await coversStopped; await extensionsStopped; await updatesStopped;
     if (failures.length) throw failures[0];

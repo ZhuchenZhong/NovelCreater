@@ -122,6 +122,7 @@ export function App() {
   </div></WorkspacePanel></> : null}
   <footer className="statusbar">
     <span><i className={work.error ? 'offline' : ''}/>{work.error ? '连接中断' : work.loading ? '正在读取' : '就绪'}</span>
+    <span id="writer-status"/><span id="selection-status"/>
     {work.detail && !settings && !billing && !extensions ?
       <span>{work.detail.chapters.length} 章 <span className="status-separator"/> {work.detail.chapters.reduce((sum, chapter) => sum + chapter.characters, 0).toLocaleString('zh-CN')} 字</span>
       : <span>NovelCreater</span>}

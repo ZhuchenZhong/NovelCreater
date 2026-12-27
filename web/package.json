@@ -21,6 +21,7 @@
     "test:received-results-ui": "node test/received-results-ui.mjs",
     "test:copilot-ui": "node test/copilot-ui.mjs",
     "test:revision-ui": "node test/revision-ui.mjs",
+    "test:author-ui": "node test/author-ui.mjs",
     "test:extensions-ui": "node test/extensions-ui.mjs",
     "test:backup-ui": "node test/backup-ui.mjs",
     "test:manuscript-ui": "node test/manuscript-ui.mjs",

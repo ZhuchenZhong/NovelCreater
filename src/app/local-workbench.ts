@@ -1,4 +1,5 @@
 import { LocalModelConnections, localAccountFactory } from './local-models.js';
+import { AuthorDesk } from './author-desk.js';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { NovelStore } from '../core/store.js';
@@ -60,7 +61,8 @@ export async function startLocalWorkbench(options: LocalWorkbenchOptions) {
       copilot = createCopilotWorkbench(store, copilotAuth, copilotConnections, extensions.factory);
       const host = copilot.host; cleanup.push(async () => { host.close(); await host.drain(); });
     }
-    const app = await startWorkbench({ store, connections, localModels, imageConnections, webRoot: options.webRoot, port: options.port, extensions, chatgpt, ...(copilot ? { copilot } : {}) });
+    const desk = new AuthorDesk(resolve(dataDir, 'author-desk.sqlite')); cleanup.push(() => desk.close());
+    const app = await startWorkbench({ store, connections, desk, localModels, imageConnections, webRoot: options.webRoot, port: options.port, extensions, chatgpt, ...(copilot ? { copilot } : {}) });
     cleanup.push(() => app.close());
     return { url: app.url, dataDir, inspection, checkpoint, close };
   } catch (error) {

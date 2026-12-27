@@ -1,0 +1,148 @@
+import { randomUUID } from 'node:crypto';
+import { DatabaseSync } from 'node:sqlite';
+import { DomainError } from '../core/domain.js';
+import type { NovelStoreApi } from '../core/store-api.js';
+
+const fail = (code = 'INVALID_INPUT'): never => { throw new DomainError(code, 'Cannot apply this manuscript operation.'); };
+function check(ok: unknown, code?: string): asserts ok { if (!ok) fail(code); }
+function text(value: unknown, limit: number, empty = false): asserts value is string {
+  check(typeof value === 'string' && value.length <= limit && (empty || value.trim()) && !/[\u0000\ud800-\udfff]/u.test(value));
+}
+function number(value: unknown, min = 0): asserts value is number {
+  check(Number.isSafeInteger(value) && Number(value) >= min);
+}
+function exact(body: unknown, names: string): asserts body is Record<string, unknown> {
+  const keys = names.split(' ');
+  check(body && typeof body === 'object' && !Array.isArray(body) && keys.length === Object.keys(body).length
+    && keys.every(key => Object.hasOwn(body, key)));
+}
+
+type Work = { projectId: string; generation: number };
+function shelf(store: NovelStoreApi, projectId: string, generation?: unknown): Work {
+  store.getProject(projectId);
+  const state = store.getRestorationState(projectId);
+  if (generation !== undefined) {
+    number(generation);
+    check(state.generation === generation, 'DESK_CHANGED');
+    check(!store.getProjectArchiveState(projectId).archived, 'PROJECT_ARCHIVED');
+  }
+  return { projectId, generation: state.generation };
+}
+
+/** Personal working copies belong to this library. They never enter the
+ * official manuscript, a model call, or an exported book on autosave. */
+export class AuthorDesk {
+  readonly #db: DatabaseSync;
+  constructor(file = ':memory:') {
+    const db = this.#db = new DatabaseSync(file, { timeout: 5000 });
+    try {
+      const id = db.prepare('PRAGMA application_id').get()!.application_id;
+      const version = db.prepare('PRAGMA user_version').get()!.user_version;
+      if (id === 0x4e434144 && version === 1) return;
+      check(id === 0 && version === 0 && !db.prepare('SELECT 1 FROM sqlite_schema LIMIT 1').get(), 'INVALID_DATA_PATH');
+      db.exec([
+        'BEGIN',
+        'CREATE TABLE drafts (project TEXT, generation INTEGER, chapter INTEGER NOT NULL, source TEXT, version INTEGER NOT NULL, body TEXT, modified INTEGER NOT NULL, PRIMARY KEY(project,generation,source)) STRICT',
+        'CREATE TABLE marks (id TEXT PRIMARY KEY, project TEXT NOT NULL, generation INTEGER NOT NULL, chapter INTEGER NOT NULL, source TEXT NOT NULL, start INTEGER NOT NULL, end INTEGER NOT NULL, quote TEXT NOT NULL, note TEXT NOT NULL, created INTEGER NOT NULL) STRICT',
+        'CREATE INDEX marks_shelf ON marks(project,generation,chapter,start)',
+        'CREATE TABLE writing_profiles (project TEXT, generation INTEGER, settings TEXT NOT NULL, PRIMARY KEY(project,generation)) STRICT',
+        'CREATE TABLE writing_routes (project TEXT, generation INTEGER, job TEXT, settings TEXT NOT NULL, PRIMARY KEY(project,generation,job)) STRICT',
+        'PRAGMA application_id=0x4e434144', 'PRAGMA user_version=1', 'COMMIT',
+      ].join(';'));
+    } catch (error) { db.close(); throw error; }
+  }
+  close() { if (this.#db.isOpen) this.#db.close(); }
+
+  index(store: NovelStoreApi, projectId: string) {
+    const { generation } = shelf(store, projectId);
+    const drafts = this.#db.prepare('SELECT chapter,source,version,modified,length(body) AS characters FROM drafts WHERE project=? AND generation=? AND body IS NOT NULL ORDER BY modified DESC').all(projectId, generation);
+    const marks = this.#db.prepare('SELECT id,chapter,source,start,end,quote,note,created FROM marks WHERE project=? AND generation=? ORDER BY chapter,start,created').all(projectId, generation);
+    return { generation, drafts, marks };
+  }
+  draft(store: NovelStoreApi, projectId: string, source: string) {
+    const { generation } = shelf(store, projectId);
+    text(source, 200);
+    const row = this.#db.prepare('SELECT chapter,version,body,modified FROM drafts WHERE project=? AND generation=? AND source=?').get(projectId, generation, source);
+    return { generation, source, version: 0, body: null, ...row };
+  }
+  save(store: NovelStoreApi, projectId: string, input: unknown) {
+    exact(input, 'generation source chapter version body');
+    const { generation } = shelf(store, projectId, input.generation);
+    const { source, chapter, version, body } = input;
+    text(source, 200); number(chapter, 1); number(version);
+    if (body !== null) {
+      text(body, 100000, true);
+      check(store.getAcceptedChapter(projectId, chapter).candidateId === source, 'DESK_CHANGED');
+    }
+    // Tombstones keep a stale tab from recreating a discarded working copy.
+    const now = Date.now();
+    const saved = version === 0 && body !== null
+      ? this.#db.prepare('INSERT INTO drafts VALUES(?,?,?,?,1,?,?) ON CONFLICT DO NOTHING').run(projectId, generation, chapter, source, body, now)
+      : this.#db.prepare('UPDATE drafts SET version=version+1,body=?,modified=? WHERE project=? AND generation=? AND source=? AND chapter=? AND version=?')
+        .run(body, now, projectId, generation, source, chapter, version);
+    check(saved.changes === 1, 'DESK_CONFLICT');
+    return { version: version + 1, modified: now };
+  }
+  mark(store: NovelStoreApi, projectId: string, input: unknown) {
+    exact(input, 'generation chapter source start end quote note');
+    const { generation } = shelf(store, projectId, input.generation);
+    const { source, chapter, start, end, quote, note } = input;
+    text(source, 200); number(chapter, 1); number(start); number(end, start + 1); text(quote, 3000); text(note, 1000, true);
+    const original = store.getAcceptedChapter(projectId, chapter);
+    check(source === original.candidateId && [...original.text].slice(start, end).join('') === quote && [...quote].length === end - start, 'DESK_CHANGED');
+    const count = this.#db.prepare('SELECT count(*) n FROM marks WHERE project=? AND generation=?').get(projectId, generation);
+    check(Number(count?.n) < 2000, 'DESK_MARK_LIMIT');
+    const id = randomUUID();
+    this.#db.prepare('INSERT INTO marks VALUES(?,?,?,?,?,?,?,?,?,?)').run(id, projectId, generation, chapter, source, start, end, quote, note.trim(), Date.now());
+    return { id };
+  }
+  removeMark(store: NovelStoreApi, projectId: string, input: unknown) {
+    exact(input, 'generation id');
+    const { generation } = shelf(store, projectId, input.generation);
+    text(input.id, 200);
+    const result = this.#db.prepare('DELETE FROM marks WHERE project=? AND generation=? AND id=?').run(projectId, generation, input.id);
+    return { deleted: result.changes === 1 };
+  }
+}
+
+// Restrict lookups to actual published revisions, including removed chapter
+// slots. A draft or a discarded candidate cannot become a citation by ID.
+export function publishedSource(store: NovelStoreApi, projectId: string, id: string) {
+  text(id, 200);
+  const current = store.getAcceptedRevision(projectId, id);
+  if (current) return { chapter: current, current: true };
+  const candidate = store.getCandidate(projectId, id);
+  const old = store.listChapterVersions(projectId, candidate.chapter).find(item => item.candidateId === id);
+  check(old, 'CHAPTER_NOT_FOUND');
+  return { chapter: old, current: false };
+}
+
+/** Only published text. Bound each page by both characters and hits, so
+ * a common character or a rare name cannot monopolize the app process. */
+export function findPassages(store: NovelStoreApi, projectId: string, input: unknown) {
+  exact(input, 'generation query chapter offset');
+  const { query, generation } = input;
+  text(query, 200); number(input.chapter, 1); number(input.offset); number(generation);
+  check(store.getRestorationState(projectId).generation === generation, 'DESK_CHANGED');
+  const last = store.getProject(projectId).acceptedChapterCount;
+  let chapter = input.chapter, offset = input.offset, scanned = 0;
+  const matches = [];
+  const width = [...query].length;
+  for (; chapter <= last && scanned < 600_000 && chapter - input.chapter < 128; chapter++, offset = 0) {
+    const { candidateId, text: body } = store.getAcceptedChapter(projectId, chapter);
+    scanned += body.length;
+    let index = body.indexOf(query, offset);
+    if (index < 0) continue;
+    const points = [...body];
+    let start = [...body.slice(0, index)].length;
+    while (index >= 0) {
+      matches.push({ chapter, source: candidateId, start, end: start + width, quote: query,
+        before: points.slice(Math.max(0, start - 22), start).join(''), after: points.slice(start + width, start + width + 28).join('') });
+      offset = index + query.length;
+      if (matches.length === 40) return { matches, next: { chapter, offset } };
+      index = body.indexOf(query, offset);
+      if (index >= 0) start += width + [...body.slice(offset, index)].length;
+    }
+  }
+  return { matches, next: chapter > last ? null : { chapter, offset } };
+}

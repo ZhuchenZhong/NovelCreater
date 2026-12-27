@@ -48,7 +48,7 @@ test('preflight reads only supported headers and leaves absent auth stores absen
   const app = await startLocalWorkbench({ dataDir: directory, webRoot, port: 0 }); await app.close();
   const before = Object.fromEntries(readdirSync(directory).map(name => [name, hash(join(directory, name))]));
   const inspection = inspectLocalData(directory);
-  assert.deepEqual(inspection.map(item => item.filename).sort(), ['novels.sqlite', 'connections.sqlite', 'local-models.sqlite', 'image-connections.sqlite', 'chatgpt-connections.sqlite', 'extension-secrets.sqlite'].sort());
+  assert.deepEqual(inspection.map(item => item.filename).sort(), ['novels.sqlite', 'author-desk.sqlite', 'connections.sqlite', 'local-models.sqlite', 'image-connections.sqlite', 'chatgpt-connections.sqlite', 'extension-secrets.sqlite'].sort());
   assert.ok(inspection.every(item => item.initialized && item.version === item.expectedVersion));
   for (const [name, digest] of Object.entries(before)) assert.equal(hash(join(directory, name)), digest);
   // SQLite read-only WAL readers may create coordination sidecars, but not modify main data.

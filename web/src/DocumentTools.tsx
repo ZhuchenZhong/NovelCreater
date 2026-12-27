@@ -96,7 +96,7 @@ export function useDocumentMenus(ref: RefObject<HTMLDivElement | null>, view: st
       if (open && event.target instanceof Node && !open.contains(event.target)) open.open = false;
     };
     function escape(event: globalThis.KeyboardEvent) {
-      if (!isDismissKey(event)) return;
+      if (!isDismissKey(event) || document.querySelector('dialog[open]')) return;
       const open = menu();
       if (open) {
         event.stopPropagation();
@@ -105,11 +105,13 @@ export function useDocumentMenus(ref: RefObject<HTMLDivElement | null>, view: st
         open.querySelector('summary')?.focus();
       }
     }
-    toolbar.addEventListener('keydown', escape);
+    // Resetting the layout disables the reset button and moves focus to
+    // the document body. Escape should still dismiss the open toolbar menu.
+    document.addEventListener('keydown', escape, true);
     document.addEventListener('pointerdown', dismiss);
     document.addEventListener('focusin', dismiss);
     return () => {
-      toolbar.removeEventListener('keydown', escape);
+      document.removeEventListener('keydown', escape, true);
       document.removeEventListener('pointerdown', dismiss);
       document.removeEventListener('focusin', dismiss);
       const open = menu();
@@ -124,22 +126,25 @@ export function useReadingStyle() {
   const [font, setFont] = useViewSetting('reading-font', ['serif', 'sans'] as const, 'serif');
   const [size, setSize] = useViewSetting('reading-size', sizes, '16');
   const [leading, setLeading] = useViewSetting('reading-height', ['1.65', '1.9', '2.25'] as const, '1.9');
+  const [width, setWidth] = useViewSetting('reading-width', ['650', '800', '1024'] as const, '800');
+  const [theme, setTheme] = useViewSetting('reading-paper', ['white', 'warm', 'night'] as const, 'white');
+  const [spacing, setSpacing] = useViewSetting('reading-gap', ['0', '8', '16'] as const, '0');
   const style = {
     '--reader-family': font === 'serif' ? 'var(--serif)' : '"Noto Sans SC Variable", "Microsoft YaHei", sans-serif',
-    '--reader-size': size + 'px', '--reader-height': leading,
+    '--reader-size': size + 'px', '--reader-height': leading, '--reader-width': width + 'px', '--reader-gap': spacing + 'px',
   } as CSSProperties;
-  return { style, font, size, leading, setFont, setSize, setLeading };
+  return { style, font, size, leading, setFont, setSize, setLeading, theme, setTheme, width, setWidth, spacing, setSpacing };
 }
 
 export function ReadingStyleMenu({ group, settings }: { group: string; settings: ReturnType<typeof useReadingStyle> }) {
-  const { font, setFont, size, setSize, leading, setLeading } = settings;
+  const { font, setFont, size, setSize, leading, setLeading, theme, setTheme, width, setWidth } = settings;
   const i = sizes.indexOf(size);
-  const normal = font === 'serif' && size === '16' && leading === '1.9';
+  const normal = font === 'serif' && size === '16' && leading === '1.9' && theme === 'white' && width === '800' && settings.spacing === '0';
   return <details name={group} className="reader-menu">
     <summary aria-label="阅读排版" title="阅读排版"><Type size={16}/></summary>
     <div className="reader-options" role="group" aria-label="阅读排版设置">
       <div><strong>阅读排版</strong>
-        <button className="reset-layout" disabled={normal} onClick={() => { setFont('serif'); setSize('16'); setLeading('1.9'); }}>
+        <button className="reset-layout" disabled={normal} onClick={() => { setFont('serif'); setSize('16'); setLeading('1.9'); setWidth('800'); setTheme('white'); settings.setSpacing('0'); }}>
           {normal ? <Check size={13}/> : <RotateCcw size={13}/>}默认排版
         </button>
       </div>
@@ -152,6 +157,12 @@ export function ReadingStyleMenu({ group, settings }: { group: string; settings:
       </div></div>
       <div>行距<ChoiceStrip className="leading-choice" label="正文行距" value={leading} onChoose={setLeading}
         choices={[{ id: '1.65', label: '紧凑' }, { id: '1.9', label: '适中' }, { id: '2.25', label: '宽松' }]}/></div>
+      <div>栏宽<ChoiceStrip className="leading-choice" label="正文栏宽" value={width} onChoose={setWidth}
+        choices={[{ id: '650', label: '窄' }, { id: '800', label: '适中' }, { id: '1024', label: '宽' }]}/></div>
+      <div>段距<ChoiceStrip className="leading-choice" label="正文段距" value={settings.spacing} onChoose={settings.setSpacing}
+        choices={[{ id: '0', label: '原稿' }, { id: '8', label: '8 px' }, { id: '16', label: '16 px' }]}/></div>
+      <div>纸色<ChoiceStrip className="leading-choice" label="阅读纸色" value={theme} onChoose={setTheme}
+        choices={[{ id: 'white', label: '白纸' }, { id: 'warm', label: '暖色' }, { id: 'night', label: '夜间' }]}/></div>
     </div>
   </details>;
 }

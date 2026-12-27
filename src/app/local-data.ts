@@ -31,6 +31,7 @@ export function prepareDataDirectory(input: string): string {
 interface DataContract { filename: string; version: number; applicationId: number; requiredTables: readonly string[]; exact?: boolean; deleteJournal?: boolean }
 /** Header-only preflight: never decrypt or return credential contents. Include disabled providers. */
 export const LOCAL_DATA_CONTRACTS: readonly DataContract[] = [
+  { filename: 'author-desk.sqlite', version: 1, applicationId: 0x4e434144, requiredTables: ['drafts', 'marks', 'writing_profiles', 'writing_routes'], exact: true },
   { filename: 'novels.sqlite', version: 50, applicationId: 0, requiredTables: ['projects', 'jobs', 'candidates', 'reports', 'accepted', 'snapshots', 'events'] },
   { filename: 'local-models.sqlite', version: 1, applicationId: 0x4e434c4d, requiredTables: ['local_models'], exact: true },
   { filename: 'connections.sqlite', version: 1, applicationId: 0, requiredTables: ['connections'], exact: true },
